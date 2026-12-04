@@ -1,18 +1,18 @@
 # neexdzii_kwa — Neexdzii Kwa (Upper Bulkley)
 
-Generated 2026-09-29
+Generated 2026-12-04
 
 ## Summary
 
 - Frames in the 8 km fetch window: **14858**
-- Frames selected: **9824** (9655 by footprint, 169 because already published)
+- Frames selected: **9825** (9655 by footprint, 170 because already published)
 - Year range obtained: **1968–2019**
 
 ## Selected by era
 
 |era       | selected|
 |:---------|--------:|
-|1980_1999 |     6140|
+|1980_1999 |     6141|
 |2000plus  |     1844|
 |pre1980   |     1840|
 
@@ -20,7 +20,7 @@ Generated 2026-09-29
 
 |era       | footprint_misses_aoi| selected| no_thumbnail_url|
 |:---------|--------------------:|--------:|----------------:|
-|1980_1999 |                 3211|     6140|                0|
+|1980_1999 |                 3210|     6141|                0|
 |2000plus  |                  767|     1844|                0|
 |pre1980   |                  807|     1840|              249|
 
@@ -41,7 +41,7 @@ Generated 2026-09-29
 |rotation_source   | frames|
 |:-----------------|------:|
 |(none: digital)   |   1027|
-|assumed_by_series |   4124|
+|assumed_by_series |   4125|
 |disputed          |    252|
 |measured          |   2470|
 |reviewed          |   1951|
@@ -49,7 +49,7 @@ Generated 2026-09-29
 |placement_source | frames|
 |:----------------|------:|
 |correlator       |    252|
-|none             |   9459|
+|none             |   9460|
 |roll_model       |    113|
 
 |height_source       | frames|
@@ -57,7 +57,7 @@ Generated 2026-09-29
 |(not judged)        |    554|
 |corrected_unit_slip |      2|
 |implausible         |    192|
-|reported            |   9076|
+|reported            |   9077|
 
 - Rolls at `assumed_by_series`: `bc5423`, `bc7359`, `bc7360`, `bc7361`, `bc7362`, `bc7481`, `bc7483`, `bc7708`, `bc7726`, `bc7739`, `bc7745`, `bc7746`, `bc7747`, `bc7796`, `bc7824`, `bc80031`, `bc80132`, `bc81048`, `bc83046`, `bc84036`, `bc84041`, `bc84044`, `bc85072`, `bc86048`, `bc87062`, `bc89033`, `bc89041`, `bc89062`, `bc89073`, `bc89074`, `bcb90062`, `bcb90063`, `bcb90064`, `bcb90097`, `bcb90099`, `bcb90102`, `bcb94027`, `bcb94045`, `bcb94046`, `bcb94050`, `bcb96032`, `bcb96049`, `bcb96068`, `bcb96103`, `bcb96105`, `bcc01004`, `bcc03008`, `bcc05056`, `bcc05057`, `bcc05064`, `bcc05065`, `bcc06039`, `bcc06043`, `bcc06044`, `bcc06054`, `bcc06142`, `bcc07021`, `bcc07052`, `bcc07054`, `bcc07055`, `bcc07067`, `bcc1041`, `bcc430`, `bcc432`, `bcc687`, `bcc765`, `bcc806`, `bcc90025`, `bcc90039`, `bcc90040`, `bcc90046`, `bcc90047`, `bcc92102`, `bcc93036`, `bcc93055`, `bcc93056`, `bcc93057`, `bcc93066`, `bcc94061`, `bcc94067`, `bcc94069`, `bcc94070`, `bcc94071`, `bcc94073`, `bcc94113`, `bcc96049`, `bcc96050`, `bcc96063`, `bcc96071`, `bcc96114`, `bcc96122`, `bcc96123`, `bcc96138`, `bcc96141`, `bcc96154`, `bcc96155`, `bcc97146`, `bcc97147`, `bcc97149`, `bcc97160`, `bcc98018`, `bcc98019`, `bcc98020`, `bcc98024`, `bcc98039`
 - Rolls at `disputed`: `bc81050`, `bcc668`
@@ -67,9 +67,9 @@ Generated 2026-09-29
 
 |rejected_reason      | frames|
 |:--------------------|------:|
-|footprint_misses_aoi |   4785|
+|footprint_misses_aoi |   4784|
 |no_thumbnail_url     |    249|
-|selected             |   9824|
+|selected             |   9825|
 
 Rejection reasons:
 

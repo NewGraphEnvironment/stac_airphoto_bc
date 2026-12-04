@@ -13,6 +13,7 @@ STAC pipeline for BC historical air photos — fetch, georef, COG, S3, STAC cata
 ## Current State
 
 - 10,100 georeferenced thumbnail COGs, 1967–2019, rebuilt under #23 (published 2026-09-27) and again on fly 0.19.0 under #36 (published 2026-09-29), where grayscale became Gray + Alpha
+- #53, built locally 2026-12-04 and not yet published: 272 frames whose footprint turned at a flight-line end under fly 0.20+ were rebuilt on fly 0.24.2, plus `888782`, which now reaches Neexdzii Kwa. The other 9,828 were reused byte for byte and keep fly 0.19.0 as their provenance
 - Two regions: Neexdzii Kwa watershed (9,824) and three small southeast BC AOIs (276 unique)
 - 33.2 GiB of thumbnails on S3 (`s3://stac-airphoto-bc`, measured 2026-09-29). The pre-#23 collection and item JSONs are in `backup/*20260927T003819*`, the pre-#36 ones in `backup/*20260929T063100*`, the pre-#47 (`nge:`-named) ones in `backup/*20261010T175309*`
 - Registered on pgstac via `images.a11s.one`
