@@ -40,7 +40,7 @@ What the code does today (read 2026-12-04, origin/main `2868c7b`):
   - (2) On a seeded sample of whole rolls whose frames are unchanged, warp into a temp dir (`aoi_georef_jobs(dest_root = tmp, check = FALSE)`) and compare with the GeoTIFFs on disk. Exit 1 on any pixel, grid or mask difference.
   - Output goes to `data/logs/reuse/<stamp>/`.
 - [x] (review 8) On success, record the pair of flies checked in `data/raw/georef/reuse_checked.csv`, which 02 requires before it reuses a GeoTIFF written by another fly; (review 14) compare `footprint_basis` and `height_source` beside the digest
-- [ ] Run it. Expect 264 published NK frames changed (measured on 0.24.1; 0.24.2 holds its footprint output to 0.24.1 byte for byte, so the count should match). Record se_a/b/c in `findings.md` and the issue body. **If the warp differs on unchanged frames, reuse is unsound: stop and put option 2 (rebuild everything) back to the owner.**
+- [x] Run it. Expect 264 published NK frames changed (measured on 0.24.1; 0.24.2 holds its footprint output to 0.24.1 byte for byte, so the count should match). Record se_a/b/c in `findings.md` and the issue body. **If the warp differs on unchanged frames, reuse is unsound: stop and put option 2 (rebuild everything) back to the owner.**
 
 ## Phase 2: Tests first (failing)
 - [x] `tests/test_aoi.R`, unvouch:

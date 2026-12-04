@@ -73,6 +73,21 @@ Each AOI's whole window was re-sized under fly 0.24.2 (`69b7b4c`). The digest of
 - Every window is footprinted on whole rolls, 400 frames to a job, on 8 workers. fly 0.24.2's faster DEM read made NK 575 s.
 - Log: `data/logs/reuse/20261204T184659Z/footprints.csv` (gitignored). The warp half of that run crashed on the tag comparison: a GeoTIFF with no dataset tags gave `order(NULL)`. Fixed before the rerun.
 
+## Warp parity on fly 0.24.2 (2026-12-04, `georef_reuse-check.R --n=1500`)
+
+48 whole rolls (1,537 selected frames, seed 53) were warped under fly 0.24.2 with 02's own jobs into a temp dir and compared with the GeoTIFFs fly 0.19.0 wrote:
+
+| sampled frame | bytes identical | shape differs |
+|---|---|---|
+| footprint unchanged | 1,495 | 0 |
+| footprint changed | 0 | 42 |
+
+- **Every unchanged footprint warps byte for byte the same**, dataset tags included. So a GeoTIFF reused across 0.19.0 → 0.24.2 is the raster 0.24.2 would write. Reuse is sound for this bump.
+- **Every changed footprint differs**, so the comparison tells the two apart.
+- The pair `0eeb977c3893 -> 69b7b4c6afc3` is recorded in `data/raw/georef/reuse_checked.csv`. Phase 6 reruns over every frame on the final code.
+- This run's footprint half took 276 s on NK, against 575 s on the first run, with 8 workers both times. The first run shared the machine with this session's test runs.
+- Log: `data/logs/reuse/20261204T190538Z/` (gitignored).
+
 ## Errors Encountered
 
 | Error | Resolution |
