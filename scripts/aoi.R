@@ -773,6 +773,18 @@ aoi_georef_reuse_checked <- function(path = aoi_georef_reuse_checked_path()) {
   r
 }
 
+#' Withdraw every recorded pair into fly `to`, before a reuse check of `to` runs
+#'
+#' A check that fails, or dies, must not leave an earlier pass for the same fly in
+#' force (#53 code-check round 2): the pairs come back only from a run that passes.
+aoi_georef_reuse_checked_withdraw <- function(to, path = aoi_georef_reuse_checked_path()) {
+  old <- aoi_georef_reuse_checked(path)
+  if (!nrow(old) || !any(old$to_fly_sha == to)) return(invisible(old))
+  out <- old[old$to_fly_sha != to, ]
+  readr::write_csv(out, path, na = "")
+  invisible(out)
+}
+
 #' Record that `georef_reuse-check.R` passed for each `from` fly against `to`
 aoi_georef_reuse_checked_add <- function(from, to, frames, log_dir,
                                          path = aoi_georef_reuse_checked_path()) {
@@ -791,8 +803,10 @@ aoi_georef_reuse_checked_add <- function(from, to, frames, log_dir,
 #'
 #' Each `want` row whose GeoTIFF fly reports a success replaces any row for the
 #' same path; a frame that failed gets none, so the next run regenerates it. A
-#' `reused` path (from `aoi_georef_manifest_unvouch()`) keeps its row: fly reports
-#' success for a file it did not write, and the row records who did (#53).
+#' `reused` path (from `aoi_georef_manifest_unvouch()`) keeps the fly and pipeline
+#' its row records: fly reports success for a file it did not write, and the row
+#' records who did (#53). Its other fields are this run's `want` row, equal on every
+#' input the reuse key compares, so a moved source path is recorded afresh.
 aoi_georef_manifest_merge <- function(manifest, want, results, reused = character()) {
   if (!nrow(want)) return(manifest)
   if (anyDuplicated(want$dest)) {
@@ -803,7 +817,12 @@ aoi_georef_manifest_merge <- function(manifest, want, results, reused = characte
     stop(length(orphan), " reused GeoTIFF(s) have no manifest row to keep, e.g. ",
          paste(utils::head(orphan, 3), collapse = ", "), ".", call. = FALSE)
   }
-  ok_rows <- want[want$dest %in% results$dest[results$success] & !want$dest %in% reused, ]
+  ok_rows <- want[want$dest %in% results$dest[results$success], ]
+  keep <- ok_rows$dest %in% reused
+  if (any(keep)) {
+    had <- manifest[match(ok_rows$dest[keep], manifest$dest), ]
+    for (k in c("fly_version", "fly_sha", "pipeline_sha")) ok_rows[[k]][keep] <- had[[k]]
+  }
   dplyr::bind_rows(manifest[!manifest$dest %in% ok_rows$dest, ], ok_rows)
 }
 

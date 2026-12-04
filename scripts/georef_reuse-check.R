@@ -24,7 +24,8 @@
 #
 # Exit 1 unless every sampled frame whose footprint is unchanged warps to the same
 # raster: grid, CRS, bands, mask and pixels. A frame whose footprint changed is
-# expected to differ and is only counted. On success the pair (the fly each compared
+# expected to differ and is only counted. Every pair recorded into the installed fly
+# is withdrawn when the check starts; on success the pair (the fly each compared
 # GeoTIFF's manifest row records, the installed fly) is recorded in
 # data/raw/georef/reuse_checked.csv (aoi_georef_reuse_checked_add()): 02 reuses a
 # GeoTIFF written by another fly only for a pair recorded there. Pass --n=20000 or
@@ -138,6 +139,9 @@ main <- function() {
     unlink(root, recursive = TRUE)
   }, add = TRUE)
   if (workers > 1) cl <- aoi_georef_cluster(workers)
+  # Any pass recorded for this fly is withdrawn now and recorded again only if this
+  # run passes, so a failing or interrupted check leaves no permission behind.
+  aoi_georef_reuse_checked_withdraw(prov$fly_sha)
 
   published <- aoi_published_ids()
   ids <- names(aoi_registry())

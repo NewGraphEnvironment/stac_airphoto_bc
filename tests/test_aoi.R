@@ -814,6 +814,13 @@ rb <- mr[mr$dest == "t/1970/b.tif", ]
 ok("a frame written this run gets this run's row",
    nrow(rb) == 1L && identical(rb$fly_sha, "newfly") && identical(rb$fly_version, "0.24.2") &&
      identical(rb$pipeline_sha, "newpipe"))
+want_r2 <- want_r
+want_r2$source <- c("moved/a.jpg", "s")
+mr2 <- aoi_georef_manifest_merge(old_r, want_r2, res_r, reused = "t/1970/a.tif")
+ra2 <- mr2[mr2$dest == "t/1970/a.tif", ]
+ok("a reused frame's source path is refreshed, its provenance kept",
+   identical(ra2$source, "moved/a.jpg") && identical(ra2$fly_sha, "oldfly") &&
+     identical(ra2$pipeline_sha, "oldpipe"))
 ok("a reused frame with no row to keep is refused, naming it",
    grepl("t/1970/b.tif", refusal(aoi_georef_manifest_merge(old_r, want_r, res_r,
                                                            reused = "t/1970/b.tif")), fixed = TRUE))
@@ -909,6 +916,11 @@ aoi_georef_reuse_checked_add("older", "new", 7, "data/logs/reuse/z", path = rc)
 r <- aoi_georef_reuse_checked(rc)
 ok("a passing reuse check is recorded once per fly pair, the latest kept",
    nrow(r) == 2L && identical(r$frames[r$from_fly_sha == "old"], "600"))
+aoi_georef_reuse_checked_add("old", "other", 3, "data/logs/reuse/w", path = rc)
+aoi_georef_reuse_checked_withdraw("new", path = rc)
+r <- aoi_georef_reuse_checked(rc)
+ok("starting a check withdraws every pair into its fly, and no other",
+   nrow(r) == 1L && identical(r$to_fly_sha, "other"))
 unlink(rc)
 
 message("\n# aoi_georef_manifest_read(): fly_version (#53)\n")
