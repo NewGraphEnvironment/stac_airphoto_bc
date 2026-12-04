@@ -39,18 +39,19 @@ What the code does today (read 2026-12-04, origin/main `2868c7b`):
   - (1) Per AOI, footprint the whole window under the installed fly on the PSOCK cluster (`aoi_georef_footprint_job`), digest it (`aoi_footprint_digest`) and compare with the window's recorded `footprint_digest`. Writes the changed frames to a CSV; this is the issue's measurement, se_a, se_b and se_c included.
   - (2) On a seeded sample of whole rolls whose frames are unchanged, warp into a temp dir (`aoi_georef_jobs(dest_root = tmp, check = FALSE)`) and compare with the GeoTIFFs on disk. Exit 1 on any pixel, grid or mask difference.
   - Output goes to `data/logs/reuse/<stamp>/`.
-- [ ] Run it. Expect 264 NK frames changed (measured on 0.24.1; 0.24.2 holds its footprint output to 0.24.1 byte for byte, so the count should match). Record se_a/b/c in `findings.md` and the issue body. **If the warp differs on unchanged frames, reuse is unsound: stop and put option 2 (rebuild everything) back to the owner.**
+- [ ] (review 8) On success, record the pair of flies checked in `data/raw/georef/reuse_checked.csv`, which 02 requires before it reuses a GeoTIFF written by another fly; (review 14) compare `footprint_basis` and `height_source` beside the digest
+- [ ] Run it. Expect 264 published NK frames changed (measured on 0.24.1; 0.24.2 holds its footprint output to 0.24.1 byte for byte, so the count should match). Record se_a/b/c in `findings.md` and the issue body. **If the warp differs on unchanged frames, reuse is unsound: stop and put option 2 (rebuild everything) back to the owner.**
 
 ## Phase 2: Tests first (failing)
-- [ ] `tests/test_aoi.R`, unvouch:
+- [x] `tests/test_aoi.R`, unvouch:
   - a row that differs only in fly_sha or pipeline_sha is kept, and its file is not deleted;
   - a row that differs in rotation, bearing, footprint digest or source md5 is regenerated;
   - a file with no row is regenerated.
-- [ ] `tests/test_aoi.R`, merge:
+- [x] `tests/test_aoi.R`, merge:
   - a reused frame keeps its old row (fly_sha, fly_version, pipeline_sha);
   - a frame written this run gets the run's row;
   - a failed frame gets no row.
-- [ ] `tests/test_aoi.R`: the manifest reader takes the `fly_version` column and refuses the old schema; `aoi_published_check()` refuses on a missing id, an extra id or a failed fetch, and passes on equal sets (fetcher injected, no network).
+- [x] `tests/test_aoi.R`: the manifest reader takes the `fly_version` column and refuses the old schema; `aoi_published_check()` refuses on a missing id, an extra id or a failed fetch, and passes on equal sets (fetcher injected, no network).
 - [ ] `tests/test_cog.py`:
   - `vouched()` accepts a manifest row whose provenance differs from the run;
   - the tags carry the row's provenance;
@@ -59,29 +60,35 @@ What the code does today (read 2026-12-04, origin/main `2868c7b`):
 - [ ] Python test for 05/`airphoto_props`: provenance comes from the manifest row, and an item with no manifest row is refused.
 
 ## Phase 3: 02 reuses unchanged frames (`scripts/aoi.R`, `scripts/02_georef.R`)
-- [ ] `aoi_georef_manifest_read()`: add `fly_version` to the schema; `aoi_georef_jobs()` writes `prov$fly_version` into `want`
-- [ ] `aoi_georef_manifest_unvouch()`: drop fly_sha and pipeline_sha from `same`, and return which paths are reused (the files that survive the unlink)
-- [ ] `aoi_georef_manifest_merge()`: write rows only for frames written this run; reused frames keep theirs. 02 logs the reused and regenerated counts
-- [ ] `scripts/georef_manifest-migrate.R` (one-off, kept as a record): fills `fly_version` from each COG's tags, refuses on a mismatch of `FLY_SHA` or `PIPELINE_SHA`, and writes through `aoi_georef_manifest_write()`
-- [ ] Check `georef_parallel-check.R` still compares manifest rows correctly with the new column
+- [x] `aoi_georef_manifest_read()`: add `fly_version` to the schema; `aoi_georef_jobs()` writes `prov$fly_version` into `want`
+- [x] `aoi_georef_manifest_unvouch()`: drop fly_sha and pipeline_sha from `same`, and return which paths are reused (the files that survive the unlink)
+- [x] (review 5, 8) Reuse refused for a row whose pipeline_sha is `-dirty-` and not this run's, and for a GeoTIFF written by another fly with no passing reuse check recorded for that pair
+- [x] `aoi_georef_manifest_merge()`: write rows only for frames written this run; reused frames keep theirs. 02 logs the reused and regenerated counts
+- [x] `scripts/georef_manifest-migrate.R` (one-off, kept as a record): fills `fly_version` from each COG's tags, refuses on a mismatch of `FLY_SHA` or `PIPELINE_SHA` or a missing GeoTIFF or COG (review 6), and writes through `aoi_georef_manifest_write()`
+- [x] Check `georef_parallel-check.R` still compares manifest rows correctly with the new column
 
 ## Phase 4: 03 and 05 take a frame's provenance from its manifest row
 - [ ] Python helper (in `airphoto_props.py` or `centroids.py`): read the manifest, and lay a frame's row provenance (`fly_version`, `fly_sha`, `pipeline_sha`) over its window row
 - [ ] `03_cog.py`:
   - `vouched()` drops the run-equality checks for fly and pipeline;
   - jobs carry the overlaid meta and a `reused` flag;
-  - in `convert()`, a reused frame whose new bytes differ from the COG on disk, or that has no COG on disk, raises before anything is replaced, naming the GeoTIFF to delete.
+  - in `convert()`, a reused frame whose new bytes differ from the COG on disk, or that has no COG on disk, replaces nothing and returns `refused`; `main()` names every refused GeoTIFF after the run and exits 1 (review 2)
+  - (review 4) `load_windows()` refuses two AOI windows that disagree on any field 03 tags
 - [ ] `cog_rewrite-check.py` and `cog_parallel-check.py` use the same overlaid meta, so they still describe 03's own call
 - [ ] `05_stac_register.py`: `build_properties()` is fed the overlaid meta; refuse a COG with no manifest row
 
 ## Phase 5: #37 — published snapshot is fresh before selection
-- [ ] `aoi_published_check()` in `aoi.R`, called once near the top of `01_fetch.R`; fails toward abort
+- [x] `aoi_published_check()` in `aoi.R`, called once near the top of `01_fetch.R`; fails toward abort; ids derived as 06 derives them and compared as character (review 7)
 
 ## Phase 6: Local rebuild (nothing published)
+
+Starts only after the last `scripts/` or `data-raw/` commit (review 11), so the `/code-check branch` rounds run before it and Phase 7 touches markdown only. A code fix after it means re-running from 01.
+
 - [ ] Snapshot `data/window`, `data/select`, the manifest and the `data/stac` item JSONs to `data/_pre53/`
 - [ ] `06_catalogue_fetch.R` (refresh the snapshot; the new guard demands it); run the migration
+- [ ] `georef_reuse-check.R --n=20000` on the final code: every unchanged frame re-warped, not a sample (review 8), which records the fly pair
 - [ ] `01_fetch.R` for all four AOIs; diff the windows' `footprint_digest` against `_pre53`, which must equal Phase 1's lists; `888782` selected
-- [ ] `02_georef.R`: regenerated equals changed plus new, and the rest are reused. Confirm by mtime (the cold-path rule), not by the log alone
+- [ ] `02_georef.R`: regenerated equals changed plus new, and the rest are reused. Count across the whole run (review 15) and confirm by mtime (the cold-path rule), not by the log alone
 - [ ] `03_cog.py`: written equals regenerated, and the rest unchanged
 - [ ] `05_stac_register.py --require-all-published`, then `stac_validate.py`. Diff item JSON against `_pre53`: only the rebuilt items and the new one differ
 - [ ] `cog_render-compare.py <turned ids…>` (shows the turn) and `--expect-same` on a sample of reused ids
@@ -92,13 +99,15 @@ What the code does today (read 2026-12-04, origin/main `2868c7b`):
   - the caching line (reuse key);
   - a "fly bump" procedure: re-run 01 for every AOI, then `georef_reuse-check.R`, then 02, 03 and 05;
   - Build properties: provenance comes from the manifest, so it can differ per item.
+- [ ] `scripts/README.md` and the `stac_validate.py` docstrings (review 3); CLAUDE.md also says a lock or 03 change that moves COG bytes regenerates reused frames, and that a change to 02's `fly_georef()` call means deleting the GeoTIFFs or running the reuse check (review 8, 9)
 - [ ] `NEWS.md` `## Unreleased` entry with the measured counts
 - [ ] Issue #53: retitle to the new fly, tick tasks, and record se_a/b/c and the decisions; #37 closes with the PR
 
 ## Owed at the end (reported, done after merge)
-- [ ] Publish: back up the item JSONs, run `04_s3_upload.R`, `stacs register --mode drift`, `stacs verify`, `cog_render-compare.py --expect-same`, and tag v1.1.0 once the sync publishes; mark #53 done by hand afterwards
+- [ ] Publish: back up the item JSONs, run `04_s3_upload.R`, `stacs register --mode drift`, `stacs verify`, `cog_render-compare.py --expect-same`, tag v1.1.0 once the sync publishes, then re-run `06_catalogue_fetch.R` (10,101 items; review 7); mark #53 done by hand afterwards
 
 ## Validation
+- [x] Plan review folded (`review-plan.md`)
 - [ ] `Rscript tests/test_aoi.R` and `uv run pytest` pass
 - [ ] `georef_reuse-check.R` passes on the new fly; `georef_parallel-check.R` and `cog_parallel-check.py` still pass
 - [ ] `/code-check branch` clean

@@ -63,13 +63,17 @@ for (id in ids) {
   # Stale GeoTIFFs deleted, and no row left for any path this run writes, saved
   # before the first warp: a file cut short by any ending of this run is then
   # vouched for by nothing (aoi_georef_manifest_unvouch()).
-  manifest <- aoi_georef_manifest_unvouch(manifest, want)
+  uv <- aoi_georef_manifest_unvouch(manifest, want)
+  manifest <- uv$manifest
   aoi_georef_manifest_write(manifest)
 
+  # Reused: kept on disk with the row that records which fly and commit wrote it
+  # (#53). A frame another AOI wrote earlier in this run counts as reused here.
   message("  georeferencing ", nrow(want), " thumbnails in ", length(built$jobs),
-          " year(s)")
+          " year(s): ", length(uv$reused), " reused, ", nrow(want) - length(uv$reused),
+          " to write")
   georef_results <- aoi_georef_run(built$jobs, cl = cl)
-  manifest <- aoi_georef_manifest_merge(manifest, want, georef_results)
+  manifest <- aoi_georef_manifest_merge(manifest, want, georef_results, reused = uv$reused)
 
   aoi_georef_manifest_write(manifest)
 

@@ -333,6 +333,68 @@ aoi_published_ids <- function(path = "data/catalogue/published.parquet") {
   as.character(arrow::read_parquet(path, col_select = "airp_id")$airp_id)
 }
 
+#' The published collection, as the bucket serves it
+aoi_collection_url <- function() {
+  "https://stac-airphoto-bc.s3.us-west-2.amazonaws.com/collection.json"
+}
+
+#' Item ids a collection links, from a parsed `collection.json` or a path to one
+#'
+#' An id is the href's basename without its extension, URL-decoded: the
+#' derivation `05_stac_register.py::link_id()` uses, shared with
+#' `06_catalogue_fetch.R` so the snapshot and the check agree about what an id is.
+aoi_collection_item_ids <- function(collection) {
+  if (is.character(collection)) {
+    collection <- jsonlite::fromJSON(collection, simplifyVector = FALSE)
+  }
+  hrefs <- vapply(Filter(function(l) identical(l$rel, "item"), collection$links),
+                  function(l) l$href, character(1))
+  sub("\\.[^.]*$", "", basename(utils::URLdecode(hrefs)))
+}
+
+#' The live collection's item ids, downloaded to a tempfile first (a URL handed to
+#' a reader goes through R's 60 s connection timeout). Anything but HTTP 200 stops.
+aoi_live_item_ids <- function(url = aoi_collection_url()) {
+  tmp <- tempfile(fileext = ".json")
+  on.exit(unlink(tmp), add = TRUE)
+  res <- curl::curl_fetch_disk(url, tmp, handle = curl::new_handle(timeout_ms = 120000))
+  if (res$status_code != 200L) stop("HTTP ", res$status_code, " for ", url, call. = FALSE)
+  aoi_collection_item_ids(tmp)
+}
+
+#' Refuse a published-id snapshot that is not the live collection's (#37)
+#'
+#' `01_fetch.R` selects footprint overlap union published, and reads "published"
+#' from the snapshot. One that is behind the live collection drops a published
+#' frame whose footprint moved off its AOI, and only 05's `--require-all-published`
+#' would notice, hours later. So the two id sets must be equal before any
+#' selection. A collection that cannot be read is a refusal, not a pass.
+aoi_published_check <- function(snapshot = "data/catalogue/published.parquet",
+                                fetch = aoi_live_item_ids) {
+  remedy <- paste0("Re-run scripts/06_catalogue_fetch.R, which keys ", snapshot,
+                   " to the live collection.json, then run 01_fetch.R again.")
+  live <- tryCatch(as.character(fetch()), error = function(e) {
+    stop("Could not read the live collection to check the published-id snapshot (",
+         conditionMessage(e), "). ", remedy, call. = FALSE)
+  })
+  if (!length(live)) {
+    stop("The live collection links no items, so the published-id snapshot cannot be ",
+         "checked against it. ", remedy, call. = FALSE)
+  }
+  snap <- aoi_published_ids(snapshot)
+  missing <- setdiff(live, snap)
+  extra <- setdiff(snap, live)
+  if (length(missing) || length(extra)) {
+    stop("The published-id snapshot is not the live collection: ", length(missing),
+         " published id(s) missing from it",
+         if (length(missing)) paste0(" (e.g. ", paste(utils::head(missing, 5), collapse = ", "), ")"),
+         ", and ", length(extra), " id(s) in it no longer published",
+         if (length(extra)) paste0(" (e.g. ", paste(utils::head(extra, 5), collapse = ", "), ")"),
+         ". ", remedy, call. = FALSE)
+  }
+  invisible(snap)
+}
+
 #' A digest of each footprint ring, the raster's shape on the ground
 #'
 #' Size, position and bearing in one value: a rebuilt DEM, a refreshed catalogue
@@ -352,26 +414,29 @@ aoi_footprint_digest <- function(fp) {
   }, character(1))
 }
 
-#' What each GeoTIFF on disk was written from
+#' What each GeoTIFF on disk was written from, and by what
 #'
 #' `fly_georef(overwrite = FALSE)` reuses any GeoTIFF already at its path, which
-#' is right for an unchanged frame and wrong for one whose rotation, bearing or
-#' fly build has moved, or whose footprint ring has (a digest of it, so a rebuilt
-#' DEM or refreshed catalogue row that leaves the bearing alone still counts), or
-#' whose source JPG or the pipeline commit that ran 02 has — 02 chooses
-#' fly_georef()'s arguments and the frames it is handed, so its commit shapes
-#' the pixels too.
-#' `02_georef.R` records the inputs here on every write and
+#' is right for an unchanged frame and wrong for one whose rotation or bearing has
+#' moved, or whose footprint ring has (a digest of it, so a rebuilt DEM or
+#' refreshed catalogue row that leaves the bearing alone still counts), or whose
+#' source JPG has. `02_georef.R` records those inputs here on every write and
 #' regenerates a GeoTIFF whose recorded inputs differ; `03_cog.py` refuses a
 #' GeoTIFF the manifest does not vouch for. Global, like the tree it describes.
+#'
+#' The fly (`fly_version`, `fly_sha`) and pipeline commit (`pipeline_sha`) that
+#' wrote it are provenance, not inputs (#53): a GeoTIFF whose inputs are unchanged
+#' is reused across a fly bump, and 03 and 05 publish it under the fly and commit
+#' recorded here. `georef_reuse-check.R` is what shows a new fly warps an unchanged
+#' footprint to the same raster (`aoi_georef_reuse_checked()`).
 aoi_georef_manifest_path <- function() file.path("data", "raw", "georef", "manifest.csv")
 
 aoi_georef_manifest_read <- function() {
   empty <- tibble::tibble(dest = character(), airp_id = character(),
                           rotation = integer(), footprint_bearing = double(),
-                          footprint_digest = character(), fly_sha = character(),
-                          pipeline_sha = character(), source = character(),
-                          source_md5 = character())
+                          footprint_digest = character(), fly_version = character(),
+                          fly_sha = character(), pipeline_sha = character(),
+                          source = character(), source_md5 = character())
   path <- aoi_georef_manifest_path()
   if (!file.exists(path)) return(empty)
   m <- readr::read_csv(path, col_types = readr::cols(.default = "c"),
@@ -381,8 +446,10 @@ aoi_georef_manifest_read <- function() {
   # regenerated, and the manifest is then rewritten vouching for the old raster.
   if (!identical(names(m), names(empty))) {
     stop("Georef manifest at ", path, " has columns ", paste(names(m), collapse = ", "),
-         "; expected ", paste(names(empty), collapse = ", "), ". Delete it: every ",
-         "GeoTIFF is then regenerated on the next 02_georef.R.", call. = FALSE)
+         "; expected ", paste(names(empty), collapse = ", "), ". A manifest from before ",
+         "fly_version (#53) is brought forward by scripts/georef_manifest-migrate.R. ",
+         "Otherwise delete it: every GeoTIFF is then regenerated on the next ",
+         "02_georef.R.", call. = FALSE)
   }
   m$rotation <- as.integer(m$rotation)
   m$footprint_bearing <- as.numeric(m$footprint_bearing)
@@ -608,6 +675,7 @@ aoi_georef_jobs <- function(id, selected, window, fetch_result, ledger, dem_path
       dest = dest, airp_id = as.character(fr$airp_id),
       rotation = as.integer(led$rotation), footprint_bearing = now,
       footprint_digest = fp_digest,
+      fly_version = prov$fly_version,
       fly_sha = prov$fly_sha,
       pipeline_sha = prov$pipeline_sha,
       source = fr$dest,
@@ -630,9 +698,19 @@ aoi_georef_jobs <- function(id, selected, window, fetch_result, ledger, dem_path
 #'
 #' A GeoTIFF already on disk is reused by fly_georef(overwrite = FALSE). That is
 #' only safe if it was written from the same inputs, so each one is recorded in
-#' the manifest and deleted here when its rotation, bearing, footprint, fly build,
-#' pipeline or source has changed since: a changed rotation table then reaches the
-#' raster. Then every row for a path in `want` now absent is dropped. Those are
+#' the manifest and deleted here when its rotation, bearing, footprint or source
+#' has changed since: a changed rotation table then reaches the raster.
+#'
+#' The fly and pipeline commit that wrote it are not inputs (#53), with two
+#' exceptions, each of which regenerates the file:
+#' - a GeoTIFF written by another fly, unless `checked` (the fly pairs
+#'   `georef_reuse-check.R` passed, `aoi_georef_reuse_checked()`) holds that pair;
+#' - a GeoTIFF written from a dirty tree (`-dirty-` in its pipeline_sha) by any
+#'   run but this one, since no commit names the code that wrote it.
+#' Returns `manifest` and `reused`, the paths in `want` kept on disk, whose rows
+#' `aoi_georef_manifest_merge()` keeps as they are.
+#'
+#' Then every row for a path in `want` now absent is dropped. Those are
 #' the paths this run writes, and fly writes each one in place, so a run cut short leaves a
 #' file that opens and reads as all zeros; with no row, the next run regenerates it
 #' and 03 refuses it, however the run ended (an error, a kill, an interrupt). A
@@ -640,18 +718,29 @@ aoi_georef_jobs <- function(id, selected, window, fetch_result, ledger, dem_path
 #' keeps the next run from starting until they are gone.
 #' Write the result before warping; rows return through
 #' `aoi_georef_manifest_merge()` only for frames written.
-aoi_georef_manifest_unvouch <- function(manifest, want) {
-  if (!nrow(want)) return(manifest)
+aoi_georef_manifest_unvouch <- function(manifest, want,
+                                        checked = aoi_georef_reuse_checked()) {
+  if (!nrow(want)) return(list(manifest = manifest, reused = character()))
   had <- manifest[match(want$dest, manifest$dest), ]
   # Element-wise, NA equal to NA and to nothing else.
   eq <- function(a, b) (is.na(a) & is.na(b)) | (!is.na(a) & !is.na(b) & a == b)
+  fly_ok <- eq(had$fly_sha, want$fly_sha) |
+    paste(had$fly_sha, want$fly_sha) %in% paste(checked$from_fly_sha, checked$to_fly_sha)
+  clean <- eq(had$pipeline_sha, want$pipeline_sha) |
+    (!is.na(had$pipeline_sha) & !grepl("-dirty-", had$pipeline_sha, fixed = TRUE))
   same <- !is.na(had$dest) &
     eq(had$rotation, want$rotation) &
     eq(round(had$footprint_bearing, 6), round(want$footprint_bearing, 6)) &
     eq(had$footprint_digest, want$footprint_digest) &
-    eq(had$fly_sha, want$fly_sha) &
-    eq(had$pipeline_sha, want$pipeline_sha) &
-    eq(had$source_md5, want$source_md5)
+    eq(had$source_md5, want$source_md5) &
+    fly_ok & clean
+  unchecked <- file.exists(want$dest) & !is.na(had$dest) & !fly_ok
+  if (any(unchecked)) {
+    pairs <- unique(paste0(had$fly_sha[unchecked], " -> ", want$fly_sha[unchecked]))
+    message("  ", sum(unchecked), " GeoTIFF(s) were written by another fly with no passing ",
+            "georef_reuse-check.R recorded for ", paste(pairs, collapse = ", "),
+            "; regenerating them")
+  }
   stale <- file.exists(want$dest) & !same
   if (any(stale)) {
     message("  regenerating ", sum(stale), " GeoTIFF(s) whose inputs changed")
@@ -665,19 +754,56 @@ aoi_georef_manifest_unvouch <- function(manifest, want) {
     }
   }
   writing <- want$dest[!file.exists(want$dest)]
-  manifest[!manifest$dest %in% writing, ]
+  list(manifest = manifest[!manifest$dest %in% writing, ],
+       reused = want$dest[file.exists(want$dest)])
+}
+
+#' The fly pairs `georef_reuse-check.R` has passed: a GeoTIFF written by
+#' `from_fly_sha` may be reused under `to_fly_sha` (#53)
+aoi_georef_reuse_checked_path <- function() file.path("data", "raw", "georef", "reuse_checked.csv")
+
+aoi_georef_reuse_checked <- function(path = aoi_georef_reuse_checked_path()) {
+  empty <- tibble::tibble(from_fly_sha = character(), to_fly_sha = character())
+  if (!file.exists(path)) return(empty)
+  r <- readr::read_csv(path, col_types = readr::cols(.default = "c"), show_col_types = FALSE)
+  if (!all(names(empty) %in% names(r))) {
+    stop(path, " has columns ", paste(names(r), collapse = ", "), "; expected at least ",
+         paste(names(empty), collapse = ", "), ".", call. = FALSE)
+  }
+  r
+}
+
+#' Record that `georef_reuse-check.R` passed for each `from` fly against `to`
+aoi_georef_reuse_checked_add <- function(from, to, frames, log_dir,
+                                         path = aoi_georef_reuse_checked_path()) {
+  old <- aoi_georef_reuse_checked(path)
+  new <- tibble::tibble(from_fly_sha = from, to_fly_sha = to, frames = as.character(frames),
+                        checked_utc = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
+                        log = log_dir)
+  out <- dplyr::bind_rows(old[!paste(old$from_fly_sha, old$to_fly_sha) %in%
+                                paste(new$from_fly_sha, new$to_fly_sha), ], new)
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  readr::write_csv(out, path, na = "")
+  invisible(out)
 }
 
 #' The manifest with a row for every frame `results` says was written
 #'
 #' Each `want` row whose GeoTIFF fly reports a success replaces any row for the
-#' same path; a frame that failed gets none, so the next run regenerates it.
-aoi_georef_manifest_merge <- function(manifest, want, results) {
+#' same path; a frame that failed gets none, so the next run regenerates it. A
+#' `reused` path (from `aoi_georef_manifest_unvouch()`) keeps its row: fly reports
+#' success for a file it did not write, and the row records who did (#53).
+aoi_georef_manifest_merge <- function(manifest, want, results, reused = character()) {
   if (!nrow(want)) return(manifest)
   if (anyDuplicated(want$dest)) {
     stop("Manifest rows to merge repeat a GeoTIFF path.", call. = FALSE)
   }
-  ok_rows <- want[want$dest %in% results$dest[results$success], ]
+  orphan <- setdiff(reused, manifest$dest)
+  if (length(orphan)) {
+    stop(length(orphan), " reused GeoTIFF(s) have no manifest row to keep, e.g. ",
+         paste(utils::head(orphan, 3), collapse = ", "), ".", call. = FALSE)
+  }
+  ok_rows <- want[want$dest %in% results$dest[results$success] & !want$dest %in% reused, ]
   dplyr::bind_rows(manifest[!manifest$dest %in% ok_rows$dest, ], ok_rows)
 }
 
