@@ -123,7 +123,9 @@ The check re-sizes every window under the installed fly and lists what moved (ag
 the window, so run it before 01). Then it re-warps frames into a temp dir and compares
 each with its GeoTIFF on disk; its verdict is keyed on the manifest's footprint
 digest, so it does not depend on the order. It withdraws every pair into the
-installed fly when it starts, and records the pairs again only on a pass. Output goes
+installed fly when it starts. On a pass it records a pair for each fly that wrote a
+frame it judged unchanged, so a sampled run can leave a pair withdrawn, and 02 then
+regenerates those frames. Output goes
 to `data/logs/reuse/<stamp>/`.
 
 **02 and 03 run in parallel** (#55). Default workers: cores less two, and no more

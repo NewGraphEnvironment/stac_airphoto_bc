@@ -17,10 +17,14 @@ are what is published now, and their `processing:software` still reads
 each of their footprints to the identical raster (9,828 of 9,828 compared). So the
 catalogue now carries two fly versions, each naming the fly that wrote the raster.
 
-The pipeline now reuses such a frame on any fly bump. A georeferenced frame is kept
-when its rotation, bearing, footprint and source thumbnail are unchanged, and only
-once `georef_reuse-check.R` has shown the new fly warps an unchanged footprint to the
-same raster. The frame keeps the fly and pipeline commit that wrote it. A reused frame
+The pipeline now reuses such a frame on a fly bump. A georeferenced frame is kept when
+three things hold:
+- its rotation, bearing, footprint and source thumbnail are unchanged;
+- `georef_reuse-check.R` has shown the new fly warps an unchanged footprint to the
+  same raster;
+- it was written from committed code, or from the same uncommitted tree as this run.
+
+The frame keeps the fly and pipeline commit that wrote it. A reused frame
 whose COG would change is refused, never relabelled.
 
 ### 01_fetch.R checks the published-id snapshot first (#37)
