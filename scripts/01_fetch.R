@@ -29,6 +29,10 @@ FORCE_REFRESH  <- FALSE   # TRUE re-queries the catalogue for the named AOIs
 ids <- aoi_ids()
 prov <- aoi_provenance()
 
+# Selection keeps every published frame; the snapshot naming them must be the live
+# collection's before any AOI selects on it (#37).
+aoi_published_check()
+
 # Output trees are global and year-partitioned, not per-AOI: S3 is laid out by
 # year, items are keyed by airp_id, and two AOIs 2 km apart share frames.
 dir.create(file.path("data", "raw", "thumbs"), recursive = TRUE,

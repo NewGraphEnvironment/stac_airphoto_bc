@@ -32,10 +32,12 @@ suppressPackageStartupMessages({
   library(jsonlite)
 })
 
+source("scripts/aoi.R")
+
 # --- Config ---------------------------------------------------------------
 
 BCDC_CENTROIDS <- "0af7544c-f2ad-4553-bb37-889c94d4c571"  # AIMG_PHOTO_CENTROIDS_SP
-COLLECTION_URL <- "https://stac-airphoto-bc.s3.us-west-2.amazonaws.com/collection.json"
+COLLECTION_URL <- aoi_collection_url()
 OUT_DIR        <- file.path("data", "catalogue")
 OUT_PATH       <- file.path(OUT_DIR, "published.parquet")
 
@@ -70,15 +72,11 @@ if ("--limit" %in% args) {
 message("Reading ", COLLECTION_URL)
 collection <- jsonlite::fromJSON(COLLECTION_URL, simplifyVector = FALSE)
 
-hrefs <- vapply(
-  Filter(function(l) identical(l$rel, "item"), collection$links),
-  function(l) l$href, character(1)
-)
-
 # An item id is the href's basename without its extension, URL-decoded — the
 # same derivation 05_stac_register.py::link_id() uses, so the two agree about
-# what an id is even if the href format moves again.
-ids_chr <- sub("\\.[^.]*$", "", basename(utils::URLdecode(hrefs)))
+# what an id is even if the href format moves again. Shared with 01_fetch.R's
+# snapshot check (aoi_collection_item_ids(), #37).
+ids_chr <- aoi_collection_item_ids(collection)
 ids <- suppressWarnings(as.integer(ids_chr))
 
 if (anyNA(ids)) {

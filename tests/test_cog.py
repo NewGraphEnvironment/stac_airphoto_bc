@@ -392,3 +392,188 @@ def test_a_worker_that_dies_fails_the_run_and_names_the_frames_in_flight(tmp_pat
     assert "worker died" in str(e.value)
     assert "f9.tif" in str(e.value)
     assert "f0.tif" not in str(e.value)
+
+
+# --- Reuse across a fly bump (#53) -------------------------------------------
+# A GeoTIFF 02 reused keeps the fly and pipeline that wrote it. 03 tags its COG with
+# those, and must rewrite it byte for byte: a reused frame whose COG would change is
+# being written now, under a label that does not describe this run.
+
+from centroids import georef_path_for, load_manifest, with_provenance  # noqa: E402
+
+OLD = {"fly_version": "0.19.0", "fly_sha": "0eeb977c3893", "pipeline_sha": "e16dd5307f57"}
+RUN = {"fly_version": "0.24.2", "fly_sha": "69b7b4c6afc3", "pipeline_sha": "abc123def456"}
+
+
+def _manifest_row(src: Path, jpg: Path, prov: dict) -> dict:
+    import hashlib
+
+    return {"dest": str(src), "airp_id": "7", "rotation": "90", "footprint_bearing": "12.5",
+            "footprint_digest": "d", **prov, "source": str(jpg),
+            "source_md5": hashlib.md5(jpg.read_bytes()).hexdigest()}
+
+
+def _window_row(prov: dict) -> dict:
+    return {"airp_id": "7", "rotation": 90, "footprint_digest": "d",
+            "shift_x_m_3005": 0.0, "shift_y_m_3005": 0.0, **prov}
+
+
+def _reuse_case(tmp_path: Path, row_prov: dict):
+    (tmp_path / "georef" / "1970").mkdir(parents=True)
+    src = fly_like(tmp_path / "georef" / "1970" / "f.tif", rgba=False)
+    jpg = tmp_path / "f.jpg"
+    jpg.write_bytes(b"jpeg")
+    row = _manifest_row(src, jpg, row_prov)
+    return src, row, _window_row(RUN)
+
+
+def test_a_reused_geotiff_is_vouched_for_whichever_fly_wrote_it(tmp_path):
+    src, row, win = _reuse_case(tmp_path, OLD)
+    assert cog.vouched(src, win, {str(src): row}) is None
+
+
+def test_vouching_still_refuses_a_changed_input(tmp_path):
+    src, row, win = _reuse_case(tmp_path, OLD)
+    assert "rotation" in cog.vouched(src, {**win, "rotation": 0}, {str(src): row})
+    assert "footprint" in cog.vouched(src, {**win, "footprint_digest": "e"}, {str(src): row})
+
+
+def test_a_reused_frame_is_tagged_with_the_fly_that_wrote_it(tmp_path):
+    src, row, win = _reuse_case(tmp_path, OLD)
+    meta = cog.cog_meta(win, row, RUN, where=str(src))
+    tags = cog.frame_tags(meta, src.stem)
+    assert (tags["FLY_VERSION"], tags["FLY_SHA"], tags["PIPELINE_SHA"]) == \
+        ("0.19.0", "0eeb977c3893", "e16dd5307f57")
+    assert meta["_reused"] is True
+
+
+def test_a_frame_written_this_run_is_tagged_with_this_run(tmp_path):
+    src, row, win = _reuse_case(tmp_path, RUN)
+    meta = cog.cog_meta(win, row, RUN, where=str(src))
+    tags = cog.frame_tags(meta, src.stem)
+    assert tags["FLY_VERSION"] == "0.24.2" and tags["PIPELINE_SHA"] == "abc123def456"
+    assert meta["_reused"] is False
+
+
+def test_a_reused_frame_whose_cog_is_unchanged_is_left_alone(tmp_path):
+    src, row, win = _reuse_case(tmp_path, OLD)
+    meta = cog.cog_meta(win, row, RUN, where=str(src))
+    dst = tmp_path / "stac" / "1970" / "f.tif"
+    # The COG an earlier run published, from the same raster and the same tags.
+    assert cog.convert(src, dst, {**meta, "_reused": False}) == "written"
+    before = dst.stat().st_mtime_ns
+    assert cog.convert(src, dst, meta) == "unchanged"
+    assert dst.stat().st_mtime_ns == before
+
+
+def test_a_reused_frame_whose_cog_would_change_is_refused_and_named(tmp_path):
+    src, row, win = _reuse_case(tmp_path, OLD)
+    meta = cog.cog_meta(win, row, RUN, where=str(src))
+    dst = tmp_path / "stac" / "1970" / "f.tif"
+    cog.convert(src, dst, {**meta, "_reused": False})
+    published = dst.read_bytes()
+    moved = {**meta, "shift_x_m_3005": 5.0}  # a new placement on a reused frame
+    assert cog.convert(src, dst, moved) == "refused"
+    assert dst.read_bytes() == published  # nothing replaced
+
+
+def test_a_reused_frame_with_no_cog_on_disk_is_refused(tmp_path):
+    src, row, win = _reuse_case(tmp_path, OLD)
+    meta = cog.cog_meta(win, row, RUN, where=str(src))
+    dst = tmp_path / "stac" / "1970" / "f.tif"
+    assert cog.convert(src, dst, meta) == "refused"
+    assert not dst.exists()
+
+
+@pytest.mark.parametrize("workers", [1, 2])
+def test_every_refused_reused_frame_is_reported_and_the_rest_written(tmp_path, workers):
+    src, row, win = _reuse_case(tmp_path, OLD)
+    reused = cog.cog_meta(win, row, RUN, where=str(src))
+    fresh = {**reused, "_reused": False}
+    jobs = [(src, tmp_path / "a.tif", reused), (src, tmp_path / "b.tif", fresh),
+            (src, tmp_path / "c.tif", reused)]
+    assert cog.convert_all(jobs, workers=workers) == ["refused", "written", "refused"]
+    assert not (tmp_path / "a.tif").exists() and (tmp_path / "b.tif").exists()
+
+
+def test_provenance_comes_from_the_manifest_row_into_the_item(tmp_path):
+    src, row, win = _reuse_case(tmp_path, OLD)
+    props = build_properties(with_provenance(win, row, where="x"))
+    assert props["processing:software"] == {"fly": "0.19.0+0eeb977c3893"}
+    assert props["processing:version"] == "e16dd5307f57"
+
+
+@pytest.mark.parametrize("row", [None, {"fly_version": "", "fly_sha": "a", "pipeline_sha": "b"}])
+def test_a_frame_with_no_writer_on_record_is_refused(row):
+    with pytest.raises(SystemExit) as e:
+        with_provenance(_window_row(RUN), row, where="data/stac/thumbs/1970/f.tif")
+    assert "f.tif" in str(e.value)
+
+
+def test_a_cog_maps_to_the_geotiff_the_manifest_keys():
+    assert georef_path_for(Path("data/stac/thumbs/1970/f.tif"), Path("data/stac")) == \
+        "data/raw/georef/thumbs/1970/f.tif"
+
+
+def test_a_manifest_from_before_fly_version_is_refused(tmp_path):
+    p = tmp_path / "manifest.csv"
+    p.write_text("dest,airp_id,fly_sha,pipeline_sha\nx,1,a,b\n")
+    with pytest.raises(SystemExit) as e:
+        load_manifest(p)
+    assert "fly_version" in str(e.value)
+
+
+def _window_parquet(path: Path, **over):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    row = {"airp_id": "7", "thumbnail_image_url": "https://x/thumbs/f.jpg", "in_window": True,
+           "footprint_digest": "d", **{k: "v" for k in cog.CATALOGUE_TAGS if k != "airp_id"},
+           **{k: "v" for k in cog.PROVENANCE_TAGS}, **over}
+    pq.write_table(pa.table({k: [v] for k, v in row.items()}), path)
+
+
+def test_two_windows_that_agree_on_a_shared_frame_load(tmp_path, monkeypatch):
+    _window_parquet(tmp_path / "a.parquet")
+    _window_parquet(tmp_path / "b.parquet")
+    monkeypatch.setattr(cog, "WINDOW_DIR", tmp_path)
+    assert list(cog.load_windows()) == ["f"]
+
+
+@pytest.mark.parametrize("field", ["scale", "height_source", "footprint_basis", "flying_height"])
+def test_two_windows_that_disagree_on_any_tagged_field_are_refused(tmp_path, monkeypatch, field):
+    _window_parquet(tmp_path / "a.parquet")
+    _window_parquet(tmp_path / "b.parquet", **{field: "other"})
+    monkeypatch.setattr(cog, "WINDOW_DIR", tmp_path)
+    with pytest.raises(SystemExit) as e:
+        cog.load_windows()
+    assert field in str(e.value)
+
+
+# 02's reuse rules, applied again by 03 (#53 code-check round 1): 02 may not have run
+# for every AOI since the bump, so 03 refuses what 02 would have regenerated.
+@pytest.mark.parametrize("row, checked, refused", [
+    (OLD, {(OLD["fly_sha"], RUN["fly_sha"])}, False),
+    (OLD, set(), True),
+    (OLD, {(RUN["fly_sha"], OLD["fly_sha"])}, True),  # the reverse pair does not count
+    ({**RUN, "pipeline_sha": "abc-dirty-1234"}, set(), True),
+    ({**RUN, "pipeline_sha": "older1234567"}, set(), False),
+    (RUN, set(), False),
+])
+def test_03_refuses_what_02_would_not_have_reused(row, checked, refused):
+    why = cog.reuse_refused(row, RUN, checked)
+    assert (why is not None) == refused
+
+
+def test_a_dirty_tree_reuses_its_own_geotiffs():
+    dirty = {**RUN, "pipeline_sha": "abc-dirty-1234"}
+    assert cog.reuse_refused(dirty, dirty, set()) is None
+
+
+def test_the_checked_pairs_read_back(tmp_path):
+    from centroids import load_reuse_checked
+
+    p = tmp_path / "reuse_checked.csv"
+    assert load_reuse_checked(p) == set()
+    p.write_text("from_fly_sha,to_fly_sha,frames,checked_utc,log\na,b,10,t,l\n")
+    assert load_reuse_checked(p) == {("a", "b")}

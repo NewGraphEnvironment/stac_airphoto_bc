@@ -51,9 +51,10 @@ def local_path(href: str, stac_dir: Path) -> Path:
 def tags_disagree(path: Path, props: dict) -> list[str]:
     """The COG's embedded build tags against the item's properties.
 
-    Both are stamped from the same window row, by two scripts; a raster rebuilt
-    without re-registering, or an item regenerated over a stale raster, is where
-    they part. Compared as text, since tags are text.
+    Both are stamped from the same window row, and the fly and pipeline from the same
+    georef manifest row (#53), by two scripts; a raster rebuilt without
+    re-registering, or an item regenerated over a stale raster, is where they part.
+    Compared as text, since tags are text.
     """
     import rasterio
 

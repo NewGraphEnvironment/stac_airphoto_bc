@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+### 272 frames turned onto their flight line, the rest kept as published (#53)
+
+fly 0.20.0 stopped turning the last frame of a flight line toward the jump to the
+next line, and takes its bearing from the frame before instead. Under fly 0.24.2, 272
+published frames change footprint for that reason: 264 in the Neexdzii Kwa and 8 in
+the southeast AOIs, on 137 rolls. The median turn is 90 degrees and the largest 180.
+They are rebuilt on fly 0.24.2. So is `888782` (roll bcc432, frame 196), whose turned
+footprint now reaches the Neexdzii Kwa, which makes 10,101 items.
+
+The other 9,828 items are unchanged, byte for byte: their COGs, checksums and item JSON
+are what is published now, and their `processing:software` still reads
+`{"fly": "0.19.0+0eeb977c3893"}`. That is still true of them, since fly 0.24.2 warps
+each of their footprints to the identical raster (9,828 of 9,828 compared). So the
+catalogue now carries two fly versions, each naming the fly that wrote the raster.
+
+The pipeline now reuses such a frame on a fly bump. A georeferenced frame is kept when
+three things hold:
+- its rotation, bearing, footprint and source thumbnail are unchanged;
+- `georef_reuse-check.R` has shown the new fly warps an unchanged footprint to the
+  same raster;
+- it was written from committed code, or from the same uncommitted tree as this run.
+
+The frame keeps the fly and pipeline commit that wrote it. A reused frame
+whose COG would change is refused, never relabelled.
+
+### 01_fetch.R checks the published-id snapshot first (#37)
+
+Selection keeps every published frame, and reads which frames are published from a
+snapshot. `01_fetch.R` now compares that snapshot with the live `collection.json` before
+selecting, and stops if they differ or the collection cannot be read.
+
 ### Georeferencing and COG writing run in parallel (#55)
 
 `02_georef.R` runs one job per year on PSOCK workers (`--workers=N`), and

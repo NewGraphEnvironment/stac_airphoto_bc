@@ -779,12 +779,12 @@ ok("workers that load another fly are refused, naming both",
 
 old_m <- tibble::tibble(dest = c("t/1970/a.tif", "t/1970/z.tif"), airp_id = c("a", "z"),
                         rotation = c(0L, 0L), footprint_bearing = c(1, 1),
-                        footprint_digest = "old", fly_sha = "f", pipeline_sha = "p",
-                        source = "s", source_md5 = "m")
+                        footprint_digest = "old", fly_version = "0.1", fly_sha = "f",
+                        pipeline_sha = "p", source = "s", source_md5 = "m")
 want_m <- tibble::tibble(dest = c("t/1970/a.tif", "t/1970/b.tif"), airp_id = c("a", "b"),
                          rotation = c(90L, 90L), footprint_bearing = c(2, 2),
-                         footprint_digest = "new", fly_sha = "f", pipeline_sha = "p",
-                         source = "s", source_md5 = "m")
+                         footprint_digest = "new", fly_version = "0.1", fly_sha = "f",
+                         pipeline_sha = "p", source = "s", source_md5 = "m")
 res_m <- tibble::tibble(airp_id = c("a", "b"), dest = c("t/1970/a.tif", "t/1970/b.tif"),
                         success = c(TRUE, FALSE))
 mm <- aoi_georef_manifest_merge(old_m, want_m, res_m)
@@ -796,14 +796,45 @@ ok("a repeated GeoTIFF path is refused",
    grepl("repeat a GeoTIFF path",
          refusal(aoi_georef_manifest_merge(old_m, rbind(want_m, want_m[1, ]), res_m)), fixed = TRUE))
 
+# A reused GeoTIFF (#53): fly reports success for a file it did not write, so the
+# merge must keep the row recording who did write it, not relabel it with this run.
+old_r <- old_m
+old_r$fly_version <- "0.19.0"; old_r$fly_sha <- "oldfly"; old_r$pipeline_sha <- "oldpipe"
+old_r$footprint_digest <- "new"
+want_r <- want_m
+want_r$fly_version <- "0.24.2"; want_r$fly_sha <- "newfly"; want_r$pipeline_sha <- "newpipe"
+res_r <- tibble::tibble(airp_id = c("a", "b"), dest = c("t/1970/a.tif", "t/1970/b.tif"),
+                        success = c(TRUE, TRUE))
+mr <- aoi_georef_manifest_merge(old_r, want_r, res_r, reused = "t/1970/a.tif")
+ra <- mr[mr$dest == "t/1970/a.tif", ]
+ok("a reused frame keeps the fly and pipeline that wrote it",
+   nrow(ra) == 1L && identical(ra$fly_sha, "oldfly") && identical(ra$fly_version, "0.19.0") &&
+     identical(ra$pipeline_sha, "oldpipe"))
+rb <- mr[mr$dest == "t/1970/b.tif", ]
+ok("a frame written this run gets this run's row",
+   nrow(rb) == 1L && identical(rb$fly_sha, "newfly") && identical(rb$fly_version, "0.24.2") &&
+     identical(rb$pipeline_sha, "newpipe"))
+want_r2 <- want_r
+want_r2$source <- c("moved/a.jpg", "s")
+mr2 <- aoi_georef_manifest_merge(old_r, want_r2, res_r, reused = "t/1970/a.tif")
+ra2 <- mr2[mr2$dest == "t/1970/a.tif", ]
+ok("a reused frame's source path is refreshed, its provenance kept",
+   identical(ra2$source, "moved/a.jpg") && identical(ra2$fly_sha, "oldfly") &&
+     identical(ra2$pipeline_sha, "oldpipe"))
+ok("a reused frame with no row to keep is refused, naming it",
+   grepl("t/1970/b.tif", refusal(aoi_georef_manifest_merge(old_r, want_r, res_r,
+                                                           reused = "t/1970/b.tif")), fixed = TRUE))
+
 
 message("\n# aoi_georef_manifest_unvouch()\n")
 
 uv <- file.path(tempdir(), "unvouch"); dir.create(uv, showWarnings = FALSE)
-row_of <- function(dest, digest) {
-  tibble::tibble(dest = dest, airp_id = basename(dest), rotation = 0L, footprint_bearing = 1,
-                 footprint_digest = digest, fly_sha = "f", pipeline_sha = "p",
-                 source = "s", source_md5 = "m")
+row_of <- function(dest, digest, fly_sha = "f", pipeline_sha = "p", rotation = 0L,
+                   footprint_bearing = 1, source_md5 = "m") {
+  tibble::tibble(dest = dest, airp_id = basename(dest), rotation = rotation,
+                 footprint_bearing = footprint_bearing, footprint_digest = digest,
+                 fly_version = "0.1", fly_sha = fly_sha, pipeline_sha = pipeline_sha,
+                 source = "s", source_md5 = source_md5)
 }
 same_p <- file.path(uv, "same.tif"); stale_p <- file.path(uv, "stale.tif")
 gone_p <- file.path(uv, "gone.tif"); other_p <- file.path(uv, "other.tif")
@@ -811,7 +842,9 @@ file.create(c(same_p, stale_p, other_p)); unlink(gone_p)
 man0 <- dplyr::bind_rows(row_of(same_p, "d"), row_of(stale_p, "old"), row_of(gone_p, "d"),
                          row_of(other_p, "d"))
 want0 <- dplyr::bind_rows(row_of(same_p, "d"), row_of(stale_p, "new"), row_of(gone_p, "d"))
-man1 <- suppressMessages(aoi_georef_manifest_unvouch(man0, want0))
+none_checked <- aoi_georef_reuse_checked(file.path(uv, "absent.csv"))
+uv1 <- suppressMessages(aoi_georef_manifest_unvouch(man0, want0, checked = none_checked))
+man1 <- uv1$manifest
 ok("a GeoTIFF whose inputs match keeps its file and its row",
    file.exists(same_p) && same_p %in% man1$dest)
 ok("a stale GeoTIFF is deleted and loses its row",
@@ -819,13 +852,124 @@ ok("a stale GeoTIFF is deleted and loses its row",
 ok("an absent GeoTIFF loses its row even when the row matches its inputs",
    !gone_p %in% man1$dest)
 ok("a row this run does not touch is kept", other_p %in% man1$dest)
+ok("the reused paths are the GeoTIFFs kept on disk",
+   identical(sort(uv1$reused), sort(same_p)))
+
+# #53: what makes a GeoTIFF stale is what shapes its raster. The fly or pipeline
+# commit that wrote it is provenance, not an input: a bump alone reuses it, once
+# georef_reuse-check.R has passed for that pair of flies.
+f_checked <- tibble::tibble(from_fly_sha = "f", to_fly_sha = "newfly")
+reuse_of <- function(had, want, checked) {
+  file.create(stale_p)
+  suppressMessages(aoi_georef_manifest_unvouch(had, want, checked = checked))
+}
+u <- reuse_of(row_of(stale_p, "d"), row_of(stale_p, "d", fly_sha = "newfly"), f_checked)
+ok("a GeoTIFF from a checked older fly is reused, row kept",
+   file.exists(stale_p) && stale_p %in% u$manifest$dest && identical(u$reused, stale_p))
+u <- reuse_of(row_of(stale_p, "d"), row_of(stale_p, "d", fly_sha = "newfly"), none_checked)
+ok("a GeoTIFF from an older fly with no reuse check recorded is regenerated",
+   !file.exists(stale_p) && !length(u$reused))
+u <- reuse_of(row_of(stale_p, "d"), row_of(stale_p, "d", fly_sha = "newfly"),
+              tibble::tibble(from_fly_sha = "newfly", to_fly_sha = "f"))
+ok("a reuse check for the reverse pair does not count", !file.exists(stale_p))
+u <- reuse_of(row_of(stale_p, "d"), row_of(stale_p, "d", pipeline_sha = "newpipe"), none_checked)
+ok("a GeoTIFF differing only in pipeline_sha is reused, row kept",
+   file.exists(stale_p) && stale_p %in% u$manifest$dest && identical(u$reused, stale_p))
+u <- reuse_of(row_of(stale_p, "d", pipeline_sha = "abc-dirty-123"),
+              row_of(stale_p, "d", pipeline_sha = "newpipe"), none_checked)
+ok("a GeoTIFF written from a dirty tree is regenerated by any other run",
+   !file.exists(stale_p) && !length(u$reused))
+u <- reuse_of(row_of(stale_p, "d", pipeline_sha = "abc-dirty-123"),
+              row_of(stale_p, "d", pipeline_sha = "abc-dirty-123"), none_checked)
+ok("a GeoTIFF written from a dirty tree is reused by the same tree",
+   file.exists(stale_p) && identical(u$reused, stale_p))
+moves <- list(
+  rotation = row_of(stale_p, "d", rotation = 90L),
+  footprint_bearing = row_of(stale_p, "d", footprint_bearing = 2),
+  footprint_digest = row_of(stale_p, "d2"),
+  source_md5 = row_of(stale_p, "d", source_md5 = "m2"))
+for (k in names(moves)) {
+  file.create(stale_p)
+  u <- suppressMessages(aoi_georef_manifest_unvouch(row_of(stale_p, "d"), moves[[k]],
+                                                    checked = f_checked))
+  ok(paste0("a GeoTIFF whose ", k, " changed is regenerated"),
+     !file.exists(stale_p) && !stale_p %in% u$manifest$dest && !length(u$reused))
+}
+file.create(stale_p)
+u <- suppressMessages(aoi_georef_manifest_unvouch(row_of(stale_p, "d")[0, ], row_of(stale_p, "d"),
+                                                  checked = none_checked))
+ok("a GeoTIFF with no manifest row is regenerated", !file.exists(stale_p) && !length(u$reused))
+unlink(stale_p)
 # A stale path unlink() cannot remove (a directory stands in for a read-only file).
 dir.create(stale_p)
-msg <- refusal(suppressMessages(aoi_georef_manifest_unvouch(man0, want0)))
+msg <- refusal(suppressMessages(aoi_georef_manifest_unvouch(man0, want0, checked = none_checked)))
 ok("a stale GeoTIFF that survives its delete is refused, naming it",
    !is.na(msg) && grepl("Could not delete 1 stale", msg, fixed = TRUE) &&
      grepl("stale.tif", msg, fixed = TRUE))
 unlink(uv, recursive = TRUE)
+
+rc <- file.path(tempdir(), "reuse_checked.csv")
+unlink(rc)
+aoi_georef_reuse_checked_add("old", "new", 500, "data/logs/reuse/x", path = rc)
+aoi_georef_reuse_checked_add("old", "new", 600, "data/logs/reuse/y", path = rc)
+aoi_georef_reuse_checked_add("older", "new", 7, "data/logs/reuse/z", path = rc)
+r <- aoi_georef_reuse_checked(rc)
+ok("a passing reuse check is recorded once per fly pair, the latest kept",
+   nrow(r) == 2L && identical(r$frames[r$from_fly_sha == "old"], "600"))
+aoi_georef_reuse_checked_add("old", "other", 3, "data/logs/reuse/w", path = rc)
+aoi_georef_reuse_checked_withdraw("new", path = rc)
+r <- aoi_georef_reuse_checked(rc)
+ok("starting a check withdraws every pair into its fly, and no other",
+   nrow(r) == 1L && identical(r$to_fly_sha, "other"))
+unlink(rc)
+
+message("\n# aoi_georef_manifest_read(): fly_version (#53)\n")
+
+mr_dir <- file.path(tempdir(), "manifest_read")
+dir.create(file.path(mr_dir, "data", "raw", "georef"), recursive = TRUE, showWarnings = FALSE)
+read_in <- function(csv) {
+  writeLines(csv, file.path(mr_dir, "data", "raw", "georef", "manifest.csv"))
+  old_wd <- setwd(mr_dir)
+  on.exit(setwd(old_wd))
+  aoi_georef_manifest_read()
+}
+hdr <- "dest,airp_id,rotation,footprint_bearing,footprint_digest,fly_version,fly_sha,pipeline_sha,source,source_md5"
+m <- read_in(c(hdr, "t/a.tif,1,90,12.5,d,0.19.0,0eeb977c3893,e16dd5307f57,s.jpg,m"))
+ok("the manifest reads fly_version as text beside fly_sha",
+   identical(m$fly_version, "0.19.0") && identical(m$fly_sha, "0eeb977c3893"))
+msg <- refusal(read_in(c(sub("fly_version,", "", hdr, fixed = TRUE),
+                         "t/a.tif,1,90,12.5,d,0eeb977c3893,e16dd5307f57,s.jpg,m")))
+ok("a manifest from before fly_version is refused, naming the migration",
+   !is.na(msg) && grepl("fly_version", msg, fixed = TRUE) &&
+     grepl("georef_manifest-migrate.R", msg, fixed = TRUE))
+unlink(mr_dir, recursive = TRUE)
+
+
+message("\n# aoi_published_check() (#37)\n")
+
+snap <- file.path(tempdir(), "published.parquet")
+arrow::write_parquet(data.frame(airp_id = c("1", "2", "3")), snap)
+ok("an equal set passes",
+   is.na(refusal(aoi_published_check(snap, fetch = function() c("3", "2", "1")))))
+msg <- refusal(aoi_published_check(snap, fetch = function() c("1", "2", "3", "4")))
+ok("a published id missing from the snapshot is refused, naming it and the remedy",
+   !is.na(msg) && grepl("4", msg, fixed = TRUE) && grepl("06_catalogue_fetch.R", msg, fixed = TRUE))
+msg <- refusal(aoi_published_check(snap, fetch = function() c("1", "2")))
+ok("a snapshot id no longer published is refused, naming it",
+   !is.na(msg) && grepl("3", msg, fixed = TRUE) && grepl("06_catalogue_fetch.R", msg, fixed = TRUE))
+msg <- refusal(aoi_published_check(snap, fetch = function() stop("HTTP 503")))
+ok("a collection that cannot be fetched is refused, not passed",
+   !is.na(msg) && grepl("HTTP 503", msg, fixed = TRUE) && grepl("06_catalogue_fetch.R", msg, fixed = TRUE))
+msg <- refusal(aoi_published_check(snap, fetch = function() character()))
+ok("a collection with no item links is refused", !is.na(msg))
+unlink(snap)
+tmpc <- tempfile(fileext = ".json")
+writeLines('{"links": [{"rel": "self", "href": "x"},
+  {"rel": "item", "href": "./thumbs/1968/695106.json"},
+  {"rel": "item", "href": "https://b.s3.amazonaws.com/items/12%2034.json"}]}', tmpc)
+ok("item ids are the item links' basenames, decoded, without extension",
+   identical(aoi_collection_item_ids(tmpc), c("695106", "12 34")))
+unlink(tmpc)
 
 # --- Result ---------------------------------------------------------------
 

@@ -1,11 +1,11 @@
 # se_c — Southeast BC C
 
-Generated 2026-09-29
+Generated 2026-12-04
 
 ## Summary
 
 - Frames in the 8 km fetch window: **1013**
-- Frames selected: **102** (100 by footprint, 2 because already published)
+- Frames selected: **102** (99 by footprint, 3 because already published)
 - Year range obtained: **1967–2018**
 
 ## Selected by era

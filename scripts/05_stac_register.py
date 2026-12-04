@@ -51,7 +51,13 @@ from airphoto_props import (  # noqa: E402
     georef_metadata,
 )
 from stac_validate import check_item  # noqa: E402
-from centroids import load_centroids, selected_ids  # noqa: E402
+from centroids import (  # noqa: E402
+    georef_path_for,
+    load_centroids,
+    load_manifest,
+    selected_ids,
+    with_provenance,
+)
 
 # --- Config ---------------------------------------------------------------
 
@@ -146,8 +152,14 @@ def load_build_meta(window_dir: Path) -> dict:
     return meta
 
 
-def build_items(centroids: dict, build_by_id: dict, stac_dir: Path) -> list:
-    """One STAC item per thumbnail COG on disk."""
+def build_items(centroids: dict, build_by_id: dict, stac_dir: Path,
+                manifest: dict) -> list:
+    """One STAC item per thumbnail COG on disk.
+
+    `processing:software` and `processing:version` name the fly and pipeline that
+    wrote the raster, from its georef manifest row (`manifest`), as 03_cog.py tags
+    it: a frame 02 reused across a fly bump keeps the ones it was written with (#53).
+    """
     meta_by_id = {}
     url_to_id = {}
     n = len(centroids["airp_id"])
@@ -169,6 +181,7 @@ def build_items(centroids: dict, build_by_id: dict, stac_dir: Path) -> list:
     unmatched = 0
     unrecognised_georef = []
     missing_build = []
+    no_writer = []
     not_selected = []
     selected = selected_ids(LEDGER_DIR)
 
@@ -257,6 +270,12 @@ def build_items(centroids: dict, build_by_id: dict, stac_dir: Path) -> list:
             # current stages; publishing it would ship an item with no provenance.
             missing_build.append(airp_id)
             continue
+        try:
+            build = with_provenance(build, manifest.get(georef_path_for(cog_path, stac_dir)),
+                                    str(cog_path))
+        except SystemExit as e:
+            no_writer.append(str(e))
+            continue
         properties.update(build_properties(build))
         # When the raster was produced: the COG's mtime, which 03_cog.py only moves
         # when the bytes change. Not "now" — that would rewrite every item JSON on
@@ -298,6 +317,9 @@ def build_items(centroids: dict, build_by_id: dict, stac_dir: Path) -> list:
     if missing_build:
         raise SystemExit(f"{len(missing_build)} COG(s) have no window row, e.g. "
                          f"{missing_build[:5]} — re-run 01_fetch.R for their AOI.")
+    if no_writer:
+        raise SystemExit(f"{len(no_writer)} COG(s) have no usable georef manifest row, e.g. "
+                         + "; ".join(no_writer[:3]))
     if unmatched:
         print(f"  WARN: {unmatched} COGs had no metadata match and were skipped")
     if unrecognised_georef:
@@ -336,7 +358,7 @@ def main() -> int:
 
     centroids = load_centroids(CACHE_DIR)
     build_by_id = load_build_meta(WINDOW_DIR)
-    items = build_items(centroids, build_by_id, STAC_DIR)
+    items = build_items(centroids, build_by_id, STAC_DIR, load_manifest())
     print(f"Generated {len(items)} STAC items from local COGs")
 
     if not items:
