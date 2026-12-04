@@ -453,13 +453,12 @@ mid-flight edit and a real regression look identical in a summary line. **A comm
 ### Spawning is your call, not the user's
 
 Deciding to spawn a subagent is an engineering judgment, the same kind as choosing
-to write a test or run a grep. **Do not ask permission for it.** The user is usually not
-positioned to answer, and under **Always Away** the work stalls until they wake up, for an
-answer that was yours to make.
+to write a test or run a grep. **Do not ask permission for it.** Under **Always Away** the work
+stalls until the user wakes up, for an answer that was yours to make.
 
 This does not soften `karpathy.md` §1's asks — *"if uncertain, ask"*. Those are about
 **what the user wants**: intent, scope, an ambiguous requirement, a tradeoff only they can
-weigh. This is about **how you carry it out**. Ask about intent; decide about mechanism.
+weigh. Ask about intent; decide about mechanism.
 
 #### Standing authorization: the harness bars the Agent tool by default on Opus 5
 
@@ -502,7 +501,7 @@ precondition. If a result must precede the next step, run it synchronously
 
 With nothing of the task left while a review or a long run is in flight, wait or finish without
 asking, and name the free moves (`planning/backlog.md`, `umbrella.sh next`) in the report. A
-waiting session starts none; a move starts in a fresh session.
+waiting session starts none.
 
 *7 lines of evidence for this rule are in `conventions/agent-operations.md`.*
 
@@ -843,11 +842,12 @@ rather than propose (no imperative, a polite one included), and leave them every
 
 ### Review and thank outside PRs
 
-Edit the default `CONTRIBUTING.md` in `NewGraphEnvironment/.github`. Review outside pull requests
-as ours, asking for `Assisted-by:` if AI helped; thank the author in `NEWS.md` where kept, and as
-`ctb` if substantial.
+Default contributor files: `NewGraphEnvironment/.github`. Review an outside PR as ours, by its
+template: first ask, once, when "AI use" is blank or missing, and for `Assisted-by:` where it names
+a tool a commit lacks; then close what the guide says we may, with its reason. Thank in `NEWS.md`
+where kept, `ctb` if we judge it earned.
 
-*4 lines of evidence for this rule are in `conventions/agent-operations.md`.*
+*5 lines of evidence for this rule are in `conventions/agent-operations.md`.*
 
 ### Credit Claude; a session link only on a cloud PR in a private repo
 
