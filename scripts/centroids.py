@@ -124,3 +124,25 @@ def with_provenance(meta: dict, row: dict | None, where: str) -> dict:
     if blank:
         raise SystemExit(f"{where}: manifest row has no {', '.join(blank)}.")
     return {**meta, **{k: row[k] for k in PROVENANCE}}
+
+
+REUSE_CHECKED = GEOREF_ROOT / "reuse_checked.csv"
+
+
+def load_reuse_checked(path: Path = REUSE_CHECKED) -> set:
+    """(from_fly_sha, to_fly_sha) pairs georef_reuse-check.R has passed (#53).
+
+    02 reuses a GeoTIFF written by another fly only for a pair recorded here, and 03
+    refuses to publish one under any other pair. No file is no pairs.
+    """
+    import csv
+
+    path = Path(path)
+    if not path.exists():
+        return set()
+    with path.open() as fh:
+        reader = csv.DictReader(fh)
+        missing = [k for k in ("from_fly_sha", "to_fly_sha") if k not in (reader.fieldnames or [])]
+        if missing:
+            raise SystemExit(f"{path} has no {', '.join(missing)} column.")
+        return {(row["from_fly_sha"], row["to_fly_sha"]) for row in reader}

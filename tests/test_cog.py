@@ -548,3 +548,32 @@ def test_two_windows_that_disagree_on_any_tagged_field_are_refused(tmp_path, mon
     with pytest.raises(SystemExit) as e:
         cog.load_windows()
     assert field in str(e.value)
+
+
+# 02's reuse rules, applied again by 03 (#53 code-check round 1): 02 may not have run
+# for every AOI since the bump, so 03 refuses what 02 would have regenerated.
+@pytest.mark.parametrize("row, checked, refused", [
+    (OLD, {(OLD["fly_sha"], RUN["fly_sha"])}, False),
+    (OLD, set(), True),
+    (OLD, {(RUN["fly_sha"], OLD["fly_sha"])}, True),  # the reverse pair does not count
+    ({**RUN, "pipeline_sha": "abc-dirty-1234"}, set(), True),
+    ({**RUN, "pipeline_sha": "older1234567"}, set(), False),
+    (RUN, set(), False),
+])
+def test_03_refuses_what_02_would_not_have_reused(row, checked, refused):
+    why = cog.reuse_refused(row, RUN, checked)
+    assert (why is not None) == refused
+
+
+def test_a_dirty_tree_reuses_its_own_geotiffs():
+    dirty = {**RUN, "pipeline_sha": "abc-dirty-1234"}
+    assert cog.reuse_refused(dirty, dirty, set()) is None
+
+
+def test_the_checked_pairs_read_back(tmp_path):
+    from centroids import load_reuse_checked
+
+    p = tmp_path / "reuse_checked.csv"
+    assert load_reuse_checked(p) == set()
+    p.write_text("from_fly_sha,to_fly_sha,frames,checked_utc,log\na,b,10,t,l\n")
+    assert load_reuse_checked(p) == {("a", "b")}

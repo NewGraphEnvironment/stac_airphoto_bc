@@ -55,6 +55,7 @@ from centroids import (  # noqa: E402
     PROVENANCE,
     load_centroids,
     load_manifest,
+    load_reuse_checked,
     selected_ids,
     with_provenance,
 )
@@ -387,6 +388,23 @@ def vouched(src: Path, meta: dict, manifest: dict) -> str | None:
     return None
 
 
+def reuse_refused(row: dict, consts: dict, checked: set) -> str | None:
+    """None when a GeoTIFF written by another fly or commit may be published as reused;
+    otherwise why not. 02's own two rules, applied again here, because 03 is the last
+    gate before bytes and labels are published and 02 may not have run for every AOI
+    since the bump (#53):
+    - written by another fly: only for a pair georef_reuse-check.R passed;
+    - written from a dirty tree: only by that same tree, as no commit names its code.
+    """
+    if row["fly_sha"] != consts["fly_sha"] and (row["fly_sha"], consts["fly_sha"]) not in checked:
+        return (f"written by fly {row['fly_sha']}, and no georef_reuse-check.R pass is recorded "
+                f"for {row['fly_sha']} -> {consts['fly_sha']}; run it, then 02_georef.R")
+    if row["pipeline_sha"] != consts["pipeline_sha"] and "-dirty-" in row["pipeline_sha"]:
+        return (f"written from an uncommitted tree ({row['pipeline_sha']}); re-run 02_georef.R, "
+                "which regenerates it")
+    return None
+
+
 def cog_meta(window_row: dict, manifest_row: dict | None, consts: dict, where: str) -> dict:
     """What 03 tags and places a frame from: its window row, with the fly and pipeline
     that wrote its GeoTIFF (its manifest row) in place of this run's, and `_reused`
@@ -419,6 +437,7 @@ def main() -> int:
     # that describes a different raster.
     selected = selected_ids(LEDGER_DIR)
     manifest = load_manifest()
+    checked = load_reuse_checked()
     stale = []
     for src in sources:
         meta = by_stem.get(src.stem)
@@ -427,7 +446,7 @@ def main() -> int:
         if str(meta["airp_id"]) not in selected:
             stale.append(f"{src}: frame {meta['airp_id']} is not selected in any ledger")
             continue
-        why = vouched(src, meta, manifest)
+        why = vouched(src, meta, manifest) or reuse_refused(manifest[str(src)], consts, checked)
         if why:
             stale.append(f"{src}: {why}")
     if stale:
