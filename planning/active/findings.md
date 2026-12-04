@@ -1,0 +1,60 @@
+# Findings — Rebuild on fly 0.24.1: 264 published Neexdzii Kwa frames face the wrong way at flight-line ends (#53)
+
+## Issue context
+
+## Problem
+
+Every published item was built on fly 0.19.0 (`processing:software` `{"fly": "0.19.0+0eeb977c3893"}`). fly is now 0.24.1. One change in between moves published frames: fly 0.20.0 ([fly#87](https://github.com/NewGraphEnvironment/fly/issues/87)) stopped turning **the last frame of a flight line** onto the jump to the next line, and takes the backward bearing instead. Those frames are published facing the turn, so their pictures are drawn rotated on the ground, by a median of about 90 degrees.
+
+## Measured on neexdzii_kwa (2026-12-04)
+
+The NK window (14,858 frames plus 874 roll neighbours, 15,732 in all) was sized with `fly_footprint(dem =)` twice, once with fly `0eeb977` (0.19.0) and once with 0.24.1. Both runs used the same cached centroids, neighbours and MRDEM grid that the published build used, and the window was built the way `01_fetch.R` builds it. The 0.19.0 run reproduces the published ledger exactly: bearing, `height_source` and `footprint_terrain` all match on all 14,858 frames.
+
+- **264 of the 9,824 published NK frames change footprint** (2.7%; fly measured 2.88% across the whole catalogue). They fall on 129 rolls: 240 film frames and 24 digital.
+  - Every one changes only because its bearing changed. 239 of the 264 turn by more than 10 degrees; the median turn is 89.7 degrees and the largest 180.
+  - Area is unchanged to within 1% on 263 of the 264, and one frame shrinks by 1.9%. Turning a footprint does not change its area; the small changes come from the turned footprint covering slightly different terrain, which moves the elevation it is sized from.
+- **No flying-height correction reaches these frames.** `height_source` moves on 0 frames, so the roll tables added in fly 0.21–0.23 (fly#91, fly#93) do not touch NK.
+- **No infrared frame enters.** 0 window frames went from unsized to sized, so fly 0.21.0's infrared sizing (fly#89) adds nothing here.
+- **Selection moves by 2 frames each way:**
+  - `888782` (bcc432 196) newly reaches the AOI and would be added.
+  - `888992` (bcc430 144) and `1584350` (bcc06039 178) no longer reach the AOI. Both are published, so the published-id union keeps them anyway.
+  - `537478` (bcc92100 190) is published by the union and now also reaches the AOI by footprint.
+- se_a, se_b and se_c were not measured.
+
+## Decisions (2026-12-04, owner)
+
+- **Option 1: rebuild only the frames whose footprint changed.** Unchanged items keep `{"fly": "0.19.0+..."}`, which stays true.
+- **`888782` (bcc432 196), the frame that newly reaches the AOI, is added.**
+- **The pipeline change is wanted for itself, not only for this rebuild.** When fly is bumped, a published frame whose raster-shaping inputs come out identical under the new fly (footprint digest, rotation, placement, source JPG) is reused rather than regenerated. The reason: new areas will be built on whatever fly is current, and any frame they share with an area already published must not force a rebuild of it. How much is shared varies: a quick estimate (scale-sized footprints, no DEM) for a MORR ff04 floodplain AOI finds 11,514 candidate frames with thumbnails, of which 538 (4.7%) are already published under neexdzii_kwa; a BULK floodplain AOI would share far more, since the Neexdzii Kwa lies inside it.
+- **Where the reuse happens: at 02/03, not at 01.** `03_cog.py` already refuses two AOI windows that disagree on a shared frame's footprint digest, rotation or placement, and refuses windows built on different fly versions or commits (`run_constants()`: "Re-run 01_fetch.R for every AOI with one fly and one commit"). Keep both guards. On a fly bump, re-run 01 for **every** AOI (cheap: sizing from cached centroids and DEMs), so every ledger is current. Then let 02/03 reuse a GeoTIFF or COG whose raster-shaping inputs are unchanged apart from the fly build. A reused item keeps the provenance it was written with. This also covers frames shared between AOIs (552 between `neexdzii_kwa` and #54's MORR AOI): with every window on one fly, two AOIs cannot describe a shared frame differently.
+- **A reused frame keeps the provenance it was written with** (`processing:software` `{"fly": "0.19.0+..."}`, and its COG tags). Do not relabel it with the current fly: #23 removed exactly that kind of relabelling as a defect. The checks that compare an item with its COG tags, and the run-constant check, must accept a reused frame whose recorded fly differs from the current run, and must still refuse a frame written in this run under anything else.
+- **Order: after #55 (parallel 02/03), before #54.** Publish this rebuild as its own catalogue version before MORR is built.
+
+## Options considered
+
+1. **Only the frames whose footprint changed, plus the one new frame.** About 265 COGs and items for NK, plus whatever se_a, se_b and se_c turn up. The other items keep `{"fly": "0.19.0+..."}`, which stays true, because their footprints are identical under 0.24.1 by the measurement above. Two costs:
+   - `02_georef.R`'s manifest regenerates any GeoTIFF whose fly build changed, so it would need a deliberate way to reuse unchanged frames across a fly bump.
+   - The catalogue would carry two fly versions.
+2. **Everything on 0.24.1**, as #23 and #36 did. One fly version on every item, no pipeline change. Costs the full run (about 3 h locally under #36) and a full sync.
+
+## Tasks
+
+- [ ] Measure se_a, se_b and se_c the same way.
+- [ ] **Folded in: #37.** Before selection, `01_fetch.R` compares the published-id snapshot (`data/catalogue/published.parquet`) with the item links of the live `collection.json`, and aborts on any difference, naming `06_catalogue_fetch.R` as the remedy. It fails toward abort when the collection cannot be fetched. Both this rebuild and #54 select on footprint ∪ published, so a stale snapshot can drop a published frame.
+- [x] Choose option 1 or 2: option 1 (Decisions).
+- [ ] Change `02_georef.R`'s manifest check so a fly bump alone does not regenerate a frame whose recorded inputs are otherwise identical, with a test showing a frame that did change is still regenerated.
+- [ ] Rebuild, register (`05 --require-all-published`), sync and verify, with the old item JSONs backed up first.
+- [ ] Spot-check a few turned frames with `cog_render-compare.py` against the published copies.
+
+
+
+
+
+
+
+
+
+## Errors Encountered
+
+| Error | Resolution |
+|-------|------------|
