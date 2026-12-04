@@ -111,7 +111,7 @@ Starts only after the last `scripts/` or `data-raw/` commit (review 11), so the 
 - [x] `Rscript tests/test_aoi.R` and `uv run pytest` pass
 - [x] `georef_reuse-check.R` passes on the new fly; `georef_parallel-check.R` and `cog_parallel-check.py` still pass
 - [x] `/code-check branch` clean: 8 rounds, ended by enumeration (`review-verdict.md`)
-- [ ] PWF checkboxes match landed work; `/planning-archive`
+- [x] PWF checkboxes match landed work; `/planning-archive`
 
 Verification of the outcome:
 - the counts in Phase 6 (regenerated = written = changed + new);
