@@ -26,3 +26,8 @@
 ## Phase 4, 2026-12-04
 - Completed: CLAUDE.md (pipeline rows, a "02 and 03 run in parallel" note with the parity-check commands), NEWS.md `## Unreleased`. Script usage headers were updated in Phases 1 and 2.
 - Next: `/code-check branch`, then archive and PR
+
+## Code check, 2026-12-04
+- `/code-check branch`, 8 rounds (past the five-round bound; rounds 3-7 each found a real defect). R1: shared frames in the georef check, and an RSS sampler left running. R2: clean. R3: a worker killed mid-warp leaves an all-zero GeoTIFF that an old row could vouch for. R4: R3's fix missed an interrupt; replaced by `aoi_georef_manifest_unvouch()` (no row for any path being written, saved before the first warp). R5: unchecked stale `unlink()`; docs scoped per AOI. R6 (enumeration): a master killed outright leaves workers writing; PID file plus `aoi_georef_orphans_refuse()`. R7 (enumeration re-run, every row passing): the orphan refusal's doc and message, and a parse-data pin on 02's guard lines. R8: clean on that fix.
+- Ended by enumeration (`review-verdict.md`, reviewed c5b8a37).
+- Next: `/planning-archive`, then `/gh-pr-push`

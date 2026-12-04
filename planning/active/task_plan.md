@@ -99,9 +99,9 @@ What exploration found:
 
 ## Validation
 
-- [ ] Tests pass: `uv run pytest`, `Rscript tests/test_aoi.R`
-- [ ] `/code-check` clean (once over the branch with `/code-check branch`)
-- [ ] PWF checkboxes match landed work
+- [x] Tests pass: `uv run pytest`, `Rscript tests/test_aoi.R`
+- [x] `/code-check` clean (once over the branch with `/code-check branch`)
+- [x] PWF checkboxes match landed work
 - [ ] `/planning-archive` on completion
 
 How each acceptance item is proved:
