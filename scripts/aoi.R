@@ -626,6 +626,39 @@ aoi_georef_jobs <- function(id, selected, window, fetch_result, ledger, dem_path
   list(jobs = specs, want = want)
 }
 
+#' Make the manifest vouch for nothing this run is about to write
+#'
+#' A GeoTIFF already on disk is reused by fly_georef(overwrite = FALSE). That is
+#' only safe if it was written from the same inputs, so each one is recorded in
+#' the manifest and deleted here when its rotation, bearing, footprint, fly build,
+#' pipeline or source has changed since: a changed rotation table then reaches the
+#' raster. Then every row for a path now absent is dropped. Those are the paths
+#' this run writes, and fly writes each one in place, so a run cut short leaves a
+#' file that opens and reads as all zeros; with no row, the next run regenerates it
+#' and 03 refuses it, however the run ended (an error, a kill, an interrupt).
+#' Write the result before warping; rows return through
+#' `aoi_georef_manifest_merge()` only for frames written.
+aoi_georef_manifest_unvouch <- function(manifest, want) {
+  if (!nrow(want)) return(manifest)
+  had <- manifest[match(want$dest, manifest$dest), ]
+  # Element-wise, NA equal to NA and to nothing else.
+  eq <- function(a, b) (is.na(a) & is.na(b)) | (!is.na(a) & !is.na(b) & a == b)
+  same <- !is.na(had$dest) &
+    eq(had$rotation, want$rotation) &
+    eq(round(had$footprint_bearing, 6), round(want$footprint_bearing, 6)) &
+    eq(had$footprint_digest, want$footprint_digest) &
+    eq(had$fly_sha, want$fly_sha) &
+    eq(had$pipeline_sha, want$pipeline_sha) &
+    eq(had$source_md5, want$source_md5)
+  stale <- file.exists(want$dest) & !same
+  if (any(stale)) {
+    message("  regenerating ", sum(stale), " GeoTIFF(s) whose inputs changed")
+    unlink(want$dest[stale])
+  }
+  writing <- want$dest[!file.exists(want$dest)]
+  manifest[!manifest$dest %in% writing, ]
+}
+
 #' The manifest with a row for every frame `results` says was written
 #'
 #' Each `want` row whose GeoTIFF fly reports a success replaces any row for the
@@ -739,26 +772,14 @@ aoi_georef_kill <- function(pids, wait_s = 30) {
 #' Run georef jobs serially (`cl = NULL`) or on a cluster; their results, in job order
 #'
 #' Bound into one data frame, or with `combine = FALSE` a list, one per job.
-#'
-#' `unlink_on_error`: paths deleted if the run fails in any way. fly writes each
-#' GeoTIFF straight to its final path, and a worker killed mid-warp (by a dying
-#' sibling's cluster stop, or out of memory) leaves a file that opens and reads as
-#' all zeros. 02 passes the paths absent when the run started, the only ones it
-#' writes, so no such file outlives the failure to be reused by the next run.
+
 #'
 #' Every job's messages and warnings are re-emitted here, in job order, a
 #' warning once per year however many chunks raised it. Then any job that
 #' errored, returned no data frame, or left out a frame it was given aborts the
 #' run naming its frames. A worker that dies outright aborts it too, naming the
 #' run's frames, since which job killed it cannot be known.
-aoi_georef_run <- function(jobs, cl = NULL, fun = aoi_georef_job, combine = TRUE,
-                           unlink_on_error = character()) {
-  if (length(unlink_on_error)) {
-    # A calling handler, not tryCatch(): it deletes and lets the error go on.
-    return(withCallingHandlers(
-      aoi_georef_run(jobs, cl = cl, fun = fun, combine = combine),
-      error = function(e) unlink(unlink_on_error)))
-  }
+aoi_georef_run <- function(jobs, cl = NULL, fun = aoi_georef_job, combine = TRUE) {
   if (length(jobs) == 0) return(if (combine) tibble::tibble() else list())
   frames <- function(j) paste(utils::head(j$fr$airp_id, 10), collapse = ", ")
   got <- if (is.null(cl)) {
@@ -768,8 +789,8 @@ aoi_georef_run <- function(jobs, cl = NULL, fun = aoi_georef_job, combine = TRUE
       # job_fun, not fun: clusterApplyLB() has a `fun` of its own.
       parallel::clusterApplyLB(cl, jobs, aoi_georef_capture, job_fun = fun),
       error = function(e) {
-        # The surviving workers are still warping. Kill them, and wait until they
-        # have exited, before this error reaches anything that deletes their output.
+        # The surviving workers are still warping: kill them and wait until they
+        # have exited, so none writes after the run has failed.
         aoi_georef_kill(attr(cl, "pids"))
         all_ids <- unlist(lapply(jobs, function(j) j$fr$airp_id))
         stop("A georef worker failed outside any job (a crash or an out-of-memory kill?): ",

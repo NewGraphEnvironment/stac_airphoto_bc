@@ -12,7 +12,8 @@
 # aoi_georef_workers()), each making the one fly_georef() call the serial loop
 # made for that year. Every year's footprints are computed and checked, also on
 # the workers, before any frame is warped. Any worker failure aborts the run by
-# name and leaves the manifest unwritten. scripts/georef_parallel-check.R
+# name, and nothing the run was writing is left vouched for by the manifest
+# (aoi_georef_manifest_unvouch()). scripts/georef_parallel-check.R
 # compares the parallel and serial GeoTIFFs and manifest rows.
 
 suppressPackageStartupMessages({
@@ -58,34 +59,15 @@ for (id in ids) {
                            prov = prov, cl = cl)
   want <- built$want
 
-  # A GeoTIFF already on disk is reused by fly_georef(overwrite = FALSE). That
-  # is only safe if it was written from the same inputs, so each one is
-  # recorded in a manifest and removed when its rotation, bearing or fly build
-  # has changed since — a changed rotation table then reaches the raster.
-  if (nrow(want)) {
-    had <- manifest[match(want$dest, manifest$dest), ]
-    # Element-wise, NA equal to NA and to nothing else.
-    eq <- function(a, b) (is.na(a) & is.na(b)) | (!is.na(a) & !is.na(b) & a == b)
-    same <- !is.na(had$dest) &
-      eq(had$rotation, want$rotation) &
-      eq(round(had$footprint_bearing, 6), round(want$footprint_bearing, 6)) &
-      eq(had$footprint_digest, want$footprint_digest) &
-      eq(had$fly_sha, want$fly_sha) &
-      eq(had$pipeline_sha, want$pipeline_sha) &
-      eq(had$source_md5, want$source_md5)
-    stale <- file.exists(want$dest) & !same
-    if (any(stale)) {
-      message("  regenerating ", sum(stale), " GeoTIFF(s) whose inputs changed")
-      unlink(want$dest[stale])
-    }
-  }
+  # Stale GeoTIFFs deleted, and no row left for any path this run writes, saved
+  # before the first warp: a file cut short by any ending of this run is then
+  # vouched for by nothing (aoi_georef_manifest_unvouch()).
+  manifest <- aoi_georef_manifest_unvouch(manifest, want)
+  aoi_georef_manifest_write(manifest)
 
   message("  georeferencing ", nrow(want), " thumbnails in ", length(built$jobs),
           " year(s)")
-  # Every path absent now is one this run writes; on a failure each is deleted,
-  # since a worker killed mid-warp leaves a GeoTIFF that reads as all zeros.
-  georef_results <- aoi_georef_run(built$jobs, cl = cl,
-                                   unlink_on_error = want$dest[!file.exists(want$dest)])
+  georef_results <- aoi_georef_run(built$jobs, cl = cl)
   manifest <- aoi_georef_manifest_merge(manifest, want, georef_results)
 
   aoi_georef_manifest_write(manifest)

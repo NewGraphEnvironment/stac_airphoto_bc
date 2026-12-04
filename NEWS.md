@@ -14,7 +14,10 @@ the same manifest rows, and 500 of 500 COGs. Parallel was 4.1x faster for 02 and
 Every year's footprint check now runs before any frame is warped, so a refusal
 arrives before anything is written. Stale GeoTIFFs are also all deleted before
 the first warp, so a run that fails partway leaves more of them to regenerate. 03's
-orphan and manifest guards refuse to publish around them. Most of 02's time is
+orphan and manifest guards refuse to publish around them. Before the first warp the
+manifest is also saved without rows for any GeoTIFF the run is about to write. A
+file cut short by a failed or interrupted run, which fly leaves reading as all
+zeros, is then vouched for by nothing: the next run regenerates it and 03 refuses it. Most of 02's time is
 `fly_footprint()` sampling the DEM (fly#113).
 
 ## v1.0.0 (2026-10-11)
