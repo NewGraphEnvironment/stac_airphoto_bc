@@ -52,12 +52,12 @@ What the code does today (read 2026-12-04, origin/main `2868c7b`):
   - a frame written this run gets the run's row;
   - a failed frame gets no row.
 - [x] `tests/test_aoi.R`: the manifest reader takes the `fly_version` column and refuses the old schema; `aoi_published_check()` refuses on a missing id, an extra id or a failed fetch, and passes on equal sets (fetcher injected, no network).
-- [ ] `tests/test_cog.py`:
+- [x] `tests/test_cog.py`:
   - `vouched()` accepts a manifest row whose provenance differs from the run;
   - the tags carry the row's provenance;
   - a reused frame whose rewrite differs from the COG on disk, or has no COG on disk, is refused, and the message names the GeoTIFF;
   - a frame written this run still gets the run's provenance.
-- [ ] Python test for 05/`airphoto_props`: provenance comes from the manifest row, and an item with no manifest row is refused.
+- [x] Python test for 05/`airphoto_props`: provenance comes from the manifest row, and an item with no manifest row is refused.
 
 ## Phase 3: 02 reuses unchanged frames (`scripts/aoi.R`, `scripts/02_georef.R`)
 - [x] `aoi_georef_manifest_read()`: add `fly_version` to the schema; `aoi_georef_jobs()` writes `prov$fly_version` into `want`
@@ -68,14 +68,14 @@ What the code does today (read 2026-12-04, origin/main `2868c7b`):
 - [x] Check `georef_parallel-check.R` still compares manifest rows correctly with the new column
 
 ## Phase 4: 03 and 05 take a frame's provenance from its manifest row
-- [ ] Python helper (in `airphoto_props.py` or `centroids.py`): read the manifest, and lay a frame's row provenance (`fly_version`, `fly_sha`, `pipeline_sha`) over its window row
+- [x] Python helper (in `airphoto_props.py` or `centroids.py`): read the manifest, and lay a frame's row provenance (`fly_version`, `fly_sha`, `pipeline_sha`) over its window row
 - [x] `03_cog.py`:
   - `vouched()` drops the run-equality checks for fly and pipeline;
   - jobs carry the overlaid meta and a `reused` flag;
   - in `convert()`, a reused frame whose new bytes differ from the COG on disk, or that has no COG on disk, replaces nothing and returns `refused`; `main()` names every refused GeoTIFF after the run and exits 1 (review 2)
   - (review 4) `load_windows()` refuses two AOI windows that disagree on any field 03 tags
-- [ ] `cog_rewrite-check.py` and `cog_parallel-check.py` use the same overlaid meta, so they still describe 03's own call
-- [ ] `05_stac_register.py`: `build_properties()` is fed the overlaid meta; refuse a COG with no manifest row
+- [x] `cog_rewrite-check.py` and `cog_parallel-check.py` use the same overlaid meta, so they still describe 03's own call
+- [x] `05_stac_register.py`: `build_properties()` is fed the overlaid meta; refuse a COG with no manifest row
 
 ## Phase 5: #37 — published snapshot is fresh before selection
 - [x] `aoi_published_check()` in `aoi.R`, called once near the top of `01_fetch.R`; fails toward abort; ids derived as 06 derives them and compared as character (review 7)
@@ -108,9 +108,9 @@ Starts only after the last `scripts/` or `data-raw/` commit (review 11), so the 
 
 ## Validation
 - [x] Plan review folded (`review-plan.md`)
-- [ ] `Rscript tests/test_aoi.R` and `uv run pytest` pass
-- [ ] `georef_reuse-check.R` passes on the new fly; `georef_parallel-check.R` and `cog_parallel-check.py` still pass
-- [ ] `/code-check branch` clean
+- [x] `Rscript tests/test_aoi.R` and `uv run pytest` pass
+- [x] `georef_reuse-check.R` passes on the new fly; `georef_parallel-check.R` and `cog_parallel-check.py` still pass
+- [x] `/code-check branch` clean: 8 rounds, ended by enumeration (`review-verdict.md`)
 - [ ] PWF checkboxes match landed work; `/planning-archive`
 
 Verification of the outcome:
