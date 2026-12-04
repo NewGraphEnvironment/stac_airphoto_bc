@@ -1,5 +1,22 @@
 # stac_airphoto_bc
 
+## Unreleased
+
+### Georeferencing and COG writing run in parallel (#55)
+
+`02_georef.R` runs one job per year on PSOCK workers (`--workers=N`), and
+`03_cog.py` writes COGs on a process pool (`--workers N`). Both default to cores
+less two, capped by memory, and `1` runs serially. On seeded samples on 8
+workers, parallel output was byte-identical to serial: 530 of 530 GeoTIFFs with
+the same manifest rows, and 500 of 500 COGs. Parallel was 4.1x faster for 02 and
+4.18x for 03.
+
+Every year's footprint check now runs before any frame is warped, so a refusal
+arrives before anything is written. Stale GeoTIFFs are also all deleted before
+the first warp, so a run that fails partway leaves more of them to regenerate. 03's
+orphan and manifest guards refuse to publish around them. Most of 02's time is
+`fly_footprint()` sampling the DEM (fly#113).
+
 ## v1.0.0 (2026-10-11)
 
 ### Item fields renamed (#47)

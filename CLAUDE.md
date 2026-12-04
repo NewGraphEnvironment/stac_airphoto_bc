@@ -47,8 +47,8 @@ that built it (`processing:software` `{"fly": "<version>+<sha>"}`, #47).
 | Step | Script | What |
 |------|--------|------|
 | Fetch | `01_fetch.R` | Query BC Data Catalogue centroids, size DEM-corrected footprints, assign per-roll rotation and per-frame placement, select footprint overlap ∪ already published, write the window and the ledger, download thumbnails |
-| Georef | `02_georef.R` | Warp thumbnails to ground footprints (BC Albers 3005), handing fly the intact rolls |
-| COG | `03_cog.py` | Translate by the placement shift, tag, write each COG once (DEFLATE) via rasterio |
+| Georef | `02_georef.R` | Warp thumbnails to ground footprints (BC Albers 3005), handing fly the intact rolls; one year per PSOCK worker (`--workers=N`) |
+| COG | `03_cog.py` | Translate by the placement shift, tag, write each COG once (DEFLATE) via rasterio, on a process pool (`--workers N`) |
 | STAC | `05_stac_register.py` | Generate items with `file:checksum` and provenance, **merge** into the published collection, validate |
 | S3 | `04_s3_upload.R` | `stac_validate.py`, back up `collection.json` and every item JSON, then `aws s3 sync` (never `--delete`) |
 | Backfill | `06_catalogue_fetch.R` + `06_catalogue_backfill.py` + `06_catalogue_validate.py` + `06_catalogue_promote.sh` | Add the catalogue metadata to items published before #21, whose COGs are no longer on any machine here |
@@ -88,6 +88,34 @@ uv run python scripts/cog_rewrite-check.py   # ~11 min for 10,100 frames on 8 wo
 check (it compares files already written). COGs only: for item JSON (a pystac bump),
 compare `05_stac_register.py --out <scratch dir>` with `data/stac`, also before 05
 runs under the new lock.
+
+**02 and 03 run in parallel** (#55). Default workers: cores less two, and no more
+than half the RAM at a per-worker budget set from measured peaks (`aoi_georef_worker_budget()`,
+`WORKER_BUDGET_BYTES`). `1` runs serially in process.
+- **02** runs one job per year on PSOCK workers, never forks, and never splits a year.
+  `fly_georef()` footprints its whole window before warping, and a footprint is mostly
+  DEM sampling (fly#113): 25-65 s against ~0.15 s per warp, so a split re-pays it.
+  Every year's footprints, the drift and digest check, run on the workers before any
+  warp. Each worker sets `GDAL_CACHEMAX=128` before loading sf, and must load the
+  parent's fly.
+- **Failures.** Workers return their messages and warnings to the parent. A job that
+  errors, a result missing a frame, or a dead worker aborts the run by name, and the
+  manifest is then not written. Worker PIDs are killed when the cluster stops. A frame
+  fly cannot warp is still `georef_failed`, as when serial.
+- **03** writes from a `ProcessPoolExecutor`, each worker writing its own files, through
+  `scripts/cog_worker.py` (03 cannot be imported by name). At most 2 × workers frames are
+  in flight, so a dead worker's message names the frames it might have been writing.
+
+**Parity check, after any change to either stage's parallel path.** Each check runs
+serial and parallel on a seeded sample into temp dirs and exits 1 unless the outputs are
+byte-identical. They skip the stages' run guards, because those refuse a tree whose
+windows carry another fly or pipeline SHA:
+```bash
+Rscript scripts/georef_parallel-check.R [--n=500] [--workers=N] [--seed=55]  # whole rolls: GeoTIFFs, results, manifest rows
+uv run python scripts/cog_parallel-check.py [--n 500] [--workers N] [--seed 55]
+```
+Output goes to `data/logs/parallel/<stamp>-{georef,cog}/`. Measured 2026-12-04 on the 10-core
+build machine, under load: 02 4.1x (530/530 identical), 03 4.18x (500/500).
 
 Run end-to-end: `bash scripts/run_pipeline.sh [aoi_id ...]`
 

@@ -22,3 +22,7 @@
 ## Phase 3, 2026-12-04
 - Completed: both checks at the 500-frame default. 03: 500/500 identical, 4.18x. 02 (first design): 530/530 identical but 1.5x end to end. Profiled `fly_footprint()` (94% in two `terra::extract()` per frame, filed fly#113) and revised 02 to per-year jobs with the footprints on the cluster: 530/530 identical, 4.1x (2.7x against the first run's serial time; the machine was loaded). Memory budgets set from the measured worker peaks (725 MB R, 393 MB Python).
 - Next: Phase 4 docs
+
+## Phase 4, 2026-12-04
+- Completed: CLAUDE.md (pipeline rows, a "02 and 03 run in parallel" note with the parity-check commands), NEWS.md `## Unreleased`. Script usage headers were updated in Phases 1 and 2.
+- Next: `/code-check branch`, then archive and PR

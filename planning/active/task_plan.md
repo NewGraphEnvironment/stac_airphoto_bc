@@ -87,11 +87,11 @@ What exploration found:
 - [x] Record the numbers, their units, and what they changed in `findings.md`.
 
 ## Phase 4: Docs
-- [ ] `CLAUDE.md`:
+- [x] `CLAUDE.md`:
   - Add `--workers` to the Pipeline table rows for 02 and 03.
   - Add a short "Parallel stages" note: PSOCK, the GDAL cap, failure semantics, and the two parity checks with their commands.
-- [ ] Update the headers of 02 and 03 (usage lines).
-- [ ] `NEWS.md` `## Unreleased`: both stages run in parallel, `--workers`, and the measured speed-up.
+- [x] Update the headers of 02 and 03 (usage lines).
+- [x] `NEWS.md` `## Unreleased`: both stages run in parallel, `--workers`, and the measured speed-up.
 
 ## Owed at the end (reported, done after merge)
 
