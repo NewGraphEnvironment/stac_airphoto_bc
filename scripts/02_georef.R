@@ -82,7 +82,10 @@ for (id in ids) {
 
   message("  georeferencing ", nrow(want), " thumbnails in ", length(built$jobs),
           " year(s)")
-  georef_results <- aoi_georef_run(built$jobs, cl = cl)
+  # Every path absent now is one this run writes; on a failure each is deleted,
+  # since a worker killed mid-warp leaves a GeoTIFF that reads as all zeros.
+  georef_results <- aoi_georef_run(built$jobs, cl = cl,
+                                   unlink_on_error = want$dest[!file.exists(want$dest)])
   manifest <- aoi_georef_manifest_merge(manifest, want, georef_results)
 
   aoi_georef_manifest_write(manifest)

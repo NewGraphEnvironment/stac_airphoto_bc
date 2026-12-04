@@ -723,16 +723,42 @@ aoi_georef_cluster_stop <- function(cl) {
   invisible(NULL)
 }
 
+#' SIGTERM these worker PIDs and wait, up to `wait_s`, until none is running
+aoi_georef_kill <- function(pids, wait_s = 30) {
+  if (!length(pids)) return(invisible(TRUE))
+  tools::pskill(pids, tools::SIGTERM)
+  alive <- function() any(vapply(pids, function(p) {
+    length(suppressWarnings(system2("ps", c("-p", p, "-o", "pid="), stdout = TRUE))) > 0
+  }, logical(1)))
+  end <- Sys.time() + wait_s
+  while (alive() && Sys.time() < end) Sys.sleep(0.2)
+  if (alive()) tools::pskill(pids, tools::SIGKILL)
+  invisible(TRUE)
+}
+
 #' Run georef jobs serially (`cl = NULL`) or on a cluster; their results, in job order
 #'
 #' Bound into one data frame, or with `combine = FALSE` a list, one per job.
+#'
+#' `unlink_on_error`: paths deleted if the run fails in any way. fly writes each
+#' GeoTIFF straight to its final path, and a worker killed mid-warp (by a dying
+#' sibling's cluster stop, or out of memory) leaves a file that opens and reads as
+#' all zeros. 02 passes the paths absent when the run started, the only ones it
+#' writes, so no such file outlives the failure to be reused by the next run.
 #'
 #' Every job's messages and warnings are re-emitted here, in job order, a
 #' warning once per year however many chunks raised it. Then any job that
 #' errored, returned no data frame, or left out a frame it was given aborts the
 #' run naming its frames. A worker that dies outright aborts it too, naming the
 #' run's frames, since which job killed it cannot be known.
-aoi_georef_run <- function(jobs, cl = NULL, fun = aoi_georef_job, combine = TRUE) {
+aoi_georef_run <- function(jobs, cl = NULL, fun = aoi_georef_job, combine = TRUE,
+                           unlink_on_error = character()) {
+  if (length(unlink_on_error)) {
+    # A calling handler, not tryCatch(): it deletes and lets the error go on.
+    return(withCallingHandlers(
+      aoi_georef_run(jobs, cl = cl, fun = fun, combine = combine),
+      error = function(e) unlink(unlink_on_error)))
+  }
   if (length(jobs) == 0) return(if (combine) tibble::tibble() else list())
   frames <- function(j) paste(utils::head(j$fr$airp_id, 10), collapse = ", ")
   got <- if (is.null(cl)) {
@@ -742,6 +768,9 @@ aoi_georef_run <- function(jobs, cl = NULL, fun = aoi_georef_job, combine = TRUE
       # job_fun, not fun: clusterApplyLB() has a `fun` of its own.
       parallel::clusterApplyLB(cl, jobs, aoi_georef_capture, job_fun = fun),
       error = function(e) {
+        # The surviving workers are still warping. Kill them, and wait until they
+        # have exited, before this error reaches anything that deletes their output.
+        aoi_georef_kill(attr(cl, "pids"))
         all_ids <- unlist(lapply(jobs, function(j) j$fr$airp_id))
         stop("A georef worker failed outside any job (a crash or an out-of-memory kill?): ",
              conditionMessage(e), ". None of this run's ", length(all_ids),

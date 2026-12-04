@@ -702,6 +702,16 @@ tryCatch({
     ok(paste0(mode, ":   ... naming its frames and the error"),
        !is.na(msg) && grepl("d, e", msg, fixed = TRUE) && grepl("GDAL said no", msg, fixed = TRUE))
 
+    written <- file.path(tempdir(), paste0(mode, c("_x.tif", "_y.tif")))
+    file.create(written)
+    msg <- refusal(aoi_georef_run(jobs, cl = use, fun = fake_stop, unlink_on_error = written))
+    ok(paste0(mode, ": a failed run deletes the paths it was given, and still aborts"),
+       !is.na(msg) && grepl("GDAL said no", msg, fixed = TRUE) && !any(file.exists(written)))
+    file.create(written)
+    invisible(aoi_georef_run(jobs, cl = use, fun = fake_ok, unlink_on_error = written))
+    ok(paste0(mode, ": a run that succeeds deletes nothing"), all(file.exists(written)))
+    unlink(written)
+
     msg <- refusal(aoi_georef_run(jobs, cl = use, fun = fake_short))
     ok(paste0(mode, ": a frame missing from a result aborts, naming it"),
        !is.na(msg) && grepl("no result for 1 frame(s): c", msg, fixed = TRUE))
@@ -722,12 +732,21 @@ tryCatch({
 # A worker that dies outright, as a segfault or an OOM kill leaves it. Its own
 # cluster: this one is broken afterwards.
 cl2 <- aoi_georef_cluster(2)
+pids2 <- attr(cl2, "pids")
+partial <- file.path(tempdir(), "partial.tif")
+file.create(partial)
 msg <- tryCatch(
   refusal(aoi_georef_run(jobs, cl = cl2, fun = function(job) {
     if ("d" %in% job$fr$airp_id) quit(save = "no", status = 70)
+    Sys.sleep(2)  # the other worker, still busy when its sibling dies
     tibble::tibble(airp_id = job$fr$airp_id, success = TRUE)
-  })),
+  }, unlink_on_error = partial)),
   finally = aoi_georef_cluster_stop(cl2))
+still <- vapply(pids2, function(p) {
+  length(suppressWarnings(system2("ps", c("-p", p, "-o", "pid="), stdout = TRUE))) > 0
+}, logical(1))
+ok("cluster: when a worker dies, every worker is gone and the paths are deleted",
+   !any(still) && !file.exists(partial))
 ok("cluster: a worker that dies aborts the run", !is.na(msg))
 ok("  ... saying so and naming frames that cannot be trusted",
    !is.na(msg) && grepl("failed outside any job", msg, fixed = TRUE) && grepl("d", msg, fixed = TRUE))
