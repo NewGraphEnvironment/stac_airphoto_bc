@@ -35,7 +35,7 @@ import hashlib
 import os
 import sys
 import tempfile
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 
@@ -239,22 +239,36 @@ def convert_all(jobs: list, workers: int) -> list[str]:
     import cog_worker  # beside this file; on sys.path from the top of the module
 
     out: list = [None] * len(jobs)
+    # At most 2 x workers outstanding, refilled as each completes: when a worker
+    # dies, every pending future fails at once, and only a bounded outstanding set
+    # says which frames were in flight.
     ex = ProcessPoolExecutor(max_workers=workers)
     try:
-        futs = {ex.submit(cog_worker.convert, *job): i for i, job in enumerate(jobs)}
-        for f in as_completed(futs):
-            i = futs[f]
-            try:
-                out[i] = f.result()
-            except BrokenProcessPool:
-                lost = sorted(str(jobs[k][0]) for k in futs.values()
-                              if out[k] is None)
-                raise SystemExit(f"A COG worker died (a crash or an out-of-memory kill) with "
-                                 f"{len(lost)} frame(s) unfinished, among them the one it was "
-                                 "writing: " + ", ".join(lost[:10])
-                                 + (" ..." if len(lost) > 10 else "")) from None
-            except (Exception, SystemExit) as e:
-                raise SystemExit(f"COG write failed for {jobs[i][0]}: {e}") from None
+        todo = iter(enumerate(jobs))
+        live: dict = {}
+
+        def refill():
+            while len(live) < 2 * workers:
+                nxt = next(todo, None)
+                if nxt is None:
+                    return
+                live[ex.submit(cog_worker.convert, *nxt[1])] = nxt[0]
+
+        refill()
+        while live:
+            done, _ = wait(live, return_when=FIRST_COMPLETED)
+            for f in done:
+                i = live[f]
+                try:
+                    out[i] = f.result()
+                except BrokenProcessPool:
+                    flight = sorted(str(jobs[k][0]) for k in live.values())
+                    raise SystemExit("A COG worker died (a crash or an out-of-memory kill) "
+                                     "while writing one of: " + ", ".join(flight)) from None
+                except (Exception, SystemExit) as e:
+                    raise SystemExit(f"COG write failed for {jobs[i][0]}: {e}") from None
+                del live[f]
+            refill()
     except BaseException:
         ex.shutdown(wait=True, cancel_futures=True)
         raise
@@ -433,6 +447,8 @@ def main() -> int:
         return 0
 
     workers = args.workers if args.workers is not None else default_workers()
+    if workers < 1:
+        raise SystemExit(f"--workers {workers}: at least 1")
     print(f"Writing {len(jobs)} COGs on {workers} worker(s)", flush=True)
     statuses = convert_all(jobs, workers)
     written, unchanged = statuses.count("written"), statuses.count("unchanged")

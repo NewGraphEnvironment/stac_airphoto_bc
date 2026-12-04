@@ -34,4 +34,9 @@ def convert(src: Path, dst: Path, meta: dict) -> str:
     if os.environ.get(TEST_EXIT_VAR) == Path(src).name:
         sys.stdout.flush()
         os._exit(70)
-    return _module().convert(src, dst, meta)
+    try:
+        return _module().convert(src, dst, meta)
+    except (Exception, SystemExit) as e:
+        # Only a string crosses back: an exception that will not unpickle in the
+        # parent would otherwise surface there as a dead worker.
+        raise SystemExit(f"{src}: {e!r}" if str(src) not in str(e) else str(e)) from None

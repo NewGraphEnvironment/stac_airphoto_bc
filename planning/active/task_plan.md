@@ -28,8 +28,8 @@ What exploration found:
 - **Mechanism, decided in the plan:**
   - **02 job unit.** One job is one year's chunk of frames plus that year's whole roll window and the DEM path. All years' jobs run on one load-balanced cluster (`clusterApplyLB`), started once for the run. A year is split into at most `workers` chunks, with a minimum chunk size set from Phase 3's footprint-vs-warp timing. Every job recomputes its year's footprints, and this caps that overhead.
   - **Every per-year check runs in the parent, for every year, before any warp.** That covers bearing drift, footprint digest, and stale unlink. Today a refusal in a later year arrives after earlier years have been written. Afterwards it arrives before anything is written. The checks themselves are unchanged.
-  - **Workers relay their conditions.** Each worker captures warnings and messages with `withCallingHandlers` and returns them, and the parent re-emits them in job order. An R error in a job fails the run and names that job's frames. A result missing any of the job's frames also fails the run and names the missing frames. A worker that dies outright (a segfault or OOM kill) fails the run. It cannot name the frame that killed it, so it names the frames of the jobs that did not return. On any failure the manifest is not written, as today, so the next run regenerates rather than trusts.
-  - **`--workers N` on both stages; `1` means serial, in process.** For 02 it is `--workers=N`, stripped before `aoi_ids()`. For 03 it is `--workers N`. Each stage's default is `min(cores - 2, floor(0.5 × RAM / per-worker budget))`, at least 1. Each R worker sets `terra::gdalCache(128)` and `GDAL_CACHEMAX=128`. The per-worker budget is a constant set from Phase 3's RSS measurement. `run_pipeline.sh` keeps the defaults.
+  - **Workers relay their conditions.** Each worker captures warnings and messages with `withCallingHandlers` and returns them, and the parent re-emits them in job order. An R error in a job fails the run and names that job's frames. A result missing any of the job's frames also fails the run and names the missing frames. A worker that dies outright (a segfault or OOM kill) fails the run. `clusterApplyLB` discards every result when a node dies, so it names the run's frames (the first 10) rather than the job (review G1). Worker PIDs are recorded and killed when the cluster stops, so no worker keeps writing after a failed run (review G2). On any failure the manifest is not written, as today, so the next run regenerates rather than trusts.
+  - **`--workers N` on both stages; `1` means serial, in process.** For 02 it is `--workers=N`, stripped before `aoi_ids()`. For 03 it is `--workers N`. Each stage's default is `min(cores - 2, floor(0.5 × RAM / per-worker budget))`, at least 1. Each R worker sets `GDAL_CACHEMAX=128` before loading sf (reaching sf's GDAL, which does the warping) and `terra::gdalCache(128)`, and is checked to load the parent's fly. Python workers get no cap: they handle single thumbnails. The per-worker budget is a constant set from Phase 3's RSS measurement. `run_pipeline.sh` keeps the defaults.
   - **03 workers write their own files.** Each worker returns `written` or `unchanged`, not COG bytes. `--check-determinism` stays serial, on the first frame.
   - **Parity is checked by two scripts that write only to temp dirs.** They take a fixed, seeded sample, run serial and parallel, compare, and time both (Phase 3). This follows `cog_rewrite-check.py`'s shape, because the stages themselves refuse the existing tree once `pipeline_sha` moves.
 - `scripts/test_pipeline.R` keeps its own serial `map_dfr` loop. It is a separate harness and out of scope.
@@ -50,24 +50,28 @@ What exploration found:
   - Write `summary.csv` to `data/logs/parallel/<stamp>/`. Exit 1 unless every COG is identical.
   - Bypass `run_constants()` the way `cog_rewrite-check.py` does.
 
+*Review (Phase 2, see `review-plan.md`): `scripts/cog_worker.py` is the shim spawned workers reach `convert()` through. In flight is bounded at 2 × workers so a dead worker's message names the frames in flight (G3). Worker failures cross as strings (G4). `--workers` must be at least 1 (G11).*
+
 ## Phase 2: 02 georef in parallel
-- [ ] Tests first, in `tests/test_aoi.R`:
+- [x] Tests first, in `tests/test_aoi.R`:
   - Chunking: the chunks partition the year's frames, each carries the year's whole window, and `workers = 1` gives one chunk per year.
   - A job function that `stop()`s fails `aoi_georef_run()` with a message naming that job's frames.
   - A result missing a frame fails and names it.
   - A worker's warning and message reach the parent.
   - Drive each test with the real PSOCK path (2 workers) and with the serial path.
-- [ ] `scripts/aoi.R`:
+- [x] `scripts/aoi.R`:
   - `aoi_georef_jobs()` is pure. It takes selected, window, fetch_result, ledger and the DEM path, runs the drift and digest checks, and returns jobs plus their `want` manifest rows.
   - `aoi_georef_run(jobs, workers, fun = aoi_georef_job)` holds the cluster lifecycle, the GDAL cache cap, condition relay, result checks, and job-order reassembly.
   - `aoi_georef_workers()` gives the default.
-- [ ] `scripts/02_georef.R`:
+- [x] `scripts/02_georef.R`:
   - Parse `--workers=N`, then call `aoi_ids()` on what remains.
   - For each AOI: build jobs for all years, then the stale check and unlink for all years, then one `aoi_georef_run()`, then merge `want` rows for successful frames into the manifest and write it once.
   - The georef log, ledger fold and report stay unchanged.
   - Start one cluster for the run and stop it in `finally`.
-- [ ] `scripts/georef_parallel-check.R [--n=500] [--workers=N] [--seed=]`:
-  - Draw a seeded sample of selected frames across AOIs, years, and grey/RGB.
+- [x] Review fixes: `aoi_georef_manifest_merge()` and its tests (G6); refuse duplicate dests (G7); record and kill worker PIDs (G2); check that workers load the parent's fly (G11); the three 03 fixes (G3, G4, G11).
+- [x] `scripts/georef_parallel-check.R [--n=500] [--workers=N] [--seed=]`:
+  - Draw a seeded sample of **whole rolls** across AOIs, eras and media, until at least `n` frames (review B1). The serial reference uses `workers = 1` chunking, which is today's one call per year. Refuse unless at least one year was split.
+  - Skip the fly-match and bearing/digest checks (`require_fly = FALSE`, `check = FALSE`). This tree's windows were sized by an older fly (review B2), and parity compares serial with parallel under one fly.
   - Build jobs with the stage's own `aoi_georef_jobs()`, with `dest_dir` redirected to `tempdir()` (no unlink or manifest write on the real tree).
   - Run serial and parallel. Compare GeoTIFF md5 and manifest rows (dest made relative), and time both.
   - Sample each worker's RSS via `ps` on the PIDs registered with `clusterCall(cl, Sys.getpid)`.
@@ -106,6 +110,6 @@ How each acceptance item is proved:
 |---|---|
 | byte-identical GeoTIFFs, COGs, manifest rows | `georef_parallel-check.R` and `cog_parallel-check.py` exit 0 on a seeded 500-frame sample on the build machine |
 | wall time for both | the same runs record serial and parallel times, reported in findings and the PR |
-| a worker error fails and names the frame | the tests in Phases 1 and 2, each also seen failing against a version with the relay removed (restore-the-bug) |
+| a worker error fails and names the frame (an error in a job or a worker process; a frame fly cannot warp stays `georef_failed`, as serially) | the tests in Phases 1 and 2, each also seen failing against a version with the relay removed (restore-the-bug) |
 | order before #53 and #54 | this PR merges before either build starts |
 

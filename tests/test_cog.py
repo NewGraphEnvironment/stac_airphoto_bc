@@ -383,9 +383,12 @@ def test_a_worker_that_dies_fails_the_run_and_names_the_frames_in_flight(tmp_pat
     # A segfault or an OOM kill: the worker exits without returning. Simulated by
     # cog_worker's test hook, which os._exit()s the child on the named frame; the
     # variable reaches the spawned children through the environment.
-    monkeypatch.setenv(cog_worker.TEST_EXIT_VAR, "f1.tif")
-    jobs = _jobs(tmp_path)
+    # Twelve frames on two workers: only the bounded outstanding set is named, so
+    # the frame that killed the worker is there and a long-finished one is not.
+    monkeypatch.setenv(cog_worker.TEST_EXIT_VAR, "f9.tif")
+    jobs = _jobs(tmp_path, n=12)
     with pytest.raises(SystemExit) as e:
         cog.convert_all(jobs, workers=2)
     assert "worker died" in str(e.value)
-    assert "f1.tif" in str(e.value)
+    assert "f9.tif" in str(e.value)
+    assert "f0.tif" not in str(e.value)

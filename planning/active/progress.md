@@ -11,3 +11,10 @@
 - Completed: `convert()` / `convert_all()` / `--workers` in `03_cog.py`; `scripts/cog_worker.py`, the importable shim a spawned worker reaches `convert()` through (03 cannot be imported by name, and the tests load it as `cog`); `scripts/cog_parallel-check.py`; 6 new tests (pool = serial bytes, second run unchanged, failing frame named in both modes, dead worker named). Restore-the-bug: swallowing a pooled frame's error turns the failing-frame test red.
 - Smoke: 40 frames, 40 identical, serial 14.7 s, 8 workers 3.7 s (3.9x), worker peak RSS 289 MB.
 - Next: Phase 2
+
+## Phase 2, 2026-12-04
+- Completed: `aoi_georef_inputs()` (02's input loading, shared with the check), `aoi_georef_jobs()`, `aoi_georef_job()`, `aoi_georef_capture()`, `aoi_georef_run()`, `aoi_georef_cluster()` / `_stop()`, `aoi_georef_manifest_merge()`, `aoi_georef_workers()`, `aoi_workers_arg()`, `aoi_georef_chunks()` in `scripts/aoi.R`; `02_georef.R` restructured (all years checked, then stale unlinks, then one run, then one manifest merge); `scripts/georef_parallel-check.R`.
+- Plan review returned mid-phase (`review-plan.md`). Fixed: B1 (whole-roll sample), B2 (check skips the fly-match and drift checks; this tree's windows are from an older fly), G2, G3, G4, G6, G7, G11. Plan corrected for G1, G5.
+- Caught by the tests: `clusterApplyLB()`'s own `fun` formal swallowed the job function passed as `fun =`; renamed `job_fun`. The read-before-work source guard in `test_aoi.R` was rewritten for the new layout and shown red with the ledger check removed. Relay and missing-frame guards shown red with each removed.
+- Smoke: 111 frames (whole rolls), all identical, serial 27.3 s, 8 workers 15.1 s (1.81x), worker peak RSS 566 MB.
+- Next: Phase 3
