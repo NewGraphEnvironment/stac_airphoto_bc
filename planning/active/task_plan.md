@@ -97,7 +97,7 @@ Starts only after the last `scripts/` or `data-raw/` commit (review 11), so the 
 - [ ] `CLAUDE.md`:
   - Current State (fly versions on the catalogue);
   - the caching line (reuse key);
-  - a "fly bump" procedure: re-run 01 for every AOI, then `georef_reuse-check.R`, then 02, 03 and 05;
+  - a "fly bump" procedure: install, then `georef_reuse-check.R` (whose warp verdict is keyed on the manifest's digest, so the order matters only for its footprint report; review round 3), then 01 for every AOI, then 02, 03 and 05;
   - Build properties: provenance comes from the manifest, so it can differ per item.
 - [ ] `scripts/README.md` and the `stac_validate.py` docstrings (review 3); CLAUDE.md also says a lock or 03 change that moves COG bytes regenerates reused frames, and that a change to 02's `fly_georef()` call means deleting the GeoTIFFs or running the reuse check (review 8, 9)
 - [ ] `NEWS.md` `## Unreleased` entry with the measured counts

@@ -5,7 +5,10 @@
 #   Rscript scripts/georef_reuse-check.R --n=200 --workers=4 --seed=7
 #
 # Run after any fly bump, and after any change to the call 02_georef.R makes to
-# fly_georef(), BEFORE 01_fetch.R re-sizes the windows. 02 reuses a GeoTIFF whose
+# fly_georef(). Run it before 01_fetch.R re-sizes the windows to see what the bump
+# moves: the footprint half compares with the window. The warp half compares with
+# the footprint each GeoTIFF was written on (its manifest row), so its verdict does
+# not depend on that order. 02 reuses a GeoTIFF whose
 # rotation, bearing, footprint digest and source JPG are unchanged, whichever fly
 # or pipeline commit wrote it (aoi_georef_manifest_unvouch()). That is sound only
 # if the installed fly, given an unchanged footprint, warps the same raster. This
@@ -17,7 +20,10 @@
 #               frames that differ are the ones a rebuild regenerates.
 #   warps       a seeded sample of WHOLE ROLLS of selected frames, round robin over
 #               (AOI, era, media) strata, georeferenced under the installed fly into
-#               a temp dir with 02's own jobs, and compared with the GeoTIFF on disk:
+#               a temp dir with 02's own jobs, and compared with the GeoTIFF on disk.
+#               A frame counts as unchanged when the installed fly's footprint digest
+#               equals the one its manifest row records, the footprint the GeoTIFF on
+#               disk was warped on. Compared:
 #               bytes first, then grid, CRS, band and mask shape, and pixel values.
 #               Dataset tags are reported, not judged: 03 copies them into the COG,
 #               but a reused GeoTIFF keeps its own.
@@ -254,12 +260,16 @@ main <- function() {
   }
   want <- bind_rows(want)
   res <- aoi_georef_run(jobs, cl = cl)
-  # Which fly wrote each GeoTIFF compared against: its manifest row.
+  # Which fly wrote each GeoTIFF compared against, and on which footprint: its
+  # manifest row. Not the window's digest, which 01 rewrites when it re-sizes: after
+  # that, a turned frame's window digest is the new one, but its GeoTIFF is the old.
   manifest <- aoi_georef_manifest_read()
 
   on_disk <- file.path("data", "raw", "georef", "thumbs",
                        sub(paste0(root, "/"), "", want$dest, fixed = TRUE))
-  digest_same <- !paste(want$aoi, want$airp_id) %in% paste(moved$aoi, moved$airp_id)[!moved$digest_same]
+  row_digest <- manifest$footprint_digest[match(on_disk, manifest$dest)]
+  digest_same <- !is.na(row_digest) & !is.na(want$footprint_digest) &
+    row_digest == want$footprint_digest
   cmp <- lapply(seq_len(nrow(want)), function(i) compare_warp(want$dest[i], on_disk[i]))
   warps <- tibble::tibble(
     aoi = want$aoi, airp_id = want$airp_id, geotiff = on_disk,

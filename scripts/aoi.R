@@ -707,8 +707,8 @@ aoi_georef_jobs <- function(id, selected, window, fetch_result, ledger, dem_path
 #'   `georef_reuse-check.R` passed, `aoi_georef_reuse_checked()`) holds that pair;
 #' - a GeoTIFF written from a dirty tree (`-dirty-` in its pipeline_sha) by any
 #'   run but this one, since no commit names the code that wrote it.
-#' Returns `manifest` and `reused`, the paths in `want` kept on disk, whose rows
-#' `aoi_georef_manifest_merge()` keeps as they are.
+#' Returns `manifest` and `reused`, the paths in `want` kept on disk, whose fly and
+#' pipeline `aoi_georef_manifest_merge()` keeps from their rows.
 #'
 #' Then every row for a path in `want` now absent is dropped. Those are
 #' the paths this run writes, and fly writes each one in place, so a run cut short leaves a
