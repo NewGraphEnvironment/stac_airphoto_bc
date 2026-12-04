@@ -12,7 +12,8 @@ COG whose bytes changed, and this check then compares the new environment with i
 and passes. A lock-only bump does not move `pipeline_sha` (#45), so 03 does not refuse
 to run; nothing stops that ordering but this paragraph. For every COG under data/stac/thumbs it makes 03's
 own call, in a temp dir: `write_cog()` on the GeoTIFF behind it, with `frame_tags()` and
-`shift_of()` of that frame's window row, read through pyarrow as 03 reads it. Then it
+`shift_of()` of that frame's window row, read through pyarrow as 03 reads it, carrying
+the fly and pipeline its georef manifest row records, as 03 tags it (#53). Then it
 compares the bytes. Tags read back off the COG would hold the tag text fixed, and so
 could not see an upgrade that changes it. Nothing under data/ is written except the report.
 
@@ -59,14 +60,16 @@ GEOREF = cog.GEOREF_DIR
 LOG_DIR = ROOT / "data" / "logs" / "rewrite"
 
 
-def rewrite(job: tuple[Path, dict | None]) -> list[str]:
+def rewrite(job: tuple[Path, dict | None, dict | None]) -> list[str]:
     """[cog, verdict]: `same`, `differs`, or `error: <why>`."""
-    dst, meta = job
+    dst, window_row, manifest_row = job
     rel = dst.relative_to(STAC)
-    if meta is None:
+    if window_row is None:
         return [str(rel), "error: no window row"]
     try:
-        # 03_cog.py main()'s call, verbatim: frame_tags() and shift_of() of the row.
+        # 03_cog.py main()'s call, verbatim: frame_tags() and shift_of() of the row,
+        # with the provenance of the manifest row, as cog_meta() lays it over.
+        meta = cog.with_provenance(window_row, manifest_row, str(GEOREF / rel))
         dx, dy = cog.shift_of(meta)
         with tempfile.TemporaryDirectory() as tmp:
             new = cog.write_cog(GEOREF / rel, Path(tmp) / dst.name,
@@ -87,10 +90,13 @@ def main() -> int:
     # load_windows(), not run_constants(): the check must run on a tree whose windows
     # carry another pipeline SHA than the code, which run_constants() refuses.
     by_stem = cog.load_windows()
+    manifest = cog.load_manifest()
     print(f"rasterio {rasterio.__version__}, GDAL {rasterio.__gdal_version__}: "
           f"rewriting {len(cogs)} COGs on {args.workers} workers", flush=True)
     with Pool(args.workers) as pool:
-        rows = pool.map(rewrite, [(c, by_stem.get(c.stem)) for c in cogs], chunksize=50)
+        rows = pool.map(rewrite, [(c, by_stem.get(c.stem),
+                                   manifest.get(str(GEOREF / c.relative_to(STAC))))
+                                  for c in cogs], chunksize=50)
 
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     out = LOG_DIR / f"{datetime.datetime.now(datetime.UTC):%Y%m%dT%H%M%SZ}.csv"

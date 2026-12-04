@@ -24,6 +24,11 @@ unchanged frame keeps its mtime and a later `aws s3 sync` does not re-upload it.
 That relies on the write being deterministic, which `--check-determinism`
 verifies.
 
+Reuse across a fly bump (#53): 02 keeps a GeoTIFF whose rotation, footprint and
+source JPG are unchanged, whichever fly or pipeline commit wrote it. Its COG is
+tagged with the fly and pipeline its manifest row records, not this run's, and must
+rewrite byte for byte; one that would change is refused (cog_meta(), convert()).
+
 Parallel (#55): frames are written on a process pool, each worker writing its own
 files. Every write is independent and deterministic, so the pool writes the bytes
 the serial loop does (`scripts/cog_parallel-check.py`). A frame that fails fails
@@ -46,15 +51,21 @@ from rasterio.io import MemoryFile
 from rasterio.shutil import copy as rio_copy
 
 sys.path.insert(0, str(Path(__file__).parent))
-from centroids import load_centroids, selected_ids  # noqa: E402
+from centroids import (  # noqa: E402
+    PROVENANCE,
+    load_centroids,
+    load_manifest,
+    selected_ids,
+    with_provenance,
+)
 
 GEOREF_DIR = Path("data/raw/georef/thumbs")
 STAC_DIR = Path("data/stac/thumbs")
 # 01_fetch.R writes one per AOI: the catalogue row, fly's footprint columns, and
 # the rotation, placement and provenance this stage and 05 stamp.
 WINDOW_DIR = Path("data/window")
-# What each GeoTIFF was written from (02_georef.R), and which frames are selected.
-MANIFEST = Path("data/raw/georef/manifest.csv")
+# Which frames are selected. What each GeoTIFF was written from is the manifest
+# 02_georef.R keeps (centroids.load_manifest()).
 LEDGER_DIR = Path("data/select")
 
 COG_OPTIONS = {"compress": "DEFLATE", "overview_resampling": "nearest"}
@@ -203,11 +214,20 @@ def check_same_raster(src: Path, out: Path, dx: float, dy: float) -> None:
 
 
 def convert(src: Path, dst: Path, meta: dict) -> str:
-    """Write one frame's COG: "written", or "unchanged" when the bytes already match."""
+    """Write one frame's COG: "written", or "unchanged" when the bytes already match.
+
+    A frame 02 reused across a fly bump (`meta["_reused"]`, from cog_meta()) carries
+    the fly and pipeline that wrote its GeoTIFF, and is published under them. So its
+    COG must come out byte for byte as it is: a COG that would change, or that is not
+    there to compare, would be written by this run under an earlier run's label (#53).
+    Such a frame replaces nothing and returns "refused"; main() names every one.
+    """
     dx, dy = shift_of(meta)
     new = write_cog(src, dst, frame_tags(meta, src.stem), dx, dy)
     if dst.exists() and dst.read_bytes() == new:
         return "unchanged"
+    if meta.get("_reused"):
+        return "refused"
     dst.parent.mkdir(parents=True, exist_ok=True)
     tmp = dst.with_suffix(".tif.tmp")
     tmp.write_bytes(new)
@@ -299,8 +319,9 @@ def load_windows() -> dict:
             # same tables, so they must agree; if they do not, one window is stale.
             # footprint_digest too: two AOIs that size a shared frame differently
             # would otherwise leave 03 vouching it against whichever sorts first.
-            for k in ("rotation", "rotation_source", "placement_source",
-                      "shift_x_m_3005", "shift_y_m_3005", "footprint_digest"):
+            # Every field the COG is tagged with, too: the tags come from whichever
+            # window sorts first, and a reused frame's COG must rewrite byte for byte (#53).
+            for k in dict.fromkeys(["footprint_digest", *CATALOGUE_TAGS, *PROVENANCE_TAGS]):
                 if fmt(prev.get(k)) != fmt(row.get(k)):
                     raise SystemExit(f"{stem}: two AOI windows disagree on {k} "
                                      f"({prev.get(k)!r} vs {row.get(k)!r}) — re-run 01_fetch.R "
@@ -336,24 +357,18 @@ def current_pipeline_sha() -> str:
                           check=True, capture_output=True, text=True).stdout.strip()
 
 
-def load_manifest() -> dict:
-    """GeoTIFF path -> the inputs 02_georef.R recorded when it wrote it."""
-    import csv
-
-    if not MANIFEST.exists():
-        raise SystemExit(f"No georef manifest at {MANIFEST} — run 02_georef.R.")
-    with MANIFEST.open() as fh:
-        return {row["dest"]: row for row in csv.DictReader(fh)}
-
-
 def md5(path: Path) -> str:
     return hashlib.md5(path.read_bytes()).hexdigest()
 
 
-def vouched(src: Path, meta: dict, manifest: dict, fly_sha: str,
-            pipeline_sha: str) -> str | None:
+def vouched(src: Path, meta: dict, manifest: dict) -> str | None:
     """None when the manifest says this GeoTIFF was written from this frame's current
-    rotation by this run's fly; otherwise why not."""
+    rotation, footprint and source JPG; otherwise why not.
+
+    Not which fly or pipeline commit wrote it (#53): 02 reuses a GeoTIFF whose
+    raster-shaping inputs are unchanged across a fly bump, and cog_meta() publishes
+    it under the fly and pipeline its manifest row records.
+    """
     row = manifest.get(str(src))
     if row is None:
         return "no manifest row (not written by 02_georef.R since the manifest began)"
@@ -361,10 +376,6 @@ def vouched(src: Path, meta: dict, manifest: dict, fly_sha: str,
         return f"manifest says airp_id {row['airp_id']}"
     if (row["rotation"] or None) != fmt(meta.get("rotation")):
         return f"written at rotation {row['rotation'] or 'NA'}, window says {fmt(meta.get('rotation'))}"
-    if row["fly_sha"] != fly_sha:
-        return f"written by fly {row['fly_sha']}, this run is {fly_sha}"
-    if row["pipeline_sha"] != pipeline_sha:
-        return f"written by pipeline {row['pipeline_sha']}, this run is {pipeline_sha}"
     src_jpg = Path(row["source"])
     if not src_jpg.exists() or md5(src_jpg) != row["source_md5"]:
         return f"source {src_jpg} is missing or changed since it was georeferenced"
@@ -374,6 +385,15 @@ def vouched(src: Path, meta: dict, manifest: dict, fly_sha: str,
     if (row["footprint_digest"] or None) != fmt(meta.get("footprint_digest")):
         return "written on a different footprint than the window records"
     return None
+
+
+def cog_meta(window_row: dict, manifest_row: dict | None, consts: dict, where: str) -> dict:
+    """What 03 tags and places a frame from: its window row, with the fly and pipeline
+    that wrote its GeoTIFF (its manifest row) in place of this run's, and `_reused`
+    True when those differ from the run's (`consts`), i.e. 02 reused it (#53)."""
+    meta = with_provenance(window_row, manifest_row, where)
+    meta["_reused"] = any(fmt(meta[k]) != fmt(consts[k]) for k in PROVENANCE)
+    return meta
 
 
 def main() -> int:
@@ -407,7 +427,7 @@ def main() -> int:
         if str(meta["airp_id"]) not in selected:
             stale.append(f"{src}: frame {meta['airp_id']} is not selected in any ledger")
             continue
-        why = vouched(src, meta, manifest, consts["fly_sha"], consts["pipeline_sha"])
+        why = vouched(src, meta, manifest)
         if why:
             stale.append(f"{src}: {why}")
     if stale:
@@ -432,7 +452,8 @@ def main() -> int:
         if meta is None:
             unmatched.append(src)
             continue
-        jobs.append((src, STAC_DIR / src.relative_to(GEOREF_DIR), meta))
+        jobs.append((src, STAC_DIR / src.relative_to(GEOREF_DIR),
+                     cog_meta(meta, manifest.get(str(src)), consts, str(src))))
 
     if args.check_determinism and jobs:
         src, dst, meta = jobs[0]
@@ -449,9 +470,21 @@ def main() -> int:
     workers = args.workers if args.workers is not None else default_workers()
     if workers < 1:
         raise SystemExit(f"--workers {workers}: at least 1")
-    print(f"Writing {len(jobs)} COGs on {workers} worker(s)", flush=True)
+    reused = sum(1 for _, _, m in jobs if m["_reused"])
+    print(f"Writing {len(jobs)} COGs on {workers} worker(s); {reused} reused from an "
+          "earlier fly or pipeline, which must come out unchanged", flush=True)
     statuses = convert_all(jobs, workers)
     written, unchanged = statuses.count("written"), statuses.count("unchanged")
+    refused = [src for (src, _, _), st in zip(jobs, statuses) if st == "refused"]
+    if refused:
+        for src in refused[:20]:
+            print(f"  refused: {src}")
+        raise SystemExit(
+            f"{len(refused)} reused GeoTIFF(s) would change their COG, or have none to compare "
+            f"({written} written, {unchanged} unchanged). Each was written by an earlier fly or "
+            "pipeline and would be published under that label, so none was replaced. Delete "
+            "them and re-run 02_georef.R for their AOI, which regenerates them under this "
+            "run's fly. Every one: " + " ".join(str(s) for s in refused))
 
     # A GeoTIFF with no window row would ship untagged and unplaced, so it is an
     # error rather than a skip. The usual cause is a GeoTIFF left from an AOI

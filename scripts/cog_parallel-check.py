@@ -77,6 +77,8 @@ def main() -> int:
         raise SystemExit(f"--workers {workers}: the parallel run needs at least 2")
 
     by_stem = cog.load_windows()
+    # The provenance 03 tags each frame with (#53), so the COGs are the bytes 03 writes.
+    manifest = cog.load_manifest()
     sources = [s for s in sorted(cog.GEOREF_DIR.glob("**/*.tif")) if s.stem in by_stem]
     if not sources:
         raise SystemExit(f"No GeoTIFFs with a window row under {cog.GEOREF_DIR}.")
@@ -89,7 +91,9 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         for mode, w in (("serial", 1), ("parallel", workers)):
             root = Path(tmp) / mode
-            jobs = [(s, root / s.relative_to(cog.GEOREF_DIR), by_stem[s.stem]) for s in picked]
+            jobs = [(s, root / s.relative_to(cog.GEOREF_DIR),
+                     cog.with_provenance(by_stem[s.stem], manifest.get(str(s)), str(s)))
+                    for s in picked]
             t0 = time.perf_counter()
             statuses = cog.convert_all(jobs, w)
             secs = time.perf_counter() - t0

@@ -78,3 +78,49 @@ def selected_ids(ledger_dir: Path) -> set:
                 if row["rejected_reason"] == "selected":
                     ids.add(str(row["airp_id"]))
     return ids
+
+
+# --- The georef manifest: what wrote each GeoTIFF (#53) ---------------------
+
+MANIFEST = Path("data/raw/georef/manifest.csv")
+GEOREF_ROOT = Path("data/raw/georef")
+# What a raster was written by. A frame 02 reuses across a fly bump keeps the
+# values it was written with, so these come from its manifest row, never from
+# the window, which names the fly and commit of the current run.
+PROVENANCE = ("fly_version", "fly_sha", "pipeline_sha")
+
+
+def load_manifest(path: Path = MANIFEST) -> dict:
+    """GeoTIFF path -> the row 02_georef.R recorded when it wrote it."""
+    import csv
+
+    path = Path(path)
+    if not path.exists():
+        raise SystemExit(f"No georef manifest at {path} — run 02_georef.R.")
+    with path.open() as fh:
+        reader = csv.DictReader(fh)
+        missing = [k for k in ("dest", "airp_id", *PROVENANCE) if k not in (reader.fieldnames or [])]
+        if missing:
+            raise SystemExit(f"Georef manifest at {path} has no {', '.join(missing)} column — "
+                             "run scripts/georef_manifest-migrate.R.")
+        return {row["dest"]: row for row in reader}
+
+
+def georef_path_for(cog: Path, stac_dir: Path) -> str:
+    """The GeoTIFF a COG under `stac_dir` was written from, as the manifest keys it."""
+    return str(GEOREF_ROOT / Path(cog).relative_to(stac_dir))
+
+
+def with_provenance(meta: dict, row: dict | None, where: str) -> dict:
+    """`meta` with the fly and pipeline that wrote this raster, from its manifest row.
+
+    Refused when there is no row, or any of the three is blank: a frame whose
+    writer is unknown cannot be published under any label.
+    """
+    if row is None:
+        raise SystemExit(f"{where}: no georef manifest row, so nothing records which fly "
+                         "wrote it — re-run 02_georef.R for its AOI.")
+    blank = [k for k in PROVENANCE if not str(row.get(k) or "")]
+    if blank:
+        raise SystemExit(f"{where}: manifest row has no {', '.join(blank)}.")
+    return {**meta, **{k: row[k] for k in PROVENANCE}}
