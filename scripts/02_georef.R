@@ -34,7 +34,8 @@ message("Georeferencing on ", workers, " worker(s)")
 
 # One cluster for the whole run, stopped in `finally`: on.exit() at a script's top
 # level never fires, and a PSOCK worker outlives a master that dies.
-cl <- if (workers > 1) aoi_georef_cluster(workers) else NULL
+aoi_georef_orphans_refuse()
+cl <- if (workers > 1) aoi_georef_cluster(workers, pidfile = aoi_georef_pidfile()) else NULL
 tryCatch({
 for (id in ids) {
   message("\n=== ", id, " — ", aoi_label(id), " ===")

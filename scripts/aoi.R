@@ -632,10 +632,12 @@ aoi_georef_jobs <- function(id, selected, window, fetch_result, ledger, dem_path
 #' only safe if it was written from the same inputs, so each one is recorded in
 #' the manifest and deleted here when its rotation, bearing, footprint, fly build,
 #' pipeline or source has changed since: a changed rotation table then reaches the
-#' raster. Then every row for a path now absent is dropped. Those are the paths
-#' this run writes, and fly writes each one in place, so a run cut short leaves a
+#' raster. Then every row for a path in `want` now absent is dropped. Those are
+#' the paths this run writes, and fly writes each one in place, so a run cut short leaves a
 #' file that opens and reads as all zeros; with no row, the next run regenerates it
-#' and 03 refuses it, however the run ended (an error, a kill, an interrupt).
+#' and 03 refuses it, however the run ended (an error, a kill, an interrupt). A
+#' master killed outright leaves its workers writing; `aoi_georef_orphans_refuse()`
+#' keeps the next run from starting until they are gone.
 #' Write the result before warping; rows return through
 #' `aoi_georef_manifest_merge()` only for frames written.
 aoi_georef_manifest_unvouch <- function(manifest, want) {
@@ -719,7 +721,7 @@ aoi_georef_capture <- function(job, job_fun) {
 #' In this working directory, with fly loaded and each GDAL cache capped, and
 #' refused unless every worker loaded the fly this process did (`expect_fly`).
 #' Stop it with `aoi_georef_cluster_stop()` in a `finally`.
-aoi_georef_cluster <- function(workers, expect_fly = aoi_fly_id()) {
+aoi_georef_cluster <- function(workers, expect_fly = aoi_fly_id(), pidfile = NULL) {
   cl <- parallel::makeCluster(workers)
   ok <- FALSE
   tryCatch({
@@ -735,6 +737,11 @@ aoi_georef_cluster <- function(workers, expect_fly = aoi_fly_id()) {
       NULL
     })
     attr(cl, "pids") <- unlist(parallel::clusterCall(cl, Sys.getpid))
+    if (!is.null(pidfile)) {
+      dir.create(dirname(pidfile), recursive = TRUE, showWarnings = FALSE)
+      writeLines(as.character(attr(cl, "pids")), pidfile)
+      attr(cl, "pidfile") <- pidfile
+    }
     got <- unique(unlist(parallel::clusterCall(cl, aoi_fly_id)))
     if (!identical(got, expect_fly)) {
       stop("Georef workers loaded fly ", paste(got, collapse = ", "), ", not ", expect_fly,
@@ -759,8 +766,40 @@ aoi_fly_id <- function() {
 aoi_georef_cluster_stop <- function(cl) {
   pids <- attr(cl, "pids")
   try(parallel::stopCluster(cl), silent = TRUE)
-  if (length(pids)) invisible(tools::pskill(pids, tools::SIGTERM))
+  aoi_georef_kill(pids)
+  if (!is.null(attr(cl, "pidfile"))) unlink(attr(cl, "pidfile"))
   invisible(NULL)
+}
+
+#' Where 02 records its worker PIDs while its cluster runs
+aoi_georef_pidfile <- function() file.path("data", "raw", "georef", "workers.pid")
+
+#' Of these PIDs, the ones still running as PSOCK workers. A worker's command
+#' line carries `.workRSOCK`, which a reused PID's will not.
+aoi_georef_live_workers <- function(pids) {
+  pids[vapply(pids, function(p) {
+    cmd <- suppressWarnings(system2("ps", c("-p", p, "-o", "command="), stdout = TRUE))
+    length(cmd) > 0 && any(grepl(".workRSOCK", cmd, fixed = TRUE))
+  }, logical(1))]
+}
+
+#' Refuse to start while workers from an earlier 02 run are still running
+#'
+#' A master killed outright (SIGKILL, an out-of-memory kill) never reaches its
+#' `finally`, and its workers keep warping. A run started meanwhile would count a
+#' file one of them creates as written and vouch for it, cut short or not. The
+#' PID file is removed once its workers are known gone.
+aoi_georef_orphans_refuse <- function(pidfile = aoi_georef_pidfile()) {
+  if (!file.exists(pidfile)) return(invisible(TRUE))
+  pids <- suppressWarnings(as.integer(readLines(pidfile, warn = FALSE)))
+  live <- aoi_georef_live_workers(pids[!is.na(pids)])
+  if (length(live)) {
+    stop("Georef workers from an earlier 02 run are still running (PIDs ",
+         paste(live, collapse = ", "), "). Wait for them to exit, or kill them, ",
+         "then run 02 again.", call. = FALSE)
+  }
+  unlink(pidfile)
+  invisible(TRUE)
 }
 
 #' SIGTERM these worker PIDs and wait, up to `wait_s`, until none is running

@@ -15,10 +15,12 @@ Within each AOI, every year's footprint check now runs before any frame is
 warped, so a refusal arrives before that AOI writes anything. Earlier AOIs in the
 same run are already done. An AOI's stale GeoTIFFs are also all deleted before
 its first warp, so an AOI that fails partway leaves more of them to regenerate. 03's
-orphan and manifest guards refuse to publish around them. Before the first warp the
-manifest is also saved without rows for any GeoTIFF the run is about to write. A
-file cut short by a failed or interrupted run, which fly leaves reading as all
-zeros, is then vouched for by nothing: the next run regenerates it and 03 refuses it. Most of 02's time is
+orphan and manifest guards refuse to publish around them. Before an AOI's first
+warp, the manifest is also saved without rows for any GeoTIFF that AOI is about to
+write. fly leaves a file cut short by a failed or interrupted run reading as all
+zeros, and such a file is then vouched for by nothing: the next run regenerates it
+and 03 refuses it. 02 refuses to start while workers from a killed run are still
+running. Most of 02's time is
 `fly_footprint()` sampling the DEM (fly#113).
 
 ## v1.0.0 (2026-10-11)

@@ -751,6 +751,18 @@ alive <- vapply(pids, function(p) {
   length(suppressWarnings(system2("ps", c("-p", p, "-o", "pid="), stdout = TRUE))) > 0
 }, logical(1))
 ok("stopping the cluster leaves no worker running", !any(alive))
+pf <- file.path(tempdir(), "workers.pid")
+cl4 <- aoi_georef_cluster(1, pidfile = pf)
+ok("a cluster given a PID file records its workers there",
+   identical(as.integer(readLines(pf)), as.integer(attr(cl4, "pids"))))
+msg <- refusal(aoi_georef_orphans_refuse(pf))
+ok("02 refuses to start while a recorded worker is running, naming it",
+   !is.na(msg) && grepl(as.character(attr(cl4, "pids")), msg, fixed = TRUE))
+aoi_georef_cluster_stop(cl4)
+ok("stopping the cluster removes its PID file", !file.exists(pf))
+writeLines(c(as.character(Sys.getpid()), "999999"), pf)
+ok("a PID that is not a running worker does not refuse, and the file goes",
+   is.na(refusal(aoi_georef_orphans_refuse(pf))) && !file.exists(pf))
 msg <- refusal(aoi_georef_cluster(1, expect_fly = "0.0.0+bogus"))
 ok("workers that load another fly are refused, naming both",
    !is.na(msg) && grepl("0.0.0+bogus", msg, fixed = TRUE) && grepl(aoi_fly_id(), msg, fixed = TRUE))

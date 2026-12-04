@@ -103,11 +103,13 @@ than half the RAM at a per-worker budget set from measured peaks (`aoi_georef_wo
   are killed when the cluster stops, and on a worker death before the error unwinds. A
   frame fly cannot warp is still `georef_failed`, as when serial.
 - **Nothing being written is vouched for.** fly writes each GeoTIFF in place, so a run
-  cut short leaves a file that reads as all zeros. Before the first warp, 02 saves the
-  manifest without rows for every path it is about to write
-  (`aoi_georef_manifest_unvouch()`). Rows come back only for frames written, so however
-  a run ends (an error, a kill, Ctrl-C), the next run regenerates such a file and 03
-  refuses it.
+  cut short leaves a file that reads as all zeros. Before an AOI's first warp, 02 saves
+  the manifest without rows for every path that AOI is about to write
+  (`aoi_georef_manifest_unvouch()`). Rows come back only for frames fly reports
+  written, so after an error, a worker's death or Ctrl-C the next run regenerates such
+  a file and 03 refuses it. A master killed outright never stops its workers, so 02
+  records their PIDs in `data/raw/georef/workers.pid` and refuses to start while any
+  is still running (`aoi_georef_orphans_refuse()`).
 - **03** writes from a `ProcessPoolExecutor`, each worker writing its own files, through
   `scripts/cog_worker.py` (03 cannot be imported by name). At most 2 × workers frames are
   in flight, so a dead worker's message names the frames it might have been writing.
