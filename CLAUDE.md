@@ -97,21 +97,25 @@ rotation, bearing, footprint digest and source JPG md5 are unchanged, whichever 
 pipeline commit wrote it. The manifest row keeps `fly_version`, `fly_sha` and
 `pipeline_sha` as the record of what wrote it. 03 tags the COG from that row and 05
 labels the item from it, so a reused frame keeps the provenance it was written with.
-Two rules, applied by 02 and again by 03 (`reuse_refused()`), regenerate a GeoTIFF
-rather than reuse it:
-- **another fly:** reused only for a fly pair `georef_reuse-check.R` has passed,
-  recorded in `data/raw/georef/reuse_checked.csv`;
-- **a dirty tree:** reused only by that same tree.
+Two rules keep a GeoTIFF from being reused. 02 regenerates it, and 03
+(`reuse_refused()`) refuses it and names 02 as the remedy:
+- **another fly:** a GeoTIFF written by a fly other than the installed one is reused
+  only for a fly pair `georef_reuse-check.R` has passed, recorded in
+  `data/raw/georef/reuse_checked.csv`;
+- **a dirty tree:** a GeoTIFF written from an uncommitted tree is reused only by that
+  same tree.
 
-A reused frame's COG must also rewrite byte for byte, or 03 replaces nothing, lists the
-GeoTIFFs and exits 1; delete them and re-run 02, which regenerates them under the
-current fly. So a `uv.lock` bump or a 03 change that moves COG bytes regenerates every
+A reused frame's COG must also rewrite byte for byte. If it would not, 03 leaves that
+COG in place, writes the rest of the run, then lists every refused GeoTIFF and exits 1.
+Delete those GeoTIFFs and re-run 02, which regenerates them under the current fly.
+Frames that were not reused are still written, so after a `uv.lock` bump a refusing
+run has already replaced part of the local COG reference: run the rewrite check before 03. So a `uv.lock` bump or a 03 change that moves COG bytes regenerates every
 reused frame under the current fly. A change to 02's own `fly_georef()` call is not
 gated: delete the GeoTIFFs, or run the reuse check, when it changes. The procedure for a
 fly bump:
 ```bash
 Rscript -e 'pak::pak("NewGraphEnvironment/fly@vX.Y.Z")'
-Rscript scripts/georef_reuse-check.R --n=20000   # before 01: what moves; every frame re-warped
+Rscript scripts/georef_reuse-check.R --n=20000   # before 01: what moves; --n above the selection re-warps every frame
 Rscript scripts/01_fetch.R                       # every AOI
 Rscript scripts/02_georef.R && uv run python scripts/03_cog.py && uv run python scripts/05_stac_register.py --require-all-published
 ```
@@ -339,7 +343,7 @@ Measured over all 9,976 published items, 2026-09-07: `georef_metadata` true on
 - `data/window/<aoi>.parquet` — the whole fetch window as `01_fetch.R` sized it, neighbours included; `02_georef.R`, `03_cog.py` and `05_stac_register.py` read it
 - `data/dem/<aoi>.tif` — MRDEM-30 cropped on its **own** grid and CRS, never reprojected, so every AOI reads the same cells for shared ground
 - `fly_fetch(overwrite = FALSE)` skips existing files on disk
-- `fly_georef(overwrite = FALSE)` reuses a GeoTIFF only when `data/raw/georef/manifest.csv` records the same rotation, bearing, footprint digest and source-JPG md5, under a checked fly pair and a clean tree (Reuse across a fly bump); otherwise `02_georef.R` deletes it first. `03_cog.py` refuses any GeoTIFF the manifest and the ledgers do not vouch for, and any orphan COG
+- `fly_georef(overwrite = FALSE)` reuses a GeoTIFF only when `data/raw/georef/manifest.csv` records the same rotation, bearing, footprint digest and source-JPG md5, and it was written by this fly or one a reuse check passed, and by a committed tree or this same tree (Reuse across a fly bump); otherwise `02_georef.R` deletes it first. `03_cog.py` refuses any GeoTIFF the manifest and the ledgers do not vouch for, and any orphan COG
 - `03_cog.py` rewrites every COG but replaces the file only when the bytes differ
 
 ### Known issues

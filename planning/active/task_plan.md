@@ -101,7 +101,7 @@ Starts only after the last `scripts/` or `data-raw/` commit (review 11), so the 
   - Build properties: provenance comes from the manifest, so it can differ per item.
 - [x] `scripts/README.md` and the `stac_validate.py` docstrings (review 3); CLAUDE.md also says a lock or 03 change that moves COG bytes regenerates reused frames, and that a change to 02's `fly_georef()` call means deleting the GeoTIFFs or running the reuse check (review 8, 9)
 - [x] `NEWS.md` `## Unreleased` entry with the measured counts
-- [ ] Issue #53: retitle to the new fly, tick tasks, and record se_a/b/c and the decisions; #37 closes with the PR
+- [x] Issue #53: retitle to the new fly, tick tasks, and record se_a/b/c and the decisions; #37 closes with the PR
 
 ## Owed at the end (reported, done after merge)
 - [ ] Publish: back up the item JSONs, run `04_s3_upload.R`, `stacs register --mode drift`, `stacs verify`, `cog_render-compare.py --expect-same`, tag v1.1.0 once the sync publishes, then re-run `06_catalogue_fetch.R` (10,101 items; review 7); mark #53 done by hand afterwards
