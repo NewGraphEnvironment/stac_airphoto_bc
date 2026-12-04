@@ -654,6 +654,13 @@ aoi_georef_manifest_unvouch <- function(manifest, want) {
   if (any(stale)) {
     message("  regenerating ", sum(stale), " GeoTIFF(s) whose inputs changed")
     unlink(want$dest[stale])
+    # unlink() reports nothing. A stale file that survived would be reused by fly
+    # and relabelled with this run's row at the merge.
+    kept <- want$dest[stale][file.exists(want$dest[stale])]
+    if (length(kept)) {
+      stop("Could not delete ", length(kept), " stale GeoTIFF(s), e.g. ",
+           paste(utils::head(kept, 3), collapse = ", "), ".", call. = FALSE)
+    }
   }
   writing <- want$dest[!file.exists(want$dest)]
   manifest[!manifest$dest %in% writing, ]

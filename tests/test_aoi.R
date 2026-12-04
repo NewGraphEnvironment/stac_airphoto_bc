@@ -797,6 +797,12 @@ ok("a stale GeoTIFF is deleted and loses its row",
 ok("an absent GeoTIFF loses its row even when the row matches its inputs",
    !gone_p %in% man1$dest)
 ok("a row this run does not touch is kept", other_p %in% man1$dest)
+# A stale path unlink() cannot remove (a directory stands in for a read-only file).
+dir.create(stale_p)
+msg <- refusal(suppressMessages(aoi_georef_manifest_unvouch(man0, want0)))
+ok("a stale GeoTIFF that survives its delete is refused, naming it",
+   !is.na(msg) && grepl("Could not delete 1 stale", msg, fixed = TRUE) &&
+     grepl("stale.tif", msg, fixed = TRUE))
 unlink(uv, recursive = TRUE)
 
 # --- Result ---------------------------------------------------------------

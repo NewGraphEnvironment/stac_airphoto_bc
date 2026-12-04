@@ -10,8 +10,8 @@
 #
 # Parallel (#55): one job per year on PSOCK workers (default:
 # aoi_georef_workers()), each making the one fly_georef() call the serial loop
-# made for that year. Every year's footprints are computed and checked, also on
-# the workers, before any frame is warped. Any worker failure aborts the run by
+# made for that year. Within an AOI, every year's footprints are computed and
+# checked, also on the workers, before any of its frames is warped. Any worker failure aborts the run by
 # name, and nothing the run was writing is left vouched for by the manifest
 # (aoi_georef_manifest_unvouch()). scripts/georef_parallel-check.R
 # compares the parallel and serial GeoTIFFs and manifest rows.

@@ -11,9 +11,10 @@ workers, parallel output was byte-identical to serial: 530 of 530 GeoTIFFs with
 the same manifest rows, and 500 of 500 COGs. Parallel was 4.1x faster for 02 and
 4.18x for 03.
 
-Every year's footprint check now runs before any frame is warped, so a refusal
-arrives before anything is written. Stale GeoTIFFs are also all deleted before
-the first warp, so a run that fails partway leaves more of them to regenerate. 03's
+Within each AOI, every year's footprint check now runs before any frame is
+warped, so a refusal arrives before that AOI writes anything. Earlier AOIs in the
+same run are already done. An AOI's stale GeoTIFFs are also all deleted before
+its first warp, so an AOI that fails partway leaves more of them to regenerate. 03's
 orphan and manifest guards refuse to publish around them. Before the first warp the
 manifest is also saved without rows for any GeoTIFF the run is about to write. A
 file cut short by a failed or interrupted run, which fly leaves reading as all

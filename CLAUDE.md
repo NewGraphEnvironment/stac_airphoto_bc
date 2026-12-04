@@ -95,8 +95,8 @@ than half the RAM at a per-worker budget set from measured peaks (`aoi_georef_wo
 - **02** runs one job per year on PSOCK workers, never forks, and never splits a year.
   `fly_georef()` footprints its whole window before warping, and a footprint is mostly
   DEM sampling (fly#113): 25-65 s against ~0.15 s per warp, so a split re-pays it.
-  Every year's footprints, the drift and digest check, run on the workers before any
-  warp. Each worker sets `GDAL_CACHEMAX=128` before loading sf, and must load the
+  Within an AOI, every year's footprints (the drift and digest check) run on the
+  workers before any of its frames is warped. Each worker sets `GDAL_CACHEMAX=128` before loading sf, and must load the
   parent's fly.
 - **Failures.** Workers return their messages and warnings to the parent. A job that
   errors, a result missing a frame, or a dead worker aborts the run by name. Worker PIDs
