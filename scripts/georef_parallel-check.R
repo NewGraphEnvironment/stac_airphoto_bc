@@ -56,6 +56,7 @@ main <- function() {
   inputs <- list()
   rolls <- list()
   taken <- character()
+  owned <- list()
   for (id in ids) {
     inp <- aoi_georef_inputs(id, require_fly = FALSE)
     inputs[[id]] <- inp
@@ -63,6 +64,7 @@ main <- function() {
     sel <- sf::st_drop_geometry(inp$selected)
     sel <- sel[sel$airp_id %in% inp$fetch_result$airp_id & !sel$airp_id %in% taken, ]
     taken <- c(taken, sel$airp_id)
+    owned[[id]] <- sel$airp_id
     if (!nrow(sel)) next
     by_roll <- sel |>
       group_by(film_roll) |>
@@ -95,7 +97,12 @@ main <- function() {
   cl <- NULL
   sampler <- NULL
   on.exit({
-    if (!is.null(sampler)) file.create(sampler$stop)
+    # The sampler polls for its stop file every 2 s, so it must see it before the
+    # unlink below removes it with the rest of the temp root.
+    if (!is.null(sampler)) {
+      file.create(sampler$stop)
+      Sys.sleep(3)
+    }
     if (!is.null(cl)) aoi_georef_cluster_stop(cl)
     unlink(root, recursive = TRUE)
   }, add = TRUE)
@@ -108,7 +115,9 @@ main <- function() {
       inp <- inputs[[id]]
       roll_ids <- sample_rolls$film_roll[sample_rolls$aoi == id]
       sel <- inp$selected
-      frames <- sel$airp_id[sel$film_roll %in% roll_ids]
+      # Only the frames this AOI owns: a roll two AOIs share can be picked in both,
+      # and its shared frames must go into one AOI's jobs, not two writing one path.
+      frames <- intersect(sel$airp_id[sel$film_roll %in% roll_ids], owned[[id]])
       fr <- inp$fetch_result[inp$fetch_result$airp_id %in% frames, ]
       b <- aoi_georef_jobs(id, sel, inp$window, fr, inp$ledger,
                            dem_path = if (is.null(inp$dem)) NULL else aoi_path("dem", id),
@@ -117,7 +126,13 @@ main <- function() {
       jobs <- c(jobs, b$jobs)
       want[[id]] <- b$want
     }
-    list(jobs = jobs, want = bind_rows(want))
+    want <- bind_rows(want)
+    if (anyDuplicated(want$airp_id)) {
+      stop("A frame is in more than one AOI's jobs: ",
+           paste(utils::head(unique(want$airp_id[duplicated(want$airp_id)]), 5), collapse = ", "),
+           call. = FALSE)
+    }
+    list(jobs = jobs, want = want)
   }
   t0 <- Sys.time()
   ser <- build("serial", NULL)
