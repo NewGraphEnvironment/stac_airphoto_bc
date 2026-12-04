@@ -77,9 +77,9 @@ PROVENANCE_TAGS = [
 ]
 # Read from the window to vouch for a GeoTIFF; not tagged.
 WINDOW_ONLY = ["footprint_digest"]
-# Memory one pool worker may use, for the default worker count. Set from the
-# measured peak RSS of a worker (#55, findings).
-WORKER_BUDGET_BYTES = 1 * 2**30
+# Memory one pool worker may use, for the default worker count: 512 MiB, over a
+# measured worker peak RSS of 393 MB (500 frames on 8 workers, 2026-12-04, #55).
+WORKER_BUDGET_BYTES = 512 * 2**20
 
 # Must be the same for every frame in one run: two AOIs sized with different fly
 # builds would publish a collection no consumer can describe.

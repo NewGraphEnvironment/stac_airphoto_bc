@@ -8,12 +8,12 @@
 # Reads the selected set 01_fetch.R wrote rather than re-deriving the filter,
 # so the two stages cannot drift apart.
 #
-# Parallel (#55): each year's frames are split into chunks across PSOCK workers
-# (default: aoi_georef_workers()), each handed the year's whole roll window, so
-# every worker derives the bearings the one serial call did. Every year is
-# checked before any frame is warped. Any worker failure aborts the run by name
-# and leaves the manifest unwritten. scripts/georef_parallel-check.R compares
-# the parallel and serial GeoTIFFs and manifest rows.
+# Parallel (#55): one job per year on PSOCK workers (default:
+# aoi_georef_workers()), each making the one fly_georef() call the serial loop
+# made for that year. Every year's footprints are computed and checked, also on
+# the workers, before any frame is warped. Any worker failure aborts the run by
+# name and leaves the manifest unwritten. scripts/georef_parallel-check.R
+# compares the parallel and serial GeoTIFFs and manifest rows.
 
 suppressPackageStartupMessages({
   library(sf)
@@ -42,7 +42,6 @@ for (id in ids) {
   selected <- inp$selected
   window <- inp$window
   ledger <- inp$ledger
-  dem <- inp$dem
   prov <- inp$prov
   fetch_result <- inp$fetch_result
   message(nrow(fetch_result), " of this AOI's thumbnails on disk")
@@ -54,9 +53,9 @@ for (id in ids) {
   # year-partitioned so an overlapping AOI reuses rather than duplicates. Every
   # year's bearing and footprint are checked here, before any frame is warped.
 
-  built <- aoi_georef_jobs(id, selected, window, fetch_result, ledger, dem,
-                           dem_path = if (is.null(dem)) NULL else aoi_path("dem", id),
-                           prov = prov, workers = workers)
+  built <- aoi_georef_jobs(id, selected, window, fetch_result, ledger,
+                           dem_path = if (is.null(inp$dem)) NULL else aoi_path("dem", id),
+                           prov = prov, cl = cl)
   want <- built$want
 
   # A GeoTIFF already on disk is reused by fly_georef(overwrite = FALSE). That
@@ -82,7 +81,7 @@ for (id in ids) {
   }
 
   message("  georeferencing ", nrow(want), " thumbnails in ", length(built$jobs),
-          " job(s)")
+          " year(s)")
   georef_results <- aoi_georef_run(built$jobs, cl = cl)
   manifest <- aoi_georef_manifest_merge(manifest, want, georef_results)
 

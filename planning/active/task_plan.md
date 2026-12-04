@@ -26,8 +26,8 @@ What exploration found:
 
 - **Owner, 2026-12-04 (issue body):** this issue goes first, then #53, then #54. It ships in its own PR. The parallelism lives in this repo's scripts, and no `workers` option is filed on fly.
 - **Mechanism, decided in the plan:**
-  - **02 job unit.** One job is one year's chunk of frames plus that year's whole roll window and the DEM path. All years' jobs run on one load-balanced cluster (`clusterApplyLB`), started once for the run. A year is split into at most `workers` chunks, with a minimum chunk size set from Phase 3's footprint-vs-warp timing. Every job recomputes its year's footprints, and this caps that overhead.
-  - **Every per-year check runs in the parent, for every year, before any warp.** That covers bearing drift, footprint digest, and stale unlink. Today a refusal in a later year arrives after earlier years have been written. Afterwards it arrives before anything is written. The checks themselves are unchanged.
+  - **02 job unit — revised by measurement in Phase 3.** As planned, a year was split into chunks, each handed its year's whole roll window. Phase 3 measured that one `fly_footprint()` call costs 25 s for a 19-frame window and 65 s for a 462-frame one, almost all of it DEM sampling (fly#113). A warp costs about 0.15 s per frame. So every chunk re-pays a footprint larger than the warps it shares out, and the first 500-frame run gave only 2.22x on 8 workers. Revised: **one job per year, never split**, and **every year's footprints (the parent's drift and digest check) also run on the cluster**, all of them before any warp. `aoi_georef_chunks()` and the minimum chunk size are gone. Review B1 (a split year) is moot.
+  - **Every per-year check runs before any warp.** That covers bearing drift, footprint digest (footprints computed on the workers), and stale unlink. Today a refusal in a later year arrives after earlier years have been written. Afterwards it arrives before anything is written. The checks themselves are unchanged.
   - **Workers relay their conditions.** Each worker captures warnings and messages with `withCallingHandlers` and returns them, and the parent re-emits them in job order. An R error in a job fails the run and names that job's frames. A result missing any of the job's frames also fails the run and names the missing frames. A worker that dies outright (a segfault or OOM kill) fails the run. `clusterApplyLB` discards every result when a node dies, so it names the run's frames (the first 10) rather than the job (review G1). Worker PIDs are recorded and killed when the cluster stops, so no worker keeps writing after a failed run (review G2). On any failure the manifest is not written, as today, so the next run regenerates rather than trusts.
   - **`--workers N` on both stages; `1` means serial, in process.** For 02 it is `--workers=N`, stripped before `aoi_ids()`. For 03 it is `--workers N`. Each stage's default is `min(cores - 2, floor(0.5 × RAM / per-worker budget))`, at least 1. Each R worker sets `GDAL_CACHEMAX=128` before loading sf (reaching sf's GDAL, which does the warping) and `terra::gdalCache(128)`, and is checked to load the parent's fly. Python workers get no cap: they handle single thumbnails. The per-worker budget is a constant set from Phase 3's RSS measurement. `run_pipeline.sh` keeps the defaults.
   - **03 workers write their own files.** Each worker returns `written` or `unchanged`, not COG bytes. `--check-determinism` stays serial, on the first frame.
@@ -54,7 +54,7 @@ What exploration found:
 
 ## Phase 2: 02 georef in parallel
 - [x] Tests first, in `tests/test_aoi.R`:
-  - Chunking: the chunks partition the year's frames, each carries the year's whole window, and `workers = 1` gives one chunk per year.
+  - Chunking: the chunks partition the year's frames, each carries the year's whole window, and `workers = 1` gives one chunk per year. *(Removed in Phase 3 with chunking; replaced by a `combine = FALSE` order test.)*
   - A job function that `stop()`s fails `aoi_georef_run()` with a message naming that job's frames.
   - A result missing a frame fails and names it.
   - A worker's warning and message reach the parent.
@@ -70,7 +70,7 @@ What exploration found:
   - Start one cluster for the run and stop it in `finally`.
 - [x] Review fixes: `aoi_georef_manifest_merge()` and its tests (G6); refuse duplicate dests (G7); record and kill worker PIDs (G2); check that workers load the parent's fly (G11); the three 03 fixes (G3, G4, G11).
 - [x] `scripts/georef_parallel-check.R [--n=500] [--workers=N] [--seed=]`:
-  - Draw a seeded sample of **whole rolls** across AOIs, eras and media, until at least `n` frames (review B1). The serial reference uses `workers = 1` chunking, which is today's one call per year. Refuse unless at least one year was split.
+  - Draw a seeded sample of **whole rolls** across AOIs, eras and media, until at least `n` frames (review B1). The serial reference uses `workers = 1` chunking, which is today's one call per year. Refuse unless at least one year was split. *(Phase 3: there is no split; serial is the per-year build and run in process, parallel is both on the cluster.)*
   - Skip the fly-match and bearing/digest checks (`require_fly = FALSE`, `check = FALSE`). This tree's windows were sized by an older fly (review B2), and parity compares serial with parallel under one fly.
   - Build jobs with the stage's own `aoi_georef_jobs()`, with `dest_dir` redirected to `tempdir()` (no unlink or manifest write on the real tree).
   - Run serial and parallel. Compare GeoTIFF md5 and manifest rows (dest made relative), and time both.
@@ -78,13 +78,13 @@ What exploration found:
   - Write `summary.csv` to `data/logs/parallel/<stamp>/`. Exit 1 unless everything is identical.
 
 ## Phase 3: Measure on the build machine
-- [ ] Run both check scripts at the default sample (500) and default workers. Record:
+- [x] Run both check scripts at the default sample (500) and default workers. Record:
   - byte-identical GeoTIFFs, COGs and manifest rows (yes or no, with counts)
   - serial and parallel wall time, and the speed-up
   - per-worker peak RSS
   - the footprint share of a job's time
-- [ ] Set the per-worker memory budget constant and the 02 minimum chunk size from those numbers, then re-run both checks to confirm.
-- [ ] Record the numbers, their units, and what they changed in `findings.md`.
+- [x] Set the per-worker memory budget constant from those numbers. Revise 02 to per-year jobs with footprints on the cluster (above), file the footprint cost on fly, then re-run both checks to confirm.
+- [x] Record the numbers, their units, and what they changed in `findings.md`.
 
 ## Phase 4: Docs
 - [ ] `CLAUDE.md`:

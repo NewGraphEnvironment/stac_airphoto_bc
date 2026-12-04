@@ -18,3 +18,7 @@
 - Caught by the tests: `clusterApplyLB()`'s own `fun` formal swallowed the job function passed as `fun =`; renamed `job_fun`. The read-before-work source guard in `test_aoi.R` was rewritten for the new layout and shown red with the ledger check removed. Relay and missing-frame guards shown red with each removed.
 - Smoke: 111 frames (whole rolls), all identical, serial 27.3 s, 8 workers 15.1 s (1.81x), worker peak RSS 566 MB.
 - Next: Phase 3
+
+## Phase 3, 2026-12-04
+- Completed: both checks at the 500-frame default. 03: 500/500 identical, 4.18x. 02 (first design): 530/530 identical but 1.5x end to end. Profiled `fly_footprint()` (94% in two `terra::extract()` per frame, filed fly#113) and revised 02 to per-year jobs with the footprints on the cluster: 530/530 identical, 4.1x (2.7x against the first run's serial time; the machine was loaded). Memory budgets set from the measured worker peaks (725 MB R, 393 MB Python).
+- Next: Phase 4 docs

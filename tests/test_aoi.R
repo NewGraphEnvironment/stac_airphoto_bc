@@ -509,8 +509,9 @@ ok("02_georef.R reads its inputs before any work",
                     function(fn) call_line(pd, fn), numeric(1))
      all(is.finite(c(at, work))) && at < min(work)
    }, error = function(e) FALSE))
-ok("aoi_georef_jobs() and aoi_georef_job() are where fly footprints and warps",
-   all(c("fly_footprint") %in% all.names(body(aoi_georef_jobs))) &&
+ok("aoi_georef_jobs() footprints, through aoi_georef_footprint_job(), and aoi_georef_job() warps",
+   "aoi_georef_footprint_job" %in% all.names(body(aoi_georef_jobs)) &&
+     "fly_footprint" %in% all.names(body(aoi_georef_footprint_job)) &&
      "fly_georef" %in% all.names(body(aoi_georef_job)))
 
 # --- aoi_rotation_default() -----------------------------------------------
@@ -637,22 +638,11 @@ ok("  ... naming the column and the value",
 
 # --- Georeferencing in parallel (#55) ---------------------------------------
 # The jobs here stand in for fly_georef() with functions that return its result
-# shape, so what is tested is the run around fly: chunking, condition relay, and
-# that every failure aborts by name. Each run-level case is driven both serially
+# shape, so what is tested is the run around fly: order, condition relay, and that
+# every failure aborts by name. Each run-level case is driven both serially
 # and on a real two-worker PSOCK cluster.
 
-message("\n# aoi_georef_chunks() and aoi_workers_arg()\n")
-
-ch <- aoi_georef_chunks(103, workers = 8, min_chunk = 25)
-ok("chunks partition the frames, in order",
-   identical(unlist(ch), seq_len(103)))
-ok("  ... into no more than workers, and none under min_chunk",
-   length(ch) <= 8 && all(lengths(ch) >= 25))
-ok("one worker makes one chunk: the serial call",
-   length(aoi_georef_chunks(500, workers = 1)) == 1L)
-ok("a year smaller than min_chunk is one chunk",
-   length(aoi_georef_chunks(10, workers = 8, min_chunk = 25)) == 1L)
-ok("no frames, no chunks", length(aoi_georef_chunks(0, workers = 8)) == 0L)
+message("\n# aoi_workers_arg()\n")
 
 wa <- aoi_workers_arg(c("se_a", "--workers=3", "se_b"))
 ok("--workers=N is parsed and stripped from the AOI ids",
@@ -669,6 +659,8 @@ job_of <- function(year, ids) {
   list(year = year, fr = tibble::tibble(airp_id = ids, dest = paste0(ids, ".jpg"), success = TRUE),
        ph = NULL, dest_dir = tempdir(), dem_path = NULL)
 }
+# Two jobs in one year stand in for the per-year warnings a year's footprint and
+# warp both raise: a warning is relayed once per year.
 jobs <- list(job_of(1970, c("a", "b")), job_of(1970, c("c")), job_of(1971, c("d", "e")))
 # fly_georef()'s result shape, one row per frame it was given.
 fake_ok <- function(job) {
@@ -701,6 +693,9 @@ tryCatch({
     res <- aoi_georef_run(jobs, cl = use, fun = fake_ok)
     ok(paste0(mode, ": every frame, in job order"),
        identical(res$airp_id, c("a", "b", "c", "d", "e")))
+    each <- aoi_georef_run(jobs, cl = use, fun = fake_ok, combine = FALSE)
+    ok(paste0(mode, ": combine = FALSE gives one result per job, in order"),
+       is.list(each) && length(each) == 3L && identical(each[[3]]$airp_id, c("d", "e")))
 
     msg <- refusal(aoi_georef_run(jobs, cl = use, fun = fake_stop))
     ok(paste0(mode, ": a job that errors aborts the run"), !is.na(msg))
@@ -719,7 +714,7 @@ tryCatch({
       warning = function(w) { warns <<- c(warns, conditionMessage(w)); invokeRestart("muffleWarning") })
     ok(paste0(mode, ": each job's messages reach this process"),
        sum(grepl("^Georeferenced", msgs)) == 3L)
-    ok(paste0(mode, ": a warning reaches it once per year, not once per chunk"),
+    ok(paste0(mode, ": a warning reaches it once per year, not once per job"),
        sum(grepl("no flight bearing", warns)) == 2L)
   }
 }, finally = aoi_georef_cluster_stop(cl))
