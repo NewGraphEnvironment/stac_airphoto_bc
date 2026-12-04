@@ -84,14 +84,14 @@ What the code does today (read 2026-12-04, origin/main `2868c7b`):
 
 Starts only after the last `scripts/` or `data-raw/` commit (review 11), so the `/code-check branch` rounds run before it and Phase 7 touches markdown only. A code fix after it means re-running from 01.
 
-- [ ] Snapshot `data/window`, `data/select`, the manifest and the `data/stac` item JSONs to `data/_pre53/`
-- [ ] `06_catalogue_fetch.R` (refresh the snapshot; the new guard demands it); run the migration
-- [ ] `georef_reuse-check.R --n=20000` on the final code: every unchanged frame re-warped, not a sample (review 8), which records the fly pair
-- [ ] `01_fetch.R` for all four AOIs; diff the windows' `footprint_digest` against `_pre53`, which must equal Phase 1's lists; `888782` selected
-- [ ] `02_georef.R`: regenerated equals changed plus new, and the rest are reused. Count across the whole run (review 15) and confirm by mtime (the cold-path rule), not by the log alone
-- [ ] `03_cog.py`: written equals regenerated, and the rest unchanged
-- [ ] `05_stac_register.py --require-all-published`, then `stac_validate.py`. Diff item JSON against `_pre53`: only the rebuilt items and the new one differ
-- [ ] `cog_render-compare.py <turned ids…>` (shows the turn) and `--expect-same` on a sample of reused ids
+- [x] Snapshot `data/window`, `data/select`, the manifest and the `data/stac` item JSONs to `data/_pre53/`
+- [x] `06_catalogue_fetch.R` not re-run: the live collection and the snapshot held the same 10,100 ids (`aoi_live_item_ids()` against `aoi_published_ids()`, 2026-12-04), and 01's new guard re-checks it. Migration run: 10,100 rows → `0.19.0`
+- [x] `georef_reuse-check.R --n=20000` on the final code: every unchanged frame re-warped, not a sample (review 8), which records the fly pair
+- [x] `01_fetch.R` for all four AOIs; diff the windows' `footprint_digest` against `_pre53`, which must equal Phase 1's lists; `888782` selected
+- [x] `02_georef.R`: regenerated equals changed plus new, and the rest are reused. Count across the whole run (review 15) and confirm by mtime (the cold-path rule), not by the log alone
+- [x] `03_cog.py`: written equals regenerated, and the rest unchanged
+- [x] `05_stac_register.py --require-all-published`, then `stac_validate.py`. Diff item JSON against `_pre53`: only the rebuilt items and the new one differ
+- [x] `cog_render-compare.py <turned ids…>` (shows the turn) and `--expect-same` on a sample of reused ids
 
 ## Phase 7: Docs and issue
 - [ ] `CLAUDE.md`:

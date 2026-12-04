@@ -88,6 +88,38 @@ Each AOI's whole window was re-sized under fly 0.24.2 (`69b7b4c`). The digest of
 - This run's footprint half took 276 s on NK, against 575 s on the first run, with 8 workers both times. The first run shared the machine with this session's test runs.
 - Log: `data/logs/reuse/20261204T190538Z/` (gitignored).
 
+## Warp parity over every frame (2026-12-04, `georef_reuse-check.R --n=20000`, final code `7bb99ce`)
+
+All 10,100 selected frames (236 rolls) were re-warped under fly 0.24.2 and compared with their GeoTIFFs on disk. "Unchanged" is now keyed on the manifest's footprint digest (code-check round 3).
+
+- **9,828 of 9,828 unchanged frames are byte-identical**, dataset tags included.
+- **All 272 changed frames differ**, the same 272 the footprint half lists.
+- The pair `0eeb977c3893 -> 69b7b4c6afc3` is re-recorded from the full set (9,828 frames). The sample's row was withdrawn when the run started.
+- The run took 27 min on 8 workers (19:57–20:24Z). NK's footprint half took 192 s.
+- Log: `data/logs/reuse/20261204T195701Z/` (gitignored).
+
+## Local rebuild on fly 0.24.2 (2026-12-04, pipeline `7bb99ce484d7`, nothing published)
+
+| stage | time (UTC) | result |
+|---|---|---|
+| 01, all four AOIs | 20:24–20:47 (23 min) | NK selects 9,825 (9,824 + `888782`); se_a 173, se_b 171, se_c 102, unchanged. Changed digests among selected: NK 265 (264 + `888782`), se_a 4, se_b 5, se_c 3, so 273 unique. Tagged fields (`height_source`, `footprint_basis`, rotation, placement, catalogue) differ on 0 digest-unchanged selected frames |
+| 02 | 20:48–20:58 (10 min; #36's cold run took 88) | **273 GeoTIFFs written by mtime, 9,828 reused.** Manifest: 9,828 rows `0.19.0+0eeb977c3893` / `e16dd5307f57`, 273 rows `0.24.2+69b7b4c6afc3` / `7bb99ce484d7`. se_b logs "1 to write" because se_a wrote 4 of its 5 earlier in the run |
+| 03 | 20:58–21:10 (12 min) | **273 written, 9,828 unchanged, 0 refused.** By sha256 against `_pre53`: 9,828 COGs identical, 272 changed, 1 new (`bcc432_196`) |
+| 05 `--require-all-published` | about 21:14 | 10,101 items; 0 published items missed; links 10,100 → 10,101, 0 removed |
+| `stac_validate.py` | | 10,101 of 10,101 items pass |
+
+- **Item JSON against `_pre53`.** 9,828 are byte-identical. The 272 that differ are exactly the reuse check's changed set, and they differ only in geometry, bbox, `proj:*`, the asset checksum and the three `processing:` fields. `888782` is new.
+- **`processing:software` across the catalogue:** `0.19.0+0eeb977c3893` on 9,828 items, `0.24.2+69b7b4c6afc3` on 273.
+- **Selection** moves as the issue said:
+  - `888782` (bcc432 196) is added by footprint; its bearing went 261.6° → 147.5°;
+  - `888992` and `1584350` are kept as published;
+  - `537478` is now selected by footprint.
+- **Render check** against the bucket (`data/logs/render/20261204T211813Z`, `…211833Z`):
+  - The five turned frames (840910, 1402357, 485616, 539753, 2328248) differ in bytes and grid. 485616, viewed by eye, is turned onto its flight line.
+  - `888782` is not yet published (HTTP 403).
+  - `--expect-same` over six reused frames plus the seeded ones: 10 of 10 byte-identical.
+- Logs: `data/logs/rebuild53/` (gitignored).
+
 ## Errors Encountered
 
 | Error | Resolution |

@@ -13,3 +13,12 @@
 - Phases 2–5: tests first, then 02 reuse and manifest `fly_version`, then 03 and 05 provenance from the manifest, then the #37 check. Commits `977cb5c`, `a861d3a`, `e323a5d`.
 - Phase 6 began early on two local-only steps, so the reuse check could read the new schema: the snapshot to `data/_pre53/` and the manifest migration (10,100 rows → `0.19.0`; old file at `manifest.csv.pre53`).
 - Next: `/code-check branch`, then the rest of Phase 6 on the final code.
+
+## Code-check and Phase 6, 2026-12-04
+- `/code-check branch`: 4 rounds, ended clean, no defect inside an earlier fix (`review-verdict.md`). Round 1: 03 now applies 02's reuse rules (`70e9e69`). Round 2: the reuse check withdraws before it records, and reused rows refresh `source` (`0692b2b`). Round 3: the warp verdict is keyed on the manifest's digest (`7bb99ce`). Round 4: clean.
+- Docs for the reuse mechanism committed in `efe81cc`. Markdown only; `pipeline_sha` stayed at `7bb99ce484d7`.
+- Phase 6 on the final code:
+  - reuse check over every frame: 9,828 of 9,828 identical;
+  - 01, 02, 03 and 05, then `stac_validate`: 273 rebuilt, 9,828 reused byte for byte, 10,101 items valid;
+  - render check as expected.
+- Next: Phase 7 (NEWS, CLAUDE.md Current State, issue body), a code-check round over the docs, archive, PR.
