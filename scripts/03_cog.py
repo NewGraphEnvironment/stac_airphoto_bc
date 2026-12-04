@@ -1,7 +1,8 @@
 """03_cog.py — place, tag and write each georeferenced thumbnail as a COG.
 
 Usage:
-    uv run python scripts/03_cog.py
+    uv run python scripts/03_cog.py               # default worker count
+    uv run python scripts/03_cog.py --workers 1   # serial, in this process
 
 One write per file, and it is the last step to touch a published byte (#30).
 This used to be two steps: `03_cog.R` wrote the COG and `03_cog_tag.py` then
@@ -22,12 +23,20 @@ Idempotent by content: a COG is replaced only when the new bytes differ, so an
 unchanged frame keeps its mtime and a later `aws s3 sync` does not re-upload it.
 That relies on the write being deterministic, which `--check-determinism`
 verifies.
+
+Parallel (#55): frames are written on a process pool, each worker writing its own
+files. Every write is independent and deterministic, so the pool writes the bytes
+the serial loop does (`scripts/cog_parallel-check.py`). A frame that fails fails
+the run by name; a worker that dies fails it naming the frames that did not finish.
 """
 
 import argparse
 import hashlib
+import os
 import sys
 import tempfile
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 
 import rasterio
@@ -68,6 +77,10 @@ PROVENANCE_TAGS = [
 ]
 # Read from the window to vouch for a GeoTIFF; not tagged.
 WINDOW_ONLY = ["footprint_digest"]
+# Memory one pool worker may use, for the default worker count. Set from the
+# measured peak RSS of a worker (#55, findings).
+WORKER_BUDGET_BYTES = 1 * 2**30
+
 # Must be the same for every frame in one run: two AOIs sized with different fly
 # builds would publish a collection no consumer can describe.
 RUN_CONSTANT = ["fly_version", "fly_sha", "pipeline_sha"]
@@ -189,6 +202,66 @@ def check_same_raster(src: Path, out: Path, dx: float, dy: float) -> None:
             raise SystemExit(f"{src}: pixel values changed in the COG write")
 
 
+def convert(src: Path, dst: Path, meta: dict) -> str:
+    """Write one frame's COG: "written", or "unchanged" when the bytes already match."""
+    dx, dy = shift_of(meta)
+    new = write_cog(src, dst, frame_tags(meta, src.stem), dx, dy)
+    if dst.exists() and dst.read_bytes() == new:
+        return "unchanged"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.with_suffix(".tif.tmp")
+    tmp.write_bytes(new)
+    tmp.replace(dst)
+    return "written"
+
+
+def default_workers() -> int:
+    """Cores less two, and no more than half the RAM at WORKER_BUDGET_BYTES each."""
+    ram = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+    return max(1, min((os.cpu_count() or 2) - 2, int(0.5 * ram // WORKER_BUDGET_BYTES)))
+
+
+def convert_all(jobs: list, workers: int) -> list[str]:
+    """convert() each (src, dst, meta); the statuses, in job order.
+
+    Any frame that fails ends the run with SystemExit naming it, in both modes, so
+    no failure is ever counted as a write.
+    """
+    if workers <= 1:
+        out = []
+        for src, dst, meta in jobs:
+            try:
+                out.append(convert(src, dst, meta))
+            except (Exception, SystemExit) as e:
+                raise SystemExit(f"COG write failed for {src}: {e}") from e
+        return out
+
+    import cog_worker  # beside this file; on sys.path from the top of the module
+
+    out: list = [None] * len(jobs)
+    ex = ProcessPoolExecutor(max_workers=workers)
+    try:
+        futs = {ex.submit(cog_worker.convert, *job): i for i, job in enumerate(jobs)}
+        for f in as_completed(futs):
+            i = futs[f]
+            try:
+                out[i] = f.result()
+            except BrokenProcessPool:
+                lost = sorted(str(jobs[k][0]) for k in futs.values()
+                              if out[k] is None)
+                raise SystemExit(f"A COG worker died (a crash or an out-of-memory kill) with "
+                                 f"{len(lost)} frame(s) unfinished, among them the one it was "
+                                 "writing: " + ", ".join(lost[:10])
+                                 + (" ..." if len(lost) > 10 else "")) from None
+            except (Exception, SystemExit) as e:
+                raise SystemExit(f"COG write failed for {jobs[i][0]}: {e}") from None
+    except BaseException:
+        ex.shutdown(wait=True, cancel_futures=True)
+        raise
+    ex.shutdown(wait=True)
+    return out
+
+
 def load_windows() -> dict:
     """stem -> the frame's window row, across every AOI."""
     cols = load_centroids(WINDOW_DIR)
@@ -293,6 +366,9 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--check-determinism", action="store_true",
                     help="write the first frame twice and refuse if the bytes differ")
+    ap.add_argument("--workers", type=int, default=None,
+                    help="processes writing COGs (default: cores less two, capped by "
+                         "memory); 1 writes serially in this process")
     args = ap.parse_args()
 
     by_stem = load_windows()
@@ -335,34 +411,31 @@ def main() -> int:
             print(f"  orphan COG: {c}")
         raise SystemExit(f"{len(orphans)} COG(s) have no GeoTIFF behind them — remove them.")
 
-    written = unchanged = 0
+    jobs = []
     unmatched = []
     for src in sources:
         meta = by_stem.get(src.stem)
         if meta is None:
             unmatched.append(src)
             continue
-        dst = STAC_DIR / src.relative_to(GEOREF_DIR)
+        jobs.append((src, STAC_DIR / src.relative_to(GEOREF_DIR), meta))
+
+    if args.check_determinism and jobs:
+        src, dst, meta = jobs[0]
         dx, dy = shift_of(meta)
         new = write_cog(src, dst, frame_tags(meta, src.stem), dx, dy)
+        again = write_cog(src, dst, frame_tags(meta, src.stem), dx, dy)
+        if again != new:
+            raise SystemExit(f"{src}: two writes of the same input differ — "
+                             "a checksum over these COGs would churn on every run")
+        print(f"Deterministic: {src.name} wrote identical bytes twice "
+              f"(sha256 {hashlib.sha256(new).hexdigest()[:16]})")
+        return 0
 
-        if args.check_determinism:
-            again = write_cog(src, dst, frame_tags(meta, src.stem), dx, dy)
-            if again != new:
-                raise SystemExit(f"{src}: two writes of the same input differ — "
-                                 "a checksum over these COGs would churn on every run")
-            print(f"Deterministic: {src.name} wrote identical bytes twice "
-                  f"(sha256 {hashlib.sha256(new).hexdigest()[:16]})")
-            return 0
-
-        if dst.exists() and dst.read_bytes() == new:
-            unchanged += 1
-            continue
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        tmp = dst.with_suffix(".tif.tmp")
-        tmp.write_bytes(new)
-        tmp.replace(dst)
-        written += 1
+    workers = args.workers if args.workers is not None else default_workers()
+    print(f"Writing {len(jobs)} COGs on {workers} worker(s)", flush=True)
+    statuses = convert_all(jobs, workers)
+    written, unchanged = statuses.count("written"), statuses.count("unchanged")
 
     # A GeoTIFF with no window row would ship untagged and unplaced, so it is an
     # error rather than a skip. The usual cause is a GeoTIFF left from an AOI

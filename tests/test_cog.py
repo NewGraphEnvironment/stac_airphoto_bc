@@ -32,6 +32,7 @@ from airphoto_props import (  # noqa: E402
     file_meta,
 )
 from stac_validate import check_item, tags_disagree  # noqa: E402
+import cog_worker  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("cog", SCRIPTS / "03_cog.py")
 cog = importlib.util.module_from_spec(_spec)
@@ -328,3 +329,63 @@ def test_a_tag_disagreeing_with_the_processing_fields_is_reported(tmp_path, tag,
     tags[tag] = value
     problems = tags_disagree(_tagged(tmp_path / "x.tif", **tags), _props())
     assert any(tag in p for p in problems), problems
+
+
+# --- Parallel writes (#55) ---------------------------------------------------
+# convert_all() runs 03's per-frame write on a process pool. The pool must write the
+# same bytes the serial loop does, and a frame that fails must fail the run by name,
+# never be counted among the written.
+
+
+def _jobs(tmp_path: Path, n: int = 4, bad: int | None = None) -> list:
+    src_dir, dst_dir = tmp_path / "georef" / "1970", tmp_path / "stac" / "1970"
+    src_dir.mkdir(parents=True)
+    jobs = []
+    for i in range(n):
+        src = src_dir / f"f{i}.tif"
+        if i == bad:
+            shaped(src, [G], 0)  # fly < 0.19.0's shape: write_cog() refuses it
+        else:
+            fly_like(src, rgba=bool(i % 2))
+        meta = {"airp_id": str(i), "shift_x_m_3005": 1.5 * i, "shift_y_m_3005": -2.0}
+        jobs.append((src, dst_dir / src.name, meta))
+    return jobs
+
+
+def test_the_pool_writes_the_bytes_the_serial_loop_writes(tmp_path):
+    serial = _jobs(tmp_path / "s")
+    pooled = _jobs(tmp_path / "p")
+    assert cog.convert_all(serial, workers=1) == ["written"] * 4
+    assert cog.convert_all(pooled, workers=2) == ["written"] * 4
+    for (_, a, _), (_, b, _) in zip(serial, pooled):
+        assert a.read_bytes() == b.read_bytes()
+
+
+@pytest.mark.parametrize("workers", [1, 2])
+def test_a_second_run_leaves_every_cog_unchanged(tmp_path, workers):
+    jobs = _jobs(tmp_path)
+    cog.convert_all(jobs, workers=workers)
+    mtimes = [dst.stat().st_mtime_ns for _, dst, _ in jobs]
+    assert cog.convert_all(jobs, workers=workers) == ["unchanged"] * 4
+    assert [dst.stat().st_mtime_ns for _, dst, _ in jobs] == mtimes
+
+
+@pytest.mark.parametrize("workers", [1, 2])
+def test_a_failing_frame_fails_the_run_and_names_it(tmp_path, workers):
+    jobs = _jobs(tmp_path, bad=2)
+    with pytest.raises(SystemExit) as e:
+        cog.convert_all(jobs, workers=workers)
+    assert "f2.tif" in str(e.value)
+    assert "alpha-masked shape" in str(e.value)
+
+
+def test_a_worker_that_dies_fails_the_run_and_names_the_frames_in_flight(tmp_path, monkeypatch):
+    # A segfault or an OOM kill: the worker exits without returning. Simulated by
+    # cog_worker's test hook, which os._exit()s the child on the named frame; the
+    # variable reaches the spawned children through the environment.
+    monkeypatch.setenv(cog_worker.TEST_EXIT_VAR, "f1.tif")
+    jobs = _jobs(tmp_path)
+    with pytest.raises(SystemExit) as e:
+        cog.convert_all(jobs, workers=2)
+    assert "worker died" in str(e.value)
+    assert "f1.tif" in str(e.value)

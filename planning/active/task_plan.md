@@ -35,16 +35,16 @@ What exploration found:
 - `scripts/test_pipeline.R` keeps its own serial `map_dfr` loop. It is a separate harness and out of scope.
 
 ## Phase 1: 03 COG writing in parallel
-- [ ] Tests first, in `tests/test_cog.py`, on the existing fixtures:
+- [x] Tests first, in `tests/test_cog.py`, on the existing fixtures:
   - `convert_all()` with `workers=2` and `workers=1` writes byte-identical COGs and the same written/unchanged counts.
   - A non-alpha GeoTIFF in the set fails the run with a message naming its path, and other frames' results are not reported as success.
   - A second run reports every frame `unchanged`.
-- [ ] `scripts/03_cog.py`:
+- [x] `scripts/03_cog.py`:
   - Factor the loop body into `convert(src, dst, meta) -> "written" | "unchanged"` and add `convert_all(jobs, workers)`, using a `ProcessPoolExecutor` with `submit`/`as_completed`.
   - On any exception, cancel the pending futures and raise `SystemExit` naming the source. `BrokenProcessPool` names the sources in flight.
   - Add `--workers` (default as decided). `1` runs the in-process loop.
   - Keep the unmatched and orphan guards and the summary line as they are. Leave `write_cog()`'s signature alone, since `cog_rewrite-check.py` calls it.
-- [ ] `scripts/cog_parallel-check.py [--n 500] [--workers N] [--seed]`:
+- [x] `scripts/cog_parallel-check.py [--n 500] [--workers N] [--seed]`:
   - Draw a seeded sample of local GeoTIFFs, stratified by year and band shape.
   - Run `convert_all()` serial and parallel into two temp `STAC` roots, sha256-compare every COG, and time both.
   - Write `summary.csv` to `data/logs/parallel/<stamp>/`. Exit 1 unless every COG is identical.
