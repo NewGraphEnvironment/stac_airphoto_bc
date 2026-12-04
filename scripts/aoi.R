@@ -399,6 +399,489 @@ aoi_georef_manifest_write <- function(manifest) {
   invisible(manifest)
 }
 
+# --- Georeferencing in parallel (#55) --------------------------------------
+# One job per year, run on PSOCK workers: first every year's footprints (the
+# check that fly derives the bearing and footprint 01_fetch.R recorded), then,
+# once every year has passed, every year's fly_georef(). A year is never split.
+# fly_georef() footprints the whole window it is handed before it warps, and a
+# footprint costs more than the warps a split would share out: sampling the DEM
+# under each frame (fly_dem_sample(), two terra::extract() calls over ~210,000
+# cells per frame at 1:60,000) took 25 s for a 19-frame window and 65 s for a
+# 462-frame one, against ~0.15 s to warp a frame (measured 2026-12-04, #55).
+#
+# PSOCK workers, never forks: a forked child cannot use GDAL's curl handles on
+# macOS and aborts while its wrapper exits 0 (fly#54). Each worker caps its GDAL
+# cache, because GDAL otherwise reserves its own ~3.3 GB per process (fly#58).
+
+#' Memory one georef worker may use, for the default worker count: 1 GiB, over a
+#' measured worker peak RSS of 725 MB (524 frames on 8 workers, 2026-12-04, #55).
+aoi_georef_worker_budget <- function() 1 * 2^30
+
+#' Default worker count: cores less two, and no more than half the RAM at
+#' `aoi_georef_worker_budget()` each. At least 1.
+aoi_georef_workers <- function() {
+  cores <- parallel::detectCores()
+  if (is.na(cores)) cores <- 1L
+  ram <- suppressWarnings(tryCatch(
+    as.numeric(system2("sysctl", c("-n", "hw.memsize"), stdout = TRUE, stderr = FALSE)),
+    error = function(e) NA_real_))
+  if (length(ram) != 1 || is.na(ram)) {
+    mi <- tryCatch(readLines("/proc/meminfo", n = 1), error = function(e) "")
+    ram <- suppressWarnings(as.numeric(sub("^MemTotal:\\s+([0-9]+) kB.*$", "\\1", mi)) * 1024)
+  }
+  by_ram <- if (length(ram) == 1 && !is.na(ram)) floor(0.5 * ram / aoi_georef_worker_budget()) else Inf
+  as.integer(max(1, min(cores - 2, by_ram)))
+}
+
+#' Parse `--workers=N` out of a script's arguments
+#'
+#' Returns `list(workers, args)`, `args` being what is left for `aoi_ids()`. A
+#' missing flag gives `aoi_georef_workers()`; anything but a whole number >= 1
+#' aborts.
+aoi_workers_arg <- function(args = commandArgs(trailingOnly = TRUE)) {
+  flag <- grepl("^--workers=", args)
+  if (!any(flag)) return(list(workers = aoi_georef_workers(), args = args))
+  raw <- sub("^--workers=", "", args[flag])
+  if (length(raw) != 1 || !grepl("^[0-9]{1,3}$", raw) || as.integer(raw) < 1L) {
+    stop("--workers takes one whole number of at least 1, got: ",
+         paste(args[flag], collapse = " "), call. = FALSE)
+  }
+  list(workers = as.integer(raw), args = args[!flag])
+}
+
+#' What 02_georef.R georeferences an AOI from, read and checked before any work
+#'
+#' The selected set and the whole fetch window 01_fetch.R wrote, the ledger,
+#' the cached DEM, this run's provenance, and the selected thumbnails on disk
+#' (`fetch_result`, in fly_fetch()'s shape). Shared with
+#' scripts/georef_parallel-check.R so the check reads exactly what the stage does.
+#' `require_fly = FALSE` is for that check alone: it compares serial with parallel
+#' under one fly, so a window sized by another fly does not bear on it.
+aoi_georef_inputs <- function(id, require_fly = TRUE) {
+  sel_path <- aoi_path("selected", id)
+  if (!file.exists(sel_path)) {
+    stop("No selected set for '", id, "' at ", sel_path,
+         " — run 01_fetch.R first.", call. = FALSE)
+  }
+
+  selected <- aoi_centroids_as_sf(arrow::read_parquet(sel_path))
+  selected$year <- as.integer(selected$photo_year)
+
+  # The whole fetch window, as 01_fetch.R sized it. fly_georef() builds its own
+  # footprints from whatever `photos_sf` it is handed, and fly_bearing() needs a
+  # neighbour ADJACENT by frame_number — so handing it the thinned selected set
+  # lost bearings the ledger had recorded, and wrote those frames axis-aligned
+  # (#28: 1 of 88 on se_c). Handed the window, it footprints the intact rolls and
+  # georeferences only the frames in `fetch_result`.
+  win_path <- aoi_path("window", id)
+  if (!file.exists(win_path)) {
+    stop("No window for '", id, "' at ", win_path, " — re-run 01_fetch.R.",
+         call. = FALSE)
+  }
+  window <- aoi_centroids_as_sf(arrow::read_parquet(win_path))
+  window$year <- as.integer(window$photo_year)
+
+  if (!all(c("rotation", "rotation_source") %in% names(window))) {
+    stop("Window for '", id, "' has no per-roll `rotation` — re-run 01_fetch.R.",
+         call. = FALSE)
+  }
+
+  # Selection and georeferencing must be one fly. A window sized by another build
+  # would be georeferenced on footprints that differ from the ones that selected
+  # it, and the items would name a fly that did only half the work.
+  prov <- aoi_provenance()
+  if (require_fly && !identical(unique(window$fly_sha), prov$fly_sha)) {
+    stop("Window for '", id, "' was sized with fly ", paste(unique(window$fly_sha), collapse = ", "),
+         " but fly ", prov$fly_sha, " is installed. Re-run 01_fetch.R ", id, ".",
+         call. = FALSE)
+  }
+
+  # --- The ledger, read and checked before any work -----------------------
+  # Up here rather than beside the write at the end of the loop: the schema
+  # refusal tells the operator to re-run 01_fetch.R, and it used to arrive after
+  # fly_georef() had already written every GeoTIFF for the AOI.
+
+  # aoi_id as character: an AOI id that looks numeric would otherwise be guessed
+  # as a double, fail aoi_ledger_check_id(), and be written back reformatted.
+  ledger <- readr::read_csv(aoi_path("ledger", id), show_col_types = FALSE,
+                            col_types = readr::cols(aoi_id = "c"))
+  aoi_ledger_check_cols(ledger, id)
+  aoi_ledger_check_id(ledger, id)
+
+  # Built at fetch time, read here. Resolving the AOI polygon to build one would
+  # open a `fresh` database connection for a watershed AOI, which this stage has
+  # no other reason to need.
+  dem <- aoi_dem(id)
+
+  # --- What actually made it to disk --------------------------------------
+
+  thumb_files <- list.files(file.path("data", "raw", "thumbs"),
+                            pattern = "\\.jpg$", recursive = TRUE,
+                            full.names = TRUE)
+
+  fetch_result <- tibble::tibble(
+    airp_id = selected$airp_id[match(
+      basename(thumb_files),
+      basename(selected$thumbnail_image_url)
+    )],
+    dest = thumb_files,
+    success = TRUE
+  ) |> tidyr::drop_na(airp_id)
+
+  list(selected = selected, window = window, ledger = ledger, dem = dem,
+       prov = prov, fetch_result = fetch_result)
+}
+
+#' Build an AOI's georef jobs, checking every year before any frame is warped
+#'
+#' For each year with frames on disk: the frames (`fr`) and the year's whole roll
+#' window (`ph`). fly footprints every year's window (on `cl` when given), and
+#' each year is checked to have the bearing and footprint 01_fetch.R recorded.
+#' Returns `jobs` (one per year: `year`, `fr`, `ph`, `dest_dir`, `dem_path`) and
+#' `want`, the manifest row each frame gets if it is written. Writes nothing:
+#' `dest_root` is where the GeoTIFFs would go, so a check can point it at a temp
+#' dir. `check = FALSE` skips the bearing and footprint checks, for
+#' scripts/georef_parallel-check.R alone (see `aoi_georef_inputs()`).
+aoi_georef_jobs <- function(id, selected, window, fetch_result, ledger, dem_path,
+                            prov, cl = NULL,
+                            dest_root = file.path("data", "raw", "georef", "thumbs"),
+                            check = TRUE) {
+  years <- sort(unique(
+    selected$year[selected$airp_id %in% fetch_result$airp_id]
+  ))
+  specs <- list()
+  for (yr in years) {
+    ids_yr <- selected$airp_id[selected$year == yr]
+    fr <- dplyr::filter(fetch_result, airp_id %in% ids_yr)
+    if (nrow(fr) == 0) next
+    # Every window frame on the rolls being written, whatever its year, rather
+    # than the selected set. fly_bearing() groups by roll, so this is the set the
+    # ledger's bearings came from, and it needs no assumption that a roll was
+    # flown within one year.
+    rolls <- unique(selected$film_roll[selected$airp_id %in% fr$airp_id])
+    ph <- window[window$film_roll %in% rolls, ]
+    specs[[length(specs) + 1]] <- list(year = yr, fr = fr, ph = ph,
+                                       dest_dir = file.path(dest_root, yr),
+                                       dem_path = dem_path)
+  }
+
+  # Prove it rather than argue it: the bearing fly will derive must be the one
+  # the ledger records for every frame about to be written. fly_georef() calls
+  # fly_footprint() on exactly these inputs internally.
+  message("  footprinting ", length(specs), " year(s)")
+  fps <- aoi_georef_run(specs, cl = cl, fun = aoi_georef_footprint_job, combine = FALSE)
+
+  wants <- list()
+  for (k in seq_along(specs)) {
+    yr <- specs[[k]]$year
+    fr <- specs[[k]]$fr
+    fp <- fps[[k]]
+    led <- ledger[match(fr$airp_id, ledger$airp_id), ]
+    now <- fp$footprint_bearing[match(fr$airp_id, fp$airp_id)]
+    was <- suppressWarnings(as.numeric(led$footprint_bearing))
+    drift <- !((is.na(now) & is.na(was)) |
+                 (!is.na(now) & !is.na(was) & abs(now - was) < 1e-6))
+    if (check && any(drift)) {
+      stop(sum(drift), " frame(s) in ", yr, " would be georeferenced on a bearing ",
+           "other than the one the ledger records (e.g. airp_id ",
+           paste(utils::head(fr$airp_id[drift], 5), collapse = ", "), "). ",
+           "Re-run 01_fetch.R ", id, " so both come from the same window.",
+           call. = FALSE)
+    }
+
+    dest <- file.path(specs[[k]]$dest_dir, sub("\\.[^.]+$", ".tif", basename(fr$dest)))
+    # The footprint ring itself, digested, so a change of size or position that
+    # leaves the bearing alone — a rebuilt DEM, a refreshed catalogue row — still
+    # regenerates the GeoTIFF. Rounded to the centimetre so float noise does not.
+    # ...and must be the footprint 01_fetch.R selected on, to the centimetre.
+    fp_digest <- aoi_footprint_digest(fp[match(fr$airp_id, fp$airp_id), ])
+    was_digest <- window$footprint_digest[match(fr$airp_id, window$airp_id)]
+    moved <- !((is.na(fp_digest) & is.na(was_digest)) |
+                 (!is.na(fp_digest) & !is.na(was_digest) & fp_digest == was_digest))
+    if (check && any(moved)) {
+      stop(sum(moved), " frame(s) in ", yr, " would be georeferenced on a footprint ",
+           "other than the one 01_fetch.R selected on (e.g. airp_id ",
+           paste(utils::head(fr$airp_id[moved], 5), collapse = ", "), "). ",
+           "Re-run 01_fetch.R ", id, ".", call. = FALSE)
+    }
+    wants[[k]] <- tibble::tibble(
+      dest = dest, airp_id = as.character(fr$airp_id),
+      rotation = as.integer(led$rotation), footprint_bearing = now,
+      footprint_digest = fp_digest,
+      fly_sha = prov$fly_sha,
+      pipeline_sha = prov$pipeline_sha,
+      source = fr$dest,
+      source_md5 = unname(tools::md5sum(fr$dest)))
+    message("  ", yr, ": ", nrow(fr), " thumbnails (", nrow(specs[[k]]$ph),
+            " window frames footprinted)")
+  }
+  want <- dplyr::bind_rows(wants)
+  # Two frames with one output would be written by two workers at once; serially
+  # the second reused the first's file. fetch_result matches thumbnails by basename.
+  dup <- unique(want$dest[duplicated(want$dest)])
+  if (length(dup)) {
+    stop(length(dup), " GeoTIFF path(s) would be written for more than one frame (e.g. ",
+         paste(utils::head(dup, 5), collapse = ", "), ").", call. = FALSE)
+  }
+  list(jobs = specs, want = want)
+}
+
+#' Make the manifest vouch for nothing this run is about to write
+#'
+#' A GeoTIFF already on disk is reused by fly_georef(overwrite = FALSE). That is
+#' only safe if it was written from the same inputs, so each one is recorded in
+#' the manifest and deleted here when its rotation, bearing, footprint, fly build,
+#' pipeline or source has changed since: a changed rotation table then reaches the
+#' raster. Then every row for a path in `want` now absent is dropped. Those are
+#' the paths this run writes, and fly writes each one in place, so a run cut short leaves a
+#' file that opens and reads as all zeros; with no row, the next run regenerates it
+#' and 03 refuses it, however the run ended (an error, a kill, an interrupt). A
+#' master killed outright leaves its workers writing; `aoi_georef_orphans_refuse()`
+#' keeps the next run from starting until they are gone.
+#' Write the result before warping; rows return through
+#' `aoi_georef_manifest_merge()` only for frames written.
+aoi_georef_manifest_unvouch <- function(manifest, want) {
+  if (!nrow(want)) return(manifest)
+  had <- manifest[match(want$dest, manifest$dest), ]
+  # Element-wise, NA equal to NA and to nothing else.
+  eq <- function(a, b) (is.na(a) & is.na(b)) | (!is.na(a) & !is.na(b) & a == b)
+  same <- !is.na(had$dest) &
+    eq(had$rotation, want$rotation) &
+    eq(round(had$footprint_bearing, 6), round(want$footprint_bearing, 6)) &
+    eq(had$footprint_digest, want$footprint_digest) &
+    eq(had$fly_sha, want$fly_sha) &
+    eq(had$pipeline_sha, want$pipeline_sha) &
+    eq(had$source_md5, want$source_md5)
+  stale <- file.exists(want$dest) & !same
+  if (any(stale)) {
+    message("  regenerating ", sum(stale), " GeoTIFF(s) whose inputs changed")
+    unlink(want$dest[stale])
+    # unlink() reports nothing. A stale file that survived would be reused by fly
+    # and relabelled with this run's row at the merge.
+    kept <- want$dest[stale][file.exists(want$dest[stale])]
+    if (length(kept)) {
+      stop("Could not delete ", length(kept), " stale GeoTIFF(s), e.g. ",
+           paste(utils::head(kept, 3), collapse = ", "), ".", call. = FALSE)
+    }
+  }
+  writing <- want$dest[!file.exists(want$dest)]
+  manifest[!manifest$dest %in% writing, ]
+}
+
+#' The manifest with a row for every frame `results` says was written
+#'
+#' Each `want` row whose GeoTIFF fly reports a success replaces any row for the
+#' same path; a frame that failed gets none, so the next run regenerates it.
+aoi_georef_manifest_merge <- function(manifest, want, results) {
+  if (!nrow(want)) return(manifest)
+  if (anyDuplicated(want$dest)) {
+    stop("Manifest rows to merge repeat a GeoTIFF path.", call. = FALSE)
+  }
+  ok_rows <- want[want$dest %in% results$dest[results$success], ]
+  dplyr::bind_rows(manifest[!manifest$dest %in% ok_rows$dest, ], ok_rows)
+}
+
+#' One year's footprints, in whichever process runs it (the DEM opened from its
+#' path, as in `aoi_georef_job()`).
+aoi_georef_footprint_job <- function(job) {
+  dem <- if (is.null(job$dem_path)) NULL else terra::rast(job$dem_path)
+  fly::fly_footprint(job$ph, dem = dem)
+}
+
+#' One georef job, in whichever process runs it. The DEM is opened here from its
+#' path: a SpatRaster holds a pointer and cannot cross a process boundary.
+aoi_georef_job <- function(job) {
+  dem <- if (is.null(job$dem_path)) NULL else terra::rast(job$dem_path)
+  fly::fly_georef(job$fr, job$ph, dest_dir = job$dest_dir, rotation = "auto", dem = dem)
+}
+
+#' Run `job_fun(job)`, keeping its messages and warnings and turning an error into a
+#' value, so all three cross back from a worker. A PSOCK worker's own output goes
+#' to /dev/null, and fly reports a frame it would not warp only by a warning.
+aoi_georef_capture <- function(job, job_fun) {
+  msgs <- character()
+  warns <- character()
+  res <- tryCatch(
+    withCallingHandlers(
+      job_fun(job),
+      message = function(m) {
+        msgs <<- c(msgs, sub("\n$", "", conditionMessage(m)))
+        invokeRestart("muffleMessage")
+      },
+      warning = function(w) {
+        warns <<- c(warns, conditionMessage(w))
+        invokeRestart("muffleWarning")
+      }),
+    error = function(e) structure(list(message = conditionMessage(e)), class = "aoi_job_error"))
+  list(result = res, messages = msgs, warnings = warns)
+}
+
+#' Start the PSOCK workers 02_georef.R georeferences on
+#'
+#' In this working directory, with fly loaded and each GDAL cache capped, and
+#' refused unless every worker loaded the fly this process did (`expect_fly`).
+#' Stop it with `aoi_georef_cluster_stop()` in a `finally`.
+aoi_georef_cluster <- function(workers, expect_fly = aoi_fly_id(), pidfile = NULL) {
+  cl <- parallel::makeCluster(workers)
+  ok <- FALSE
+  tryCatch({
+    parallel::clusterCall(cl, setwd, getwd())
+    parallel::clusterEvalQ(cl, {
+      Sys.setenv(GDAL_CACHEMAX = "128")
+      suppressPackageStartupMessages({
+        library(sf)
+        library(fly)
+      })
+      terra::gdalCache(128)
+      terra::terraOptions(memfrac = 0.05, memmax = 1)
+      NULL
+    })
+    attr(cl, "pids") <- unlist(parallel::clusterCall(cl, Sys.getpid))
+    if (!is.null(pidfile)) {
+      dir.create(dirname(pidfile), recursive = TRUE, showWarnings = FALSE)
+      writeLines(as.character(attr(cl, "pids")), pidfile)
+      attr(cl, "pidfile") <- pidfile
+    }
+    got <- unique(unlist(parallel::clusterCall(cl, aoi_fly_id)))
+    if (!identical(got, expect_fly)) {
+      stop("Georef workers loaded fly ", paste(got, collapse = ", "), ", not ", expect_fly,
+           " as this process did.", call. = FALSE)
+    }
+    ok <- TRUE
+  }, finally = if (!ok) aoi_georef_cluster_stop(cl))
+  cl
+}
+
+#' fly's version and installed commit, as one string to compare across processes
+aoi_fly_id <- function() {
+  d <- utils::packageDescription("fly")
+  paste0(d$Version, "+", if (is.null(d$RemoteSha)) "unknown" else d$RemoteSha)
+}
+
+#' Stop a georef cluster, and kill any worker still running
+#'
+#' `stopCluster()` only asks: a worker busy with a chunk finishes it, writing
+#' GeoTIFFs after a failed run has ended (a PSOCK worker is started detached and
+#' outlives its master). So each worker recorded at start is killed afterwards.
+aoi_georef_cluster_stop <- function(cl) {
+  pids <- attr(cl, "pids")
+  try(parallel::stopCluster(cl), silent = TRUE)
+  aoi_georef_kill(pids)
+  if (!is.null(attr(cl, "pidfile"))) unlink(attr(cl, "pidfile"))
+  invisible(NULL)
+}
+
+#' Where 02 records its worker PIDs while its cluster runs
+aoi_georef_pidfile <- function() file.path("data", "raw", "georef", "workers.pid")
+
+#' Of these PIDs, the ones still running as PSOCK workers. A worker's command
+#' line carries `.workRSOCK`. A PID reused by any other process will not match,
+#' but one reused by another R session's PSOCK worker will, so this can refuse on
+#' a worker that is not 02's; the refusal says how to tell.
+aoi_georef_live_workers <- function(pids) {
+  pids[vapply(pids, function(p) {
+    cmd <- suppressWarnings(system2("ps", c("-p", p, "-o", "command="), stdout = TRUE))
+    length(cmd) > 0 && any(grepl(".workRSOCK", cmd, fixed = TRUE))
+  }, logical(1))]
+}
+
+#' Refuse to start while workers from an earlier 02 run are still running
+#'
+#' A master killed outright (SIGKILL, an out-of-memory kill) never reaches its
+#' `finally`, and its workers keep warping. A run started meanwhile would count a
+#' file one of them creates as written and vouch for it, cut short or not. The
+#' PID file is removed once its workers are known gone.
+aoi_georef_orphans_refuse <- function(pidfile = aoi_georef_pidfile()) {
+  if (!file.exists(pidfile)) return(invisible(TRUE))
+  pids <- suppressWarnings(as.integer(readLines(pidfile, warn = FALSE)))
+  live <- aoi_georef_live_workers(pids[!is.na(pids)])
+  if (length(live)) {
+    stop("PIDs ", paste(live, collapse = ", "), ", recorded in ", pidfile,
+         " by an earlier 02 run, are running as R PSOCK workers. If they are that ",
+         "run's (`ps -o lstart=,command= -p <pid>`), wait for them to exit or kill ",
+         "them; if another R session now holds those PIDs, delete ", pidfile,
+         ". Then run 02 again.", call. = FALSE)
+  }
+  unlink(pidfile)
+  invisible(TRUE)
+}
+
+#' SIGTERM these worker PIDs and wait, up to `wait_s`, until none is running
+aoi_georef_kill <- function(pids, wait_s = 30) {
+  if (!length(pids)) return(invisible(TRUE))
+  tools::pskill(pids, tools::SIGTERM)
+  alive <- function() any(vapply(pids, function(p) {
+    length(suppressWarnings(system2("ps", c("-p", p, "-o", "pid="), stdout = TRUE))) > 0
+  }, logical(1)))
+  end <- Sys.time() + wait_s
+  while (alive() && Sys.time() < end) Sys.sleep(0.2)
+  if (alive()) tools::pskill(pids, tools::SIGKILL)
+  invisible(TRUE)
+}
+
+#' Run georef jobs serially (`cl = NULL`) or on a cluster; their results, in job order
+#'
+#' Bound into one data frame, or with `combine = FALSE` a list, one per job.
+
+#'
+#' Every job's messages and warnings are re-emitted here, in job order, a
+#' warning once per year however many chunks raised it. Then any job that
+#' errored, returned no data frame, or left out a frame it was given aborts the
+#' run naming its frames. A worker that dies outright aborts it too, naming the
+#' run's frames, since which job killed it cannot be known.
+aoi_georef_run <- function(jobs, cl = NULL, fun = aoi_georef_job, combine = TRUE) {
+  if (length(jobs) == 0) return(if (combine) tibble::tibble() else list())
+  frames <- function(j) paste(utils::head(j$fr$airp_id, 10), collapse = ", ")
+  got <- if (is.null(cl)) {
+    lapply(jobs, aoi_georef_capture, job_fun = fun)
+  } else {
+    tryCatch(
+      # job_fun, not fun: clusterApplyLB() has a `fun` of its own.
+      parallel::clusterApplyLB(cl, jobs, aoi_georef_capture, job_fun = fun),
+      error = function(e) {
+        # The surviving workers are still warping: kill them and wait until they
+        # have exited, so none writes after the run has failed.
+        aoi_georef_kill(attr(cl, "pids"))
+        all_ids <- unlist(lapply(jobs, function(j) j$fr$airp_id))
+        stop("A georef worker failed outside any job (a crash or an out-of-memory kill?): ",
+             conditionMessage(e), ". None of this run's ", length(all_ids),
+             " frames can be trusted to be written, among them ",
+             paste(utils::head(all_ids, 10), collapse = ", "),
+             if (length(all_ids) > 10) " ...", call. = FALSE)
+      })
+  }
+
+  seen <- character()
+  for (i in seq_along(got)) {
+    for (m in got[[i]]$messages) message(m)
+    for (w in got[[i]]$warnings) {
+      key <- paste(jobs[[i]]$year, w)
+      if (!key %in% seen) warning(w, call. = FALSE)
+      seen <- c(seen, key)
+    }
+  }
+
+  for (i in seq_along(got)) {
+    res <- got[[i]]$result
+    j <- jobs[[i]]
+    if (inherits(res, "aoi_job_error")) {
+      stop("Georef job ", i, " (", j$year, ", ", nrow(j$fr), " frames: ", frames(j),
+           ") failed: ", res$message, call. = FALSE)
+    }
+    if (!is.data.frame(res)) {
+      stop("Georef job ", i, " (", j$year, ", frames: ", frames(j),
+           ") returned no data frame", call. = FALSE)
+    }
+    missing <- setdiff(as.character(j$fr$airp_id), as.character(res$airp_id))
+    if (length(missing)) {
+      stop("Georef job ", i, " (", j$year, ") returned no result for ", length(missing),
+           " frame(s): ", paste(utils::head(missing, 10), collapse = ", "), call. = FALSE)
+    }
+  }
+  results <- lapply(got, `[[`, "result")
+  if (combine) dplyr::bind_rows(results) else results
+}
+
 #' Cast a catalogue query's columns to a reference frame's types, losing nothing
 #'
 #' The WFS types each response on its own contents, so a page or batch whose

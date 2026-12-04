@@ -479,24 +479,51 @@ ok("aoi_ledger_write() calls aoi_ledger_check_id() before writing",
      is.finite(at) && is.finite(wr) && at < wr
    }, error = function(e) FALSE))
 # "On the read" means before any work: the check CALL must come after the
-# ledger's read_csv() and before every call that touches files -- the per-year
-# map_dfr() and, inside it, fly_footprint(), the stale-GeoTIFF unlink() and
-# fly_georef(). Parse data, not text: a mention in a comment or a string is not
-# a call token. Every anchor must be FOUND. An absent one is Inf, and a
-# comparison against Inf passes any placement -- round 2 of the review showed
-# fly_georef() passed as a value (do.call, purrr::map) does exactly that.
+# ledger's read_csv() and before every call that touches files. Since #55 the
+# read and the check are in aoi_georef_inputs(), and 02_georef.R calls that
+# before aoi_georef_jobs() (fly_footprint() inside),
+# aoi_georef_manifest_unvouch() (the stale-GeoTIFF unlink()) and
+# aoi_georef_run() (fly_georef() inside). Parse data, not text: a mention in
+# a comment or a string is not a call token. Every anchor must be FOUND. An
+# absent one is Inf, and a comparison against Inf passes any placement -- round 2
+# of the review showed fly_georef() passed as a value (do.call, purrr::map) does
+# exactly that.
 call_line <- function(pd, fn) {
   min(pd$line1[pd$token == "SYMBOL_FUNCTION_CALL" & pd$text == fn], Inf)
 }
-ok("02_georef.R calls aoi_ledger_check_id() on the read",
+ok("aoi_georef_inputs() calls aoi_ledger_check_id() on the read",
    tryCatch({
-     pd <- utils::getParseData(parse("scripts/02_georef.R", keep.source = TRUE))
+     pd <- utils::getParseData(parse("scripts/aoi.R", keep.source = TRUE))
+     def <- pd$line1[pd$token == "SYMBOL" & pd$text == "aoi_georef_inputs"][1]
+     nxt <- min(pd$line1[pd$token == "SYMBOL" & pd$line1 > def &
+                           grepl("^aoi_", pd$text) & pd$col1 == 1], Inf)
+     pd <- pd[pd$line1 > def & pd$line1 < nxt, ]
      at <- call_line(pd, "aoi_ledger_check_id")
      read <- call_line(pd, "read_csv")
-     work <- vapply(c("map_dfr", "fly_footprint", "unlink", "fly_georef"),
-                    function(fn) call_line(pd, fn), numeric(1))
-     all(is.finite(c(at, read, work))) && read < at && at < min(work)
+     all(is.finite(c(def, at, read))) && read < at
    }, error = function(e) FALSE))
+ok("02_georef.R reads its inputs before any work",
+   tryCatch({
+     pd <- utils::getParseData(parse("scripts/02_georef.R", keep.source = TRUE))
+     at <- call_line(pd, "aoi_georef_inputs")
+     work <- vapply(c("aoi_georef_jobs", "aoi_georef_manifest_unvouch", "aoi_georef_run"),
+                    function(fn) call_line(pd, fn), numeric(1))
+     all(is.finite(c(at, work))) && at < min(work)
+   }, error = function(e) FALSE))
+ok("02_georef.R refuses on a killed run's workers before starting its own, and records them",
+   tryCatch({
+     pd <- utils::getParseData(parse("scripts/02_georef.R", keep.source = TRUE))
+     refuse <- call_line(pd, "aoi_georef_orphans_refuse")
+     start <- call_line(pd, "aoi_georef_cluster")
+     work <- call_line(pd, "aoi_georef_run")
+     rec <- pd$line1[pd$token == "SYMBOL_SUB" & pd$text == "pidfile"]
+     all(is.finite(c(refuse, start, work))) && refuse < start && start < work &&
+       start %in% rec && call_line(pd, "aoi_georef_pidfile") == start
+   }, error = function(e) FALSE))
+ok("aoi_georef_jobs() footprints, through aoi_georef_footprint_job(), and aoi_georef_job() warps",
+   "aoi_georef_footprint_job" %in% all.names(body(aoi_georef_jobs)) &&
+     "fly_footprint" %in% all.names(body(aoi_georef_footprint_job)) &&
+     "fly_georef" %in% all.names(body(aoi_georef_job)))
 
 # --- aoi_rotation_default() -----------------------------------------------
 # The series rule for rolls nobody measured (#23). Re-typed from the #23 body and
@@ -619,6 +646,186 @@ msg <- refusal(aoi_match_types(data.frame(g = c("3", "three")), ref))
 ok("a cast that would drop a value aborts", !is.na(msg))
 ok("  ... naming the column and the value",
    !is.na(msg) && grepl("`g`", msg, fixed = TRUE) && grepl("three", msg, fixed = TRUE))
+
+# --- Georeferencing in parallel (#55) ---------------------------------------
+# The jobs here stand in for fly_georef() with functions that return its result
+# shape, so what is tested is the run around fly: order, condition relay, and that
+# every failure aborts by name. Each run-level case is driven both serially
+# and on a real two-worker PSOCK cluster.
+
+message("\n# aoi_workers_arg()\n")
+
+wa <- aoi_workers_arg(c("se_a", "--workers=3", "se_b"))
+ok("--workers=N is parsed and stripped from the AOI ids",
+   identical(wa$workers, 3L) && identical(wa$args, c("se_a", "se_b")))
+ok("no flag gives the default", identical(aoi_workers_arg("se_a")$workers, aoi_georef_workers()))
+for (bad in list("--workers=0", "--workers=x", "--workers=", c("--workers=2", "--workers=3"))) {
+  ok(paste0("refuses ", paste(bad, collapse = " ")),
+     grepl("--workers takes", refusal(aoi_workers_arg(bad)), fixed = TRUE))
+}
+
+message("\n# aoi_georef_run()\n")
+
+job_of <- function(year, ids) {
+  list(year = year, fr = tibble::tibble(airp_id = ids, dest = paste0(ids, ".jpg"), success = TRUE),
+       ph = NULL, dest_dir = tempdir(), dem_path = NULL)
+}
+# Two jobs in one year stand in for the per-year warnings a year's footprint and
+# warp both raise: a warning is relayed once per year.
+jobs <- list(job_of(1970, c("a", "b")), job_of(1970, c("c")), job_of(1971, c("d", "e")))
+# fly_georef()'s result shape, one row per frame it was given.
+fake_ok <- function(job) {
+  tibble::tibble(airp_id = job$fr$airp_id, source = job$fr$dest,
+                 dest = paste0(job$fr$airp_id, ".tif"), success = TRUE)
+}
+fake_stop <- function(job) {
+  if ("d" %in% job$fr$airp_id) stop("GDAL said no")
+  tibble::tibble(airp_id = job$fr$airp_id, source = job$fr$dest,
+                 dest = paste0(job$fr$airp_id, ".tif"), success = TRUE)
+}
+fake_short <- function(job) {
+  ids <- setdiff(job$fr$airp_id, "c")
+  tibble::tibble(airp_id = ids, source = NA_character_, dest = NA_character_,
+                 success = rep(TRUE, length(ids)))
+}
+fake_talk <- function(job) {
+  message("Georeferenced ", nrow(job$fr), " of ", nrow(job$fr), " images")
+  warning("frames have a footprint but no flight bearing")
+  tibble::tibble(airp_id = job$fr$airp_id, source = job$fr$dest,
+                 dest = paste0(job$fr$airp_id, ".tif"), success = TRUE)
+}
+
+cl <- aoi_georef_cluster(2)
+tryCatch({
+  ok("workers run in this working directory",
+     all(unlist(parallel::clusterCall(cl, getwd)) == getwd()))
+  for (mode in c("serial", "cluster")) {
+    use <- if (mode == "serial") NULL else cl
+    res <- aoi_georef_run(jobs, cl = use, fun = fake_ok)
+    ok(paste0(mode, ": every frame, in job order"),
+       identical(res$airp_id, c("a", "b", "c", "d", "e")))
+    each <- aoi_georef_run(jobs, cl = use, fun = fake_ok, combine = FALSE)
+    ok(paste0(mode, ": combine = FALSE gives one result per job, in order"),
+       is.list(each) && length(each) == 3L && identical(each[[3]]$airp_id, c("d", "e")))
+
+    msg <- refusal(aoi_georef_run(jobs, cl = use, fun = fake_stop))
+    ok(paste0(mode, ": a job that errors aborts the run"), !is.na(msg))
+    ok(paste0(mode, ":   ... naming its frames and the error"),
+       !is.na(msg) && grepl("d, e", msg, fixed = TRUE) && grepl("GDAL said no", msg, fixed = TRUE))
+
+    msg <- refusal(aoi_georef_run(jobs, cl = use, fun = fake_short))
+    ok(paste0(mode, ": a frame missing from a result aborts, naming it"),
+       !is.na(msg) && grepl("no result for 1 frame(s): c", msg, fixed = TRUE))
+
+    msgs <- character()
+    warns <- character()
+    withCallingHandlers(
+      aoi_georef_run(jobs, cl = use, fun = fake_talk),
+      message = function(m) { msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage") },
+      warning = function(w) { warns <<- c(warns, conditionMessage(w)); invokeRestart("muffleWarning") })
+    ok(paste0(mode, ": each job's messages reach this process"),
+       sum(grepl("^Georeferenced", msgs)) == 3L)
+    ok(paste0(mode, ": a warning reaches it once per year, not once per job"),
+       sum(grepl("no flight bearing", warns)) == 2L)
+  }
+}, finally = aoi_georef_cluster_stop(cl))
+
+# A worker that dies outright, as a segfault or an OOM kill leaves it. Its own
+# cluster: this one is broken afterwards.
+cl2 <- aoi_georef_cluster(2)
+pids2 <- attr(cl2, "pids")
+msg <- tryCatch(
+  refusal(aoi_georef_run(jobs, cl = cl2, fun = function(job) {
+    if ("d" %in% job$fr$airp_id) quit(save = "no", status = 70)
+    Sys.sleep(2)  # the other worker, still busy when its sibling dies
+    tibble::tibble(airp_id = job$fr$airp_id, success = TRUE)
+  })),
+  finally = aoi_georef_cluster_stop(cl2))
+still <- vapply(pids2, function(p) {
+  length(suppressWarnings(system2("ps", c("-p", p, "-o", "pid="), stdout = TRUE))) > 0
+}, logical(1))
+ok("cluster: when a worker dies, every worker is gone", !any(still))
+ok("cluster: a worker that dies aborts the run", !is.na(msg))
+ok("  ... saying so and naming frames that cannot be trusted",
+   !is.na(msg) && grepl("failed outside any job", msg, fixed = TRUE) && grepl("d", msg, fixed = TRUE))
+
+
+message("\n# aoi_georef_cluster() and aoi_georef_manifest_merge()\n")
+
+cl3 <- aoi_georef_cluster(2)
+pids <- attr(cl3, "pids")
+ok("the worker PIDs are recorded", length(pids) == 2L && all(pids != Sys.getpid()))
+aoi_georef_cluster_stop(cl3)
+Sys.sleep(1)
+alive <- vapply(pids, function(p) {
+  length(suppressWarnings(system2("ps", c("-p", p, "-o", "pid="), stdout = TRUE))) > 0
+}, logical(1))
+ok("stopping the cluster leaves no worker running", !any(alive))
+pf <- file.path(tempdir(), "workers.pid")
+cl4 <- aoi_georef_cluster(1, pidfile = pf)
+ok("a cluster given a PID file records its workers there",
+   identical(as.integer(readLines(pf)), as.integer(attr(cl4, "pids"))))
+msg <- refusal(aoi_georef_orphans_refuse(pf))
+ok("02 refuses to start while a recorded worker is running, naming it",
+   !is.na(msg) && grepl(as.character(attr(cl4, "pids")), msg, fixed = TRUE))
+aoi_georef_cluster_stop(cl4)
+ok("stopping the cluster removes its PID file", !file.exists(pf))
+writeLines(c(as.character(Sys.getpid()), "999999"), pf)
+ok("a PID that is not a running worker does not refuse, and the file goes",
+   is.na(refusal(aoi_georef_orphans_refuse(pf))) && !file.exists(pf))
+msg <- refusal(aoi_georef_cluster(1, expect_fly = "0.0.0+bogus"))
+ok("workers that load another fly are refused, naming both",
+   !is.na(msg) && grepl("0.0.0+bogus", msg, fixed = TRUE) && grepl(aoi_fly_id(), msg, fixed = TRUE))
+
+old_m <- tibble::tibble(dest = c("t/1970/a.tif", "t/1970/z.tif"), airp_id = c("a", "z"),
+                        rotation = c(0L, 0L), footprint_bearing = c(1, 1),
+                        footprint_digest = "old", fly_sha = "f", pipeline_sha = "p",
+                        source = "s", source_md5 = "m")
+want_m <- tibble::tibble(dest = c("t/1970/a.tif", "t/1970/b.tif"), airp_id = c("a", "b"),
+                         rotation = c(90L, 90L), footprint_bearing = c(2, 2),
+                         footprint_digest = "new", fly_sha = "f", pipeline_sha = "p",
+                         source = "s", source_md5 = "m")
+res_m <- tibble::tibble(airp_id = c("a", "b"), dest = c("t/1970/a.tif", "t/1970/b.tif"),
+                        success = c(TRUE, FALSE))
+mm <- aoi_georef_manifest_merge(old_m, want_m, res_m)
+ok("a written frame's row replaces its old one",
+   identical(mm$footprint_digest[mm$dest == "t/1970/a.tif"], "new"))
+ok("a frame that failed gets no row", !"t/1970/b.tif" %in% mm$dest)
+ok("other frames' rows are kept", "t/1970/z.tif" %in% mm$dest && nrow(mm) == 2L)
+ok("a repeated GeoTIFF path is refused",
+   grepl("repeat a GeoTIFF path",
+         refusal(aoi_georef_manifest_merge(old_m, rbind(want_m, want_m[1, ]), res_m)), fixed = TRUE))
+
+
+message("\n# aoi_georef_manifest_unvouch()\n")
+
+uv <- file.path(tempdir(), "unvouch"); dir.create(uv, showWarnings = FALSE)
+row_of <- function(dest, digest) {
+  tibble::tibble(dest = dest, airp_id = basename(dest), rotation = 0L, footprint_bearing = 1,
+                 footprint_digest = digest, fly_sha = "f", pipeline_sha = "p",
+                 source = "s", source_md5 = "m")
+}
+same_p <- file.path(uv, "same.tif"); stale_p <- file.path(uv, "stale.tif")
+gone_p <- file.path(uv, "gone.tif"); other_p <- file.path(uv, "other.tif")
+file.create(c(same_p, stale_p, other_p)); unlink(gone_p)
+man0 <- dplyr::bind_rows(row_of(same_p, "d"), row_of(stale_p, "old"), row_of(gone_p, "d"),
+                         row_of(other_p, "d"))
+want0 <- dplyr::bind_rows(row_of(same_p, "d"), row_of(stale_p, "new"), row_of(gone_p, "d"))
+man1 <- suppressMessages(aoi_georef_manifest_unvouch(man0, want0))
+ok("a GeoTIFF whose inputs match keeps its file and its row",
+   file.exists(same_p) && same_p %in% man1$dest)
+ok("a stale GeoTIFF is deleted and loses its row",
+   !file.exists(stale_p) && !stale_p %in% man1$dest)
+ok("an absent GeoTIFF loses its row even when the row matches its inputs",
+   !gone_p %in% man1$dest)
+ok("a row this run does not touch is kept", other_p %in% man1$dest)
+# A stale path unlink() cannot remove (a directory stands in for a read-only file).
+dir.create(stale_p)
+msg <- refusal(suppressMessages(aoi_georef_manifest_unvouch(man0, want0)))
+ok("a stale GeoTIFF that survives its delete is refused, naming it",
+   !is.na(msg) && grepl("Could not delete 1 stale", msg, fixed = TRUE) &&
+     grepl("stale.tif", msg, fixed = TRUE))
+unlink(uv, recursive = TRUE)
 
 # --- Result ---------------------------------------------------------------
 
