@@ -109,8 +109,7 @@ A reused frame's COG must also rewrite byte for byte. If it would not, 03 leaves
 COG in place, writes the rest of the run, then lists every refused GeoTIFF and exits 1.
 Delete those GeoTIFFs and re-run 02, which regenerates them under the current fly.
 Frames that were not reused are still written, so after a `uv.lock` bump a refusing
-run has already replaced part of the local COG reference: run the rewrite check before 03. So a `uv.lock` bump or a 03 change that moves COG bytes regenerates every
-reused frame under the current fly. A change to 02's own `fly_georef()` call is not
+run has already replaced part of the local COG reference: run the rewrite check before 03. A change to 02's own `fly_georef()` call is not
 gated: delete the GeoTIFFs, or run the reuse check, when it changes. The procedure for a
 fly bump:
 ```bash
