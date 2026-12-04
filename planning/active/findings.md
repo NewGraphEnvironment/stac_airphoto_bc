@@ -118,6 +118,7 @@ All 10,100 selected frames (236 rolls) were re-warped under fly 0.24.2 and compa
   - The five turned frames (840910, 1402357, 485616, 539753, 2328248) differ in bytes and grid. 485616, viewed by eye, is turned onto its flight line.
   - `888782` is not yet published (HTTP 403).
   - `--expect-same` over six reused frames plus the seeded ones: 10 of 10 byte-identical.
+- **Against the bucket** (2026-12-04, about 21:32Z): all 9,828 reused items' local JSON is byte-identical to the published copy (32 threads, 0 errors). Each item carries `file:checksum`, so their COGs are the published bytes too.
 - Logs: `data/logs/rebuild53/` (gitignored).
 
 ## Errors Encountered
