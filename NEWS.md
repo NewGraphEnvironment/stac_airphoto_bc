@@ -1,6 +1,6 @@
 # stac_airphoto_bc
 
-## Unreleased
+## v1.1.0 (2026-12-04)
 
 ### 272 frames turned onto their flight line, the rest kept as published (#53)
 
