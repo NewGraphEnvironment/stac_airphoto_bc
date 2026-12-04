@@ -32,7 +32,9 @@ pinned:
 reaches `fly_filter()`, `fly_footprint()` and `fly_georef()` — and
 `aoi_check_footprint_cols()` that `fly_footprint()` returns `height_source`
 (fly#54's `flying_height` check). Every item records the fly version and SHA
-that built it (`processing:software` `{"fly": "<version>+<sha>"}`, #47).
+that wrote its raster (`processing:software` `{"fly": "<version>+<sha>"}`, #47). Since #53
+that can differ from item to item: a frame reused across a fly bump keeps the fly that
+wrote it (Reuse across a fly bump, below).
 
 ### fly package provides
 
@@ -77,8 +79,8 @@ bucket.
 bytes are written by the GDAL inside rasterio's wheel, so a `uv.lock` bump can change
 every `file:checksum` with no change to the content. `cog_rewrite-check.py` makes
 `03_cog.py`'s own call on every frame, `write_cog()` with `frame_tags()` and `shift_of()`
-of its window row, in a temp dir, and exits 1 unless every rewrite matches the local
-COG byte for byte. **Run it before any stage runs under the new lock.** The local COG is
+of its window row, with the fly and pipeline its manifest row records, in a temp dir,
+and exits 1 unless every rewrite matches the local COG byte for byte. **Run it before any stage runs under the new lock.** The local COG is
 the reference, and once 03 has rewritten it the check compares the new env with itself.
 A lock-only bump does not move `pipeline_sha` (#45), so 03 will not refuse to run:
 ```bash
@@ -88,6 +90,36 @@ uv run python scripts/cog_rewrite-check.py   # ~11 min for 10,100 frames on 8 wo
 check (it compares files already written). COGs only: for item JSON (a pystac bump),
 compare `05_stac_register.py --out <scratch dir>` with `data/stac`, also before 05
 runs under the new lock.
+
+**Reuse across a fly bump** (#53). After a fly bump, 02 keeps a GeoTIFF whose
+rotation, bearing, footprint digest and source JPG md5 are unchanged, whichever fly or
+pipeline commit wrote it. The manifest row keeps `fly_version`, `fly_sha` and
+`pipeline_sha` as the record of what wrote it. 03 tags the COG from that row and 05
+labels the item from it, so a reused frame keeps the provenance it was written with.
+Two rules, applied by 02 and again by 03 (`reuse_refused()`), regenerate a GeoTIFF
+rather than reuse it:
+- **another fly:** reused only for a fly pair `georef_reuse-check.R` has passed,
+  recorded in `data/raw/georef/reuse_checked.csv`;
+- **a dirty tree:** reused only by that same tree.
+
+A reused frame's COG must also rewrite byte for byte, or 03 replaces nothing, lists the
+GeoTIFFs and exits 1; delete them and re-run 02, which regenerates them under the
+current fly. So a `uv.lock` bump or a 03 change that moves COG bytes regenerates every
+reused frame under the current fly. A change to 02's own `fly_georef()` call is not
+gated: delete the GeoTIFFs, or run the reuse check, when it changes. The procedure for a
+fly bump:
+```bash
+Rscript -e 'pak::pak("NewGraphEnvironment/fly@vX.Y.Z")'
+Rscript scripts/georef_reuse-check.R --n=20000   # before 01: what moves; every frame re-warped
+Rscript scripts/01_fetch.R                       # every AOI
+Rscript scripts/02_georef.R && uv run python scripts/03_cog.py && uv run python scripts/05_stac_register.py --require-all-published
+```
+The check re-sizes every window under the installed fly and lists what moved (against
+the window, so run it before 01). Then it re-warps frames into a temp dir and compares
+each with its GeoTIFF on disk; its verdict is keyed on the manifest's footprint
+digest, so it does not depend on the order. It withdraws every pair into the
+installed fly when it starts, and records the pairs again only on a pass. Output goes
+to `data/logs/reuse/<stamp>/`.
 
 **02 and 03 run in parallel** (#55). Default workers: cores less two, and no more
 than half the RAM at a per-worker budget set from measured peaks (`aoi_georef_worker_budget()`,
@@ -271,7 +303,7 @@ properties disagree.
 | `airphoto:rotation`, `airphoto:rotation_source` | film only. `measured` / `reviewed` / `disputed` (`bc81050`, `bcc668`) from `data-raw/rotation_roll.csv`; `assumed_by_series` from `aoi_rotation_default()` — `bc5xxx` ≤1974 → 0, `bc5xxx` 1975-76 → 90 and review each, every other series → 90 |
 | `airphoto:placement_source`, `airphoto:shift_x_m_3005`, `airphoto:shift_y_m_3005` | from `data-raw/placement_frame.csv`: `manual` / `correlator` / `roll_model` / `none`; metres east/north, applied to the raster after georeferencing, never to the centroids |
 | `airphoto:height_source` | fly's: `reported`, `corrected_unit_slip` (fly#54), `corrected_roll_table` (fly#60, logbook-read roll heights), `implausible`; absent where fly did not judge a height (GSD-sized digital). Open vocabulary: fly owns it |
-| `processing:software`, `processing:version` | the run (processing extension v1.2.0, #47). `processing:software` is `{"fly": "<fly_version>+<fly_sha>"}`, semver build metadata; `processing:version` is `pipeline_sha`, the last commit that changed the code (`scripts/`, `data-raw/`, markdown excluded), so a docs commit between a run and its publish does not relabel it; `<commit>-dirty-<hash>` when that code had uncommitted changes (`scripts/pipeline_sha.sh`, shared by R and Python). `03_cog.py` refuses windows stamped with another |
+| `processing:software`, `processing:version` | what wrote the raster (processing extension v1.2.0, #47), from the frame's georef manifest row since #53, so a frame reused across a fly bump keeps its own. `processing:software` is `{"fly": "<fly_version>+<fly_sha>"}`, semver build metadata; `processing:version` is `pipeline_sha`, the last commit that changed the code (`scripts/`, `data-raw/`, markdown excluded), so a docs commit between a run and its publish does not relabel it; `<commit>-dirty-<hash>` when that code had uncommitted changes (`scripts/pipeline_sha.sh`, shared by R and Python). `03_cog.py` refuses windows stamped with another |
 | `processing:datetime` | the COG's mtime, which moves only when its bytes do |
 
 `nge:` is gone from items (#47; stac_pointcloud_bc#12 set the rule for the
@@ -306,7 +338,7 @@ Measured over all 9,976 published items, 2026-09-07: `georef_metadata` true on
 - `data/window/<aoi>.parquet` — the whole fetch window as `01_fetch.R` sized it, neighbours included; `02_georef.R`, `03_cog.py` and `05_stac_register.py` read it
 - `data/dem/<aoi>.tif` — MRDEM-30 cropped on its **own** grid and CRS, never reprojected, so every AOI reads the same cells for shared ground
 - `fly_fetch(overwrite = FALSE)` skips existing files on disk
-- `fly_georef(overwrite = FALSE)` reuses a GeoTIFF only when `data/raw/georef/manifest.csv` records the same rotation, bearing, footprint digest, fly SHA, pipeline SHA and source-JPG md5; otherwise `02_georef.R` deletes it first. `03_cog.py` refuses any GeoTIFF the manifest and the ledgers do not vouch for, and any orphan COG
+- `fly_georef(overwrite = FALSE)` reuses a GeoTIFF only when `data/raw/georef/manifest.csv` records the same rotation, bearing, footprint digest and source-JPG md5, under a checked fly pair and a clean tree (Reuse across a fly bump); otherwise `02_georef.R` deletes it first. `03_cog.py` refuses any GeoTIFF the manifest and the ledgers do not vouch for, and any orphan COG
 - `03_cog.py` rewrites every COG but replaces the file only when the bytes differ
 
 ### Known issues
