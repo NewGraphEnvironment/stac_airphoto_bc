@@ -775,7 +775,9 @@ aoi_georef_cluster_stop <- function(cl) {
 aoi_georef_pidfile <- function() file.path("data", "raw", "georef", "workers.pid")
 
 #' Of these PIDs, the ones still running as PSOCK workers. A worker's command
-#' line carries `.workRSOCK`, which a reused PID's will not.
+#' line carries `.workRSOCK`. A PID reused by any other process will not match,
+#' but one reused by another R session's PSOCK worker will, so this can refuse on
+#' a worker that is not 02's; the refusal says how to tell.
 aoi_georef_live_workers <- function(pids) {
   pids[vapply(pids, function(p) {
     cmd <- suppressWarnings(system2("ps", c("-p", p, "-o", "command="), stdout = TRUE))
@@ -794,9 +796,11 @@ aoi_georef_orphans_refuse <- function(pidfile = aoi_georef_pidfile()) {
   pids <- suppressWarnings(as.integer(readLines(pidfile, warn = FALSE)))
   live <- aoi_georef_live_workers(pids[!is.na(pids)])
   if (length(live)) {
-    stop("Georef workers from an earlier 02 run are still running (PIDs ",
-         paste(live, collapse = ", "), "). Wait for them to exit, or kill them, ",
-         "then run 02 again.", call. = FALSE)
+    stop("PIDs ", paste(live, collapse = ", "), ", recorded in ", pidfile,
+         " by an earlier 02 run, are running as R PSOCK workers. If they are that ",
+         "run's (`ps -o lstart=,command= -p <pid>`), wait for them to exit or kill ",
+         "them; if another R session now holds those PIDs, delete ", pidfile,
+         ". Then run 02 again.", call. = FALSE)
   }
   unlink(pidfile)
   invisible(TRUE)

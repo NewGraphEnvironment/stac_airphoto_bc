@@ -510,6 +510,16 @@ ok("02_georef.R reads its inputs before any work",
                     function(fn) call_line(pd, fn), numeric(1))
      all(is.finite(c(at, work))) && at < min(work)
    }, error = function(e) FALSE))
+ok("02_georef.R refuses on a killed run's workers before starting its own, and records them",
+   tryCatch({
+     pd <- utils::getParseData(parse("scripts/02_georef.R", keep.source = TRUE))
+     refuse <- call_line(pd, "aoi_georef_orphans_refuse")
+     start <- call_line(pd, "aoi_georef_cluster")
+     work <- call_line(pd, "aoi_georef_run")
+     rec <- pd$line1[pd$token == "SYMBOL_SUB" & pd$text == "pidfile"]
+     all(is.finite(c(refuse, start, work))) && refuse < start && start < work &&
+       start %in% rec && call_line(pd, "aoi_georef_pidfile") == start
+   }, error = function(e) FALSE))
 ok("aoi_georef_jobs() footprints, through aoi_georef_footprint_job(), and aoi_georef_job() warps",
    "aoi_georef_footprint_job" %in% all.names(body(aoi_georef_jobs)) &&
      "fly_footprint" %in% all.names(body(aoi_georef_footprint_job)) &&
