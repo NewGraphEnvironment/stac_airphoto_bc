@@ -37,6 +37,8 @@ suppressPackageStartupMessages({
 
 source("scripts/aoi.R")
 
+aoi_require_fly()
+
 arg_value <- function(args, flag, default) {
   hit <- grep(paste0("^--", flag, "="), args, value = TRUE)
   if (!length(hit)) return(default)
