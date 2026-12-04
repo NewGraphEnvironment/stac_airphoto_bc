@@ -34,12 +34,12 @@ What the code does today (read 2026-12-04, origin/main `2868c7b`):
 - **Publish after the merge.** The branch rebuilds locally and proves the counts and byte-identity. The sync, registration, verify and the v1.1.0 tag are owed after the merge, as #36 and #47 did. Owner, 2026-12-04, at the gate.
 
 ## Phase 1: The new fly, and what it moves (measure before building)
-- [ ] Install fly v0.24.2 (first-party, `pak::pak("NewGraphEnvironment/fly@v0.24.2")`); check that `aoi_require_fly()` passes and `tests/test_aoi.R`'s footprint-column guard still passes
-- [ ] Write `scripts/georef_reuse-check.R`:
+- [x] Install fly v0.24.2 (first-party, `pak::pak("NewGraphEnvironment/fly@v0.24.2")`); check that `aoi_require_fly()` passes and `tests/test_aoi.R`'s footprint-column guard still passes
+- [x] Write `scripts/georef_reuse-check.R`:
   - (1) Per AOI, footprint the whole window under the installed fly on the PSOCK cluster (`aoi_georef_footprint_job`), digest it (`aoi_footprint_digest`) and compare with the window's recorded `footprint_digest`. Writes the changed frames to a CSV; this is the issue's measurement, se_a, se_b and se_c included.
   - (2) On a seeded sample of whole rolls whose frames are unchanged, warp into a temp dir (`aoi_georef_jobs(dest_root = tmp, check = FALSE)`) and compare with the GeoTIFFs on disk. Exit 1 on any pixel, grid or mask difference.
   - Output goes to `data/logs/reuse/<stamp>/`.
-- [ ] (review 8) On success, record the pair of flies checked in `data/raw/georef/reuse_checked.csv`, which 02 requires before it reuses a GeoTIFF written by another fly; (review 14) compare `footprint_basis` and `height_source` beside the digest
+- [x] (review 8) On success, record the pair of flies checked in `data/raw/georef/reuse_checked.csv`, which 02 requires before it reuses a GeoTIFF written by another fly; (review 14) compare `footprint_basis` and `height_source` beside the digest
 - [ ] Run it. Expect 264 published NK frames changed (measured on 0.24.1; 0.24.2 holds its footprint output to 0.24.1 byte for byte, so the count should match). Record se_a/b/c in `findings.md` and the issue body. **If the warp differs on unchanged frames, reuse is unsound: stop and put option 2 (rebuild everything) back to the owner.**
 
 ## Phase 2: Tests first (failing)
@@ -69,7 +69,7 @@ What the code does today (read 2026-12-04, origin/main `2868c7b`):
 
 ## Phase 4: 03 and 05 take a frame's provenance from its manifest row
 - [ ] Python helper (in `airphoto_props.py` or `centroids.py`): read the manifest, and lay a frame's row provenance (`fly_version`, `fly_sha`, `pipeline_sha`) over its window row
-- [ ] `03_cog.py`:
+- [x] `03_cog.py`:
   - `vouched()` drops the run-equality checks for fly and pipeline;
   - jobs carry the overlaid meta and a `reused` flag;
   - in `convert()`, a reused frame whose new bytes differ from the COG on disk, or that has no COG on disk, replaces nothing and returns `refused`; `main()` names every refused GeoTIFF after the run and exits 1 (review 2)

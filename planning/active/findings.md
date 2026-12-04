@@ -54,7 +54,29 @@ The NK window (14,858 frames plus 874 roll neighbours, 15,732 in all) was sized 
 
 
 
+## Measured on fly 0.24.2 (2026-12-04, `georef_reuse-check.R`, footprint half)
+
+Each AOI's whole window was re-sized under fly 0.24.2 (`69b7b4c`). The digest of each footprint was compared with the one 01_fetch.R recorded under fly 0.19.0. The windows, centroids, neighbours and DEMs were the published build's.
+
+| AOI | window frames | digest changed (window) | published changed | footprint time |
+|---|---|---|---|---|
+| neexdzii_kwa | 14,858 | 380 | 264 | 575 s |
+| se_a | 818 | 18 | 4 | 33 s |
+| se_b | 840 | 23 | 5 | 37 s |
+| se_c | 1,013 | 38 | 3 | 38 s |
+
+- **NK reproduces the issue's 264 exactly** (measured there on 0.24.1; 0.24.2 holds footprint output to 0.24.1).
+- **272 unique published frames change.** se_a and se_b share 4 of their 9, so they add 5 between them, and se_c adds 3. In all, 248 film and 24 digital frames on 137 rolls.
+- Every one changes because its bearing changed. 246 turn by more than 10 degrees; the median turn is 89.7 degrees and the largest 180.
+- `height_source` moved on 0 published frames.
+- "Selected changed" equals "published changed" in every AOI. A frame that newly reaches an AOI (`888782`) shows only when 01 re-selects, in Phase 6.
+- Every window is footprinted on whole rolls, 400 frames to a job, on 8 workers. fly 0.24.2's faster DEM read made NK 575 s.
+- Log: `data/logs/reuse/20261204T184659Z/footprints.csv` (gitignored). The warp half of that run crashed on the tag comparison: a GeoTIFF with no dataset tags gave `order(NULL)`. Fixed before the rerun.
+
 ## Errors Encountered
 
 | Error | Resolution |
 |-------|------------|
+| `georef_reuse-check.R`: `order(names(t_new))`: argument 1 is not a vector | A GeoTIFF with no dataset tags; `raster_tags()` returns `character()` and sorts by name inside |
+| `georef_manifest-migrate.R` refused 3 phantom rows with empty paths | `paste0()` over an empty selection is one string; build each refusal list only where it has members |
+| `find ... -exec cp {} dir/ +` refused by the shell's `find` wrapper | `rsync --include='*.json' --exclude='*'` |
