@@ -971,6 +971,125 @@ ok("item ids are the item links' basenames, decoded, without extension",
    identical(aoi_collection_item_ids(tmpc), c("695106", "12 34")))
 unlink(tmpc)
 
+
+# --- The floodplain AOI type (#54) ----------------------------------------
+# A floodplain is read from another catalogue's asset on every run, so each
+# step that could take the wrong polygon, or a polygon that has changed, has a guard,
+# and each guard is driven both ways here on local fixtures. The download itself
+# is the live smoke test in the build, not here: this suite runs offline.
+
+message("\n# floodplain AOI (#54)\n")
+
+fp_entry <- aoi_registry()$morr_ff04
+ok("morr_ff04 is registered as a floodplain",
+   identical(fp_entry$type, "floodplain"))
+ok("  ... naming its item, asset, layer and in_wsg row",
+   identical(fp_entry$item_url,
+             "https://images.a11s.one/collections/stac-floodplains-bc/items/morr_all_ff04") &&
+     identical(fp_entry$asset, "floodplain") && identical(fp_entry$layer, "all_ff04") &&
+     isTRUE(fp_entry$in_wsg))
+ok("aoi_ids() accepts morr_ff04", identical(aoi_ids("morr_ff04"), "morr_ff04"))
+
+# Checksum: the asset's `file:checksum` is a multihash, 0x12 (sha256) then 0x20
+# (32 bytes) then the digest. sha256("abc") is the FIPS 180-2 test vector.
+abc <- tempfile()
+writeBin(charToRaw("abc"), abc)
+abc_sha <- "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+ok("a matching sha256 multihash passes and returns the digest",
+   identical(aoi_multihash_check(abc, paste0("1220", abc_sha)), abc_sha))
+ok("  ... read case-insensitively",
+   identical(aoi_multihash_check(abc, toupper(paste0("1220", abc_sha))), abc_sha))
+msg <- refusal(aoi_multihash_check(abc, paste0("1220", strrep("0", 64))))
+ok("a wrong digest is refused, naming both", !is.na(msg) &&
+     grepl(abc_sha, msg, fixed = TRUE) && grepl(strrep("0", 64), msg, fixed = TRUE))
+msg <- refusal(aoi_multihash_check(abc, paste0("1114", strrep("a", 40))))
+ok("a multihash that is not sha256 is refused", !is.na(msg) && grepl("sha256", msg))
+for (bad in list(NULL, NA_character_, "", paste0("1220", abc_sha, "00"))) {
+  ok("a missing or malformed checksum is refused",
+     !is.na(refusal(aoi_multihash_check(abc, bad))))
+}
+unlink(abc)
+
+# Layer pick: one square inside the group, one beside it, as the producer splits them.
+sq <- function(x0, y0, s) {
+  sf::st_polygon(list(matrix(c(x0, y0, x0 + s, y0, x0 + s, y0 + s, x0, y0 + s, x0, y0),
+                             ncol = 2, byrow = TRUE)))
+}
+fp_gpkg <- function(in_wsg) {
+  p <- tempfile(fileext = ".gpkg")
+  x <- sf::st_sf(in_wsg = in_wsg,
+                 geometry = sf::st_sfc(lapply(seq_along(in_wsg), function(i)
+                   sq(1e6 + 5000 * i, 1e6, 1000 * i)), crs = 3005))
+  sf::st_write(x, p, layer = "all_ff04", quiet = TRUE)
+  p
+}
+p <- fp_gpkg(c(TRUE, FALSE))
+got <- aoi_floodplain_pick(p, "all_ff04", in_wsg = TRUE)
+ok("the in_wsg row is picked, alone, in EPSG:3005",
+   nrow(got) == 1L && identical(sf::st_crs(got)$epsg, 3005L) &&
+     abs(as.numeric(sf::st_area(got)) - 1e6) < 1)
+p2 <- fp_gpkg(c(FALSE, TRUE))
+ok("  ... wherever it sits in the layer",
+   abs(as.numeric(sf::st_area(aoi_floodplain_pick(p2, "all_ff04", TRUE))) - 4e6) < 1)
+msg <- refusal(aoi_floodplain_pick(fp_gpkg(c(FALSE, FALSE)), "all_ff04", TRUE))
+ok("no in_wsg row is refused", !is.na(msg) && grepl("in_wsg", msg, fixed = TRUE))
+msg <- refusal(aoi_floodplain_pick(fp_gpkg(c(TRUE, TRUE)), "all_ff04", TRUE))
+ok("two in_wsg rows are refused, not unioned", !is.na(msg) && grepl("2", msg, fixed = TRUE))
+msg <- refusal(aoi_floodplain_pick(fp_gpkg(c(TRUE, NA)), "all_ff04", TRUE))
+ok("an NA in_wsg is not read as either side", !is.na(msg) && grepl("in_wsg", msg, fixed = TRUE))
+msg <- refusal(aoi_floodplain_pick(p, "all_ff06", TRUE))
+ok("a missing layer is refused, naming it", !is.na(msg) && grepl("all_ff06", msg, fixed = TRUE))
+
+# The query shape and the window. The full outline is never buffered: the shape
+# is the AOI's bounding box widened by the fetch buffer, five vertices.
+fp_aoi <- sf::st_sf(aoi_id = "morr_ff04", source_sha256 = abc_sha,
+                    geometry = sf::st_sfc(sq(1e6, 1e6, 1000), crs = 3005))
+shape <- aoi_fetch_query_shape(fp_aoi, "morr_ff04")
+d <- aoi_fetch_buffer()
+ok("a floodplain's query shape is its bbox widened by the fetch buffer, 5 vertices",
+   nrow(sf::st_coordinates(shape)) == 5L &&
+     isTRUE(all.equal(as.numeric(sf::st_bbox(shape)),
+                      c(1e6 - d, 1e6 - d, 1e6 + 1000 + d, 1e6 + 1000 + d))))
+ok("  ... and is in EPSG:3005", identical(sf::st_crs(shape)$epsg, 3005L))
+ok("a bbox AOI keeps its buffered query shape",
+   nrow(sf::st_coordinates(aoi_fetch_query_shape(fp_aoi, "se_a"))) > 5L)
+
+pts <- sf::st_sf(airp_id = c("in", "out", "inside"),
+                 geometry = sf::st_sfc(sf::st_point(c(1e6 + 1000 + d - 10, 1e6 + 500)),
+                                       sf::st_point(c(1e6 + 1000 + d + 10, 1e6 + 500)),
+                                       sf::st_point(c(1e6 + 500, 1e6 + 500)), crs = 3005))
+kept <- aoi_window_keep(pts, fp_aoi, "morr_ff04")
+ok("a floodplain window keeps what lies within the buffer of the outline, and drops the rest",
+   identical(sort(kept$airp_id), c("in", "inside")))
+ok("other AOI types keep the whole query result",
+   identical(aoi_window_keep(pts, fp_aoi, "se_a")$airp_id, pts$airp_id))
+
+# The source guard. A centroid cache is keyed to the floodplain it was queried
+# for. One with no record of that, or a record of another, is refused.
+gd <- tempfile("srcguard")
+dir.create(gd)
+cache <- file.path(gd, "c.parquet")
+side  <- file.path(gd, "c.source.json")
+ok("no cache yet: nothing to check",
+   is.na(refusal(aoi_source_check(fp_aoi, cache = cache, sidecar = side))))
+writeLines("x", cache)
+msg <- refusal(aoi_source_check(fp_aoi, cache = cache, sidecar = side))
+ok("a cache with no source record is refused, naming the remedy",
+   !is.na(msg) && grepl("FORCE_REFRESH", msg, fixed = TRUE))
+aoi_source_write(fp_aoi, sidecar = side)
+ok("a cache recorded with this source passes",
+   is.na(refusal(aoi_source_check(fp_aoi, cache = cache, sidecar = side))))
+ok("  ... and the record names the sha256",
+   identical(jsonlite::fromJSON(side)$sha256, abc_sha))
+moved <- fp_aoi
+moved$source_sha256 <- strrep("1", 64)
+msg <- refusal(aoi_source_check(moved, cache = cache, sidecar = side))
+ok("a cache recorded with another source is refused, naming both", !is.na(msg) &&
+     grepl(abc_sha, msg, fixed = TRUE) && grepl(strrep("1", 64), msg, fixed = TRUE))
+ok("an AOI with no source (watershed, bbox) is not checked",
+   is.na(refusal(aoi_source_check(fp_aoi[, "aoi_id"], cache = cache, sidecar = file.path(gd, "none")))))
+unlink(gd, recursive = TRUE)
+
 # --- Result ---------------------------------------------------------------
 
 message("")

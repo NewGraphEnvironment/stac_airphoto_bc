@@ -28,15 +28,15 @@ Approved by the owner at the plan gate, 2026-12-04.
 - **Publish after the merge**, as #36, #47 and #53 did: the branch builds and proves locally, and the sync, registration and **v1.2.0** tag are owed after the merge. This publishes ~11,000 items and ~35 GB to the bucket, so approving this plan confirms that order.
 
 ## Phase 1: Tests first (failing), `tests/test_aoi.R`
-- [ ] Registry: `morr_ff04` is `type = "floodplain"` with item URL, asset, layer and `in_wsg` filter; `aoi_ids("morr_ff04")` accepts it
-- [ ] Checksum: `aoi_multihash_ok()` accepts a file whose sha256 matches a `1220…` multihash, and refuses a wrong digest or a non-sha256 prefix
-- [ ] Layer pick: on a tempdir gpkg fixture, exactly one `in_wsg` TRUE row is returned in EPSG:3005; zero or two TRUE rows refuse
-- [ ] Window filter: points 7,990 m and 8,010 m from a fixture polygon are kept and dropped. The query shape for a floodplain AOI is a 5-vertex polygon (never a buffer of the outline)
-- [ ] Cache guard: a centroid cache with no sidecar, or with another sha256, refuses; a matching one passes
-- [ ] Run `Rscript tests/test_aoi.R` and confirm the new assertions fail and the existing ones pass
+- [x] Registry: `morr_ff04` is `type = "floodplain"` with item URL, asset, layer and `in_wsg` filter; `aoi_ids("morr_ff04")` accepts it
+- [x] Checksum: `aoi_multihash_check()` (named `_ok` in the approved plan; it returns the digest or refuses, so `_check`) accepts a file whose sha256 matches a `1220…` multihash, and refuses a wrong digest or a non-sha256 prefix
+- [x] Layer pick: on a tempdir gpkg fixture, exactly one `in_wsg` TRUE row is returned in EPSG:3005; zero or two TRUE rows refuse
+- [x] Window filter: points 7,990 m and 8,010 m from a fixture polygon are kept and dropped. The query shape for a floodplain AOI is a 5-vertex polygon (never a buffer of the outline)
+- [x] Cache guard: a centroid cache with no sidecar, or with another sha256, refuses; a matching one passes
+- [x] Run `Rscript tests/test_aoi.R` and confirm the new assertions fail and the existing ones pass
 
 ## Phase 2: The floodplain AOI type (`scripts/aoi.R`, `scripts/01_fetch.R`)
-- [ ] `aoi.R`: `aoi_registry()` gains `morr_ff04`; `aoi_resolve()` gains the `floodplain` branch (`aoi_floodplain_read()`, `aoi_multihash_ok()`); the registry header comment names the third type
+- [ ] `aoi.R`: `aoi_registry()` gains `morr_ff04`; `aoi_resolve()` gains the `floodplain` branch (`aoi_floodplain_read()`, `aoi_multihash_check()`); the registry header comment names the third type
 - [ ] `aoi.R`: `aoi_fetch_query_shape(aoi, id)` and `aoi_window_keep(raw, aoi, id)` (identity for the other types); `aoi_path()` kind `source`; `aoi_source_check()` / `aoi_source_write()`
 - [ ] `aoi.R`: `aoi_dem()` takes an optional already-resolved `aoi` (no second download) and, for a floodplain, uses its bounding-box polygon
 - [ ] `aoi.R`: `aoi_report_write()` adds the Source line where the AOI has one
