@@ -37,9 +37,9 @@ Approved by the owner at the plan gate, 2026-12-05. Mechanism forks decided in t
 - [x] Tick #54's "Re-run 06" box, with the count
 
 ## Phase 2: remedies that prescribe FORCE_REFRESH, and the reuse check's --n (#62)
-- [ ] `scripts/aoi.R:243` and `scripts/03_cog.py:329-330`: name the caches to delete (`data/centroids/<id>.parquet`, `data/neighbours/<id>.parquet`), not `FORCE_REFRESH`
-- [ ] `tests/test_aoi.R:604-606`: pin the cache path in place of `FORCE_REFRESH`
-- [ ] `scripts/georef_reuse-check.R:37`: `--n` above the selection, `--n=30000` since #54 (about 21,000 selected)
+- [x] `scripts/aoi.R:243` and `scripts/03_cog.py:329-330`: name the caches to delete (`data/centroids/<id>.parquet`, `data/neighbours/<id>.parquet`), not `FORCE_REFRESH`
+- [x] `tests/test_aoi.R:604-606`: pin the cache path in place of `FORCE_REFRESH` (and `tests/test_cog.py` pins 03's remedy)
+- [x] `scripts/georef_reuse-check.R:37`: `--n` above the selection, `--n=30000` since #54 (about 21,000 selected)
 
 ## Phase 3: 02 records each source's sha256 and refuses a broken source (#62, for #52)
 - [ ] `aoi_source_hashes(paths)` in `aoi.R`: md5 and sha256 from one read, plus the broken-file refusal, naming every path and the remedy

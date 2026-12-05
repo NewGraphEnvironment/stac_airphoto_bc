@@ -602,8 +602,10 @@ for (args in list(list(NULL, "dem_agl", "bc5282", 1968),
                   list("Film - BW", "dem_agl", NULL, 1968))) {
   msg <- refusal(do.call(aoi_rotation_for, c(args, list(table = tab))))
   ok("refuses an absent media or film_roll column", !is.na(msg))
-  ok("  ... names the remedy",
-     !is.na(msg) && grepl("FORCE_REFRESH", msg, fixed = TRUE))
+  ok("  ... names the caches to delete, not FORCE_REFRESH (#62)",
+     !is.na(msg) && grepl("data/centroids/<id>.parquet", msg, fixed = TRUE) &&
+       grepl("data/neighbours/<id>.parquet", msg, fixed = TRUE) &&
+       !grepl("FORCE_REFRESH", msg, fixed = TRUE))
 }
 
 # An unrecognised terrain route must abort, not be classified.

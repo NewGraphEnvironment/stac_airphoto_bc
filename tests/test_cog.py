@@ -548,6 +548,10 @@ def test_two_windows_that_disagree_on_any_tagged_field_are_refused(tmp_path, mon
     with pytest.raises(SystemExit) as e:
         cog.load_windows()
     assert field in str(e.value)
+    # The remedy names the caches to delete: FORCE_REFRESH edits a tracked script
+    # and dirties pipeline_sha (#62).
+    assert "data/centroids/<id>.parquet" in str(e.value)
+    assert "FORCE_REFRESH" not in str(e.value)
 
 
 # 02's reuse rules, applied again by 03 (#53 code-check round 1): 02 may not have run

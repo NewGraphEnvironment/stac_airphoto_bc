@@ -239,8 +239,9 @@ aoi_rotation_for <- function(media, footprint_terrain, film_roll, photo_year,
   # nothing saying why.
   if (is.null(media) || is.null(film_roll)) {
     stop("`media` or `film_roll` is absent, so film frames cannot be told from ",
-         "digital ones and no per-roll rotation can be looked up. Re-run ",
-         "01_fetch.R, or re-query the centroid cache with FORCE_REFRESH = TRUE.",
+         "digital ones and no per-roll rotation can be looked up. Delete the AOI's ",
+         "centroid and neighbour caches (data/centroids/<id>.parquet, ",
+         "data/neighbours/<id>.parquet) and re-run 01_fetch.R for it.",
          call. = FALSE)
   }
 

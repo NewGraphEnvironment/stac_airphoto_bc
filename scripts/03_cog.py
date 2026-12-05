@@ -326,8 +326,10 @@ def load_windows() -> dict:
                 if fmt(prev.get(k)) != fmt(row.get(k)):
                     raise SystemExit(f"{stem}: two AOI windows disagree on {k} "
                                      f"({prev.get(k)!r} vs {row.get(k)!r}) — re-run 01_fetch.R "
-                                     "for both AOIs, with FORCE_REFRESH = TRUE if their catalogue "
-                                     "caches were fetched at different times")
+                                     "for both AOIs. If their catalogue caches were fetched at "
+                                     "different times, first delete both AOIs' centroid and "
+                                     "neighbour caches (data/centroids/<id>.parquet, "
+                                     "data/neighbours/<id>.parquet)")
             continue
         by_stem[stem] = row
     return by_stem
