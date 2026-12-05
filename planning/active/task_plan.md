@@ -1,0 +1,89 @@
+# Task: Add the MORR ff04 floodplain (upper Wedzin Kwa): ~11,500 photos, ~11,000 new (#54)
+
+Add the historic airphotos whose footprints touch the upper Wedzin Kwa (Morice) floodplain, using the **ff04** (functional floodplain) delineation that stac-floodplains-bc publishes for the MORR watershed group.
+
+## Context
+
+#54 adds the historic air photos whose footprints touch the MORR group's ff04 functional floodplain (473.4 km², `in_wsg == TRUE` row of layer `all_ff04` in the `floodplain` asset of item `morr_all_ff04`, collection `stac-floodplains-bc`). The issue measured 11,533 selectable frames, 552 already published under `neexdzii_kwa` and 10,981 new. That roughly doubles the collection, from 10,101 items to about 21,100. Both prerequisites are closed and published: #55 (parallel 02/03) and #53 (reuse across a fly bump, v1.1.0). The installed fly is 0.24.2 (`69b7b4c6`), the fly #53 built on.
+
+What the code lacks today (read 2026-12-04 at `fd64f62`):
+- `aoi_registry()` / `aoi_resolve()` (`scripts/aoi.R:1064-1127`) know only `watershed` and `bbox`.
+- `01_fetch.R:56` queries the WFS with `sf::st_buffer(aoi, 8000)`. On the 115,132-vertex outline that ran 30 min and used 17 GB without finishing.
+- `aoi_dem()` hands `aoi_resolve(id)` to `flooded::fl_dem_aoi()`, which calls `sf::st_buffer()` on it (18 km). Same trap.
+- `03_cog.py::run_constants()` refuses windows built at different `pipeline_sha`, so after the code commit 01 has to run for **every** AOI. #53's reuse rule then keeps all 10,101 published GeoTIFFs: committed tree, and fly pairs already checked.
+- The item's asset carries `file:checksum` (sha256 multihash) and `file:size`, so a download can be verified against what the producer listed.
+
+## Decided at the gate
+
+Approved by the owner at the plan gate, 2026-12-04.
+
+- **Owner, 2026-12-04, in the issue body:** AOI `morr_ff04` is the `in_wsg == TRUE` row; the floodplain is read live from the asset on each run, its sha256 recorded, and no copy kept in the repo; it builds after #55 and #53; MORR is published as its own catalogue version.
+- **Mechanism (decided here):**
+  - **Type `floodplain`.** The registry entry holds the API item URL, the asset key, the layer and the `in_wsg` filter. `aoi_resolve()` downloads the asset to a tempfile with curl (refusing anything but HTTP 200) and refuses bytes whose sha256 does not match the item's `file:checksum`. It then reads the layer and refuses unless exactly one row has `in_wsg == TRUE`. The verified sha256 travels on the polygon as a `source_sha256` column.
+  - **The 8 km window, floodplain type only.** A WFS `INTERSECTS` query on the AOI's bounding box buffered by 8 km (a 5-vertex polygon), then `st_is_within_distance(centroids, st_simplify(aoi, dTolerance = 30), 8000)`. This is the issue's method, and it differs from a true buffer only within 30 m of the 8 km line. Candidacy still intersects footprints with the **full** outline. `watershed` and `bbox` AOIs keep today's path, so their windows do not move.
+  - **DEM for a floodplain AOI** is built from the AOI's bounding-box polygon. Its buffered extent contains the buffered outline's, so the crop is a superset, and it is instant.
+  - **The sha256 is recorded in two places.** One is a sidecar beside the centroid cache (`data/centroids/<id>.source.json`: item, href, sha256, read time). The other is a "Source" line in `data/reports/<id>.md`, which is tracked. A centroid cache whose sidecar is missing, or names another sha256, is refused, with the remedy (delete the caches or `FORCE_REFRESH`). So a republished floodplain stops the run as a changed input.
+  - **Cold path, not the staged caches.** The caches staged on 2026-12-04 have no sidecar. They are moved to `data/_pre54/staged/` and 01 rebuilds centroids, neighbours and DEM through the new code. The staged window is then the reference: the frame-id difference is reported, and it is expected to be only frames at the 8 km line plus catalogue changes since 06:28 UTC.
+  - **Label:** "Upper Wedzin Kwa (Morice) floodplain".
+- **Publish after the merge**, as #36, #47 and #53 did: the branch builds and proves locally, and the sync, registration and **v1.2.0** tag are owed after the merge. This publishes ~11,000 items and ~35 GB to the bucket, so approving this plan confirms that order.
+
+## Phase 1: Tests first (failing), `tests/test_aoi.R`
+- [ ] Registry: `morr_ff04` is `type = "floodplain"` with item URL, asset, layer and `in_wsg` filter; `aoi_ids("morr_ff04")` accepts it
+- [ ] Checksum: `aoi_multihash_ok()` accepts a file whose sha256 matches a `1220…` multihash, and refuses a wrong digest or a non-sha256 prefix
+- [ ] Layer pick: on a tempdir gpkg fixture, exactly one `in_wsg` TRUE row is returned in EPSG:3005; zero or two TRUE rows refuse
+- [ ] Window filter: points 7,990 m and 8,010 m from a fixture polygon are kept and dropped. The query shape for a floodplain AOI is a 5-vertex polygon (never a buffer of the outline)
+- [ ] Cache guard: a centroid cache with no sidecar, or with another sha256, refuses; a matching one passes
+- [ ] Run `Rscript tests/test_aoi.R` and confirm the new assertions fail and the existing ones pass
+
+## Phase 2: The floodplain AOI type (`scripts/aoi.R`, `scripts/01_fetch.R`)
+- [ ] `aoi.R`: `aoi_registry()` gains `morr_ff04`; `aoi_resolve()` gains the `floodplain` branch (`aoi_floodplain_read()`, `aoi_multihash_ok()`); the registry header comment names the third type
+- [ ] `aoi.R`: `aoi_fetch_query_shape(aoi, id)` and `aoi_window_keep(raw, aoi, id)` (identity for the other types); `aoi_path()` kind `source`; `aoi_source_check()` / `aoi_source_write()`
+- [ ] `aoi.R`: `aoi_dem()` takes an optional already-resolved `aoi` (no second download) and, for a floodplain, uses its bounding-box polygon
+- [ ] `aoi.R`: `aoi_report_write()` adds the Source line where the AOI has one
+- [ ] `01_fetch.R`: query through the shape, filter the window, write the sidecar with the cache, refuse a cache whose source differs, refuse duplicate `airp_id` in the WFS result, pass `aoi` to `aoi_dem()`
+- [ ] `Rscript tests/test_aoi.R` passes, plus a live smoke test: `aoi_resolve("morr_ff04")` returns 473.4 km² with the asset's sha256
+- [ ] `/code-check` on this commit **before** Phase 3. The build stamps this commit's `pipeline_sha`, and any later change to `scripts/` means re-running 01–05
+
+## Phase 3: Local build (nothing published)
+- [ ] Snapshot the pre-build state to `data/_pre54/`: windows, ledgers, manifest, `data/stac` item JSON sha256. Move the staged MORR caches to `data/_pre54/staged/`
+- [ ] `Rscript scripts/01_fetch.R` (every AOI, one commit). Record:
+  - the MORR window, neighbours and selection against the issue (11,533 selected; 552 shared; ~10,981 new);
+  - the frame-id difference from the staged window;
+  - the time taken;
+  - that `neexdzii_kwa`, se_a, se_b and se_c select exactly what they did before
+- [ ] The 552 shared frames: `footprint_digest`, rotation and placement are identical in the `neexdzii_kwa` and `morr_ff04` windows
+- [ ] `Rscript scripts/02_georef.R`: 10,101 reused, ~10,981 written, failures counted and named
+- [ ] `uv run python scripts/03_cog.py`: 10,101 COGs unchanged byte for byte, the new ones written, 0 refused
+- [ ] `uv run python scripts/05_stac_register.py --require-all-published`, then `uv run python scripts/stac_validate.py`. Every pre-existing item JSON is byte-identical to its bucket copy, and the collection's link count and extent (now from 1964) are reported
+- [ ] `uv run python scripts/cog_render-compare.py <a few new MORR ids> <shared ids>`: the new frames are drawn and viewed by eye, and the shared ones are byte-identical. Also add `data/reports/morr_ff04.md`
+
+## Phase 4: Docs and issue
+- [ ] `README.Rmd`: area list, counts, photo badge, year range. Re-render `README.md`, `README.html` and `index.html`
+- [ ] `CLAUDE.md`: Current State, Two regions → three, the registry's third type, the floodplain window method and the source guard, and the reuse-check `--n` note (`--n=30000` once MORR is in)
+- [ ] `NEWS.md` `## Unreleased`: MORR added, the floodplain type and the new counts
+- [ ] Issue #54 body: tick the work done, add the measured counts and the decisions above
+
+## Phase 5: Close-out
+- [ ] `/code-check branch` (3-round floor), fixes as follow-up commits
+- [ ] `/planning-archive` (README with Measurement and Evidence), `/gh-pr-push`
+
+## Owed at the end (reported, done after merge)
+- [ ] Publish: back up the collection and item JSONs, `04_s3_upload.R`, `stacs register --mode drift`, `stacs verify`, `cog_render-compare.py --expect-same` on the named frames, tag **v1.2.0** once the sync publishes, re-run `06_catalogue_fetch.R`; mark #54 done by hand afterwards
+
+## Validation
+- [ ] Tests pass (`Rscript tests/test_aoi.R`; `uv run pytest`)
+- [ ] `/code-check` clean
+- [ ] PWF checkboxes match landed work
+- [ ] `/planning-archive` on completion
+
+How each change is proved:
+- **The new type:** the guards are driven both ways by Phase 1, and the live smoke test shows area and sha256.
+- **The window:** compared with the staged one.
+- **Selection:** compared with the issue's counts.
+- **No regression for published frames:**
+  - the other AOIs' ledgers are unchanged;
+  - 03 rewrites all 10,101 old COGs byte-identical;
+  - every old item JSON is byte-identical to the bucket;
+  - the render check shows shared frames identical.
+- **Disk:** 241 GB free; the current ~90 GB for 10,101 frames suggests ~95 GB more.
+
