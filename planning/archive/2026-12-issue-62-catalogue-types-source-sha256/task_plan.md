@@ -75,7 +75,7 @@ Approved by the owner at the plan gate, 2026-12-05. Mechanism forks decided in t
 - [x] `Rscript tests/test_aoi.R` and `uv run pytest` pass
 - [x] `/code-check branch` clean (three-round floor): 3 rounds, 3 findings fixed, ended on an enumeration (`review-verdict.md`)
 - [x] PWF checkboxes match landed work
-- [ ] `/planning-archive`, then `/gh-pr-push` (closes #62 and #65)
+- [x] `/planning-archive`, then `/gh-pr-push` (closes #62 and #65)
 
 How each change is proved:
 - 06: the live re-run reconciles 20,999, and the test goes red against the old bind.
