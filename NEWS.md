@@ -1,5 +1,35 @@
 # stac_airphoto_bc
 
+## Unreleased
+
+### The upper Wedzin Kwa (Morice) floodplain, 10,898 new photos (#54)
+
+The collection adds the historical air photos whose footprints reach the MORR group's
+own ff04 functional floodplain (473.4 km²), as `stac-floodplains-bc` publishes it in
+item `morr_all_ff04`. 12,554 frames are selected there. 1,654 of them are already
+published as Neexdzii Kwa frames and are reused byte for byte. Of the 10,900 others, two
+(2013 digital, roll `bcd13305`) are not published, because fly sized them from an
+inferred format and could not warp them. So 10,898 are new, and the collection goes
+from 10,101 items to 20,999.
+
+81 frames from 1964, on four `bc4xxx` rolls, reach the floodplain and are withheld as
+`no_rotation_rule`. No roll of that series has been measured and there is no series
+rule, so their scan orientation is unknown, and a guess, if wrong, would turn them a
+quarter turn. They are counted in `data/reports/morr_ff04.md`, and #60 names their rolls and
+measures them. A film
+frame already published is never withheld; one with no rotation still stops `01_fetch.R`.
+
+Every published frame is unchanged. All 10,101 GeoTIFFs and COGs were reused, and
+their item JSON matches what is published.
+
+A new AOI type, `floodplain`, reads one row of a layer in a `stac-floodplains-bc`
+item's `floodplain` asset on every run, and refuses bytes that do not match the item's
+`file:checksum`. Its outline has 115,132 vertices, and `st_buffer()` on it does not
+finish. So the catalogue is queried by the outline's bounding box widened by 8 km, and
+cut back to 8 km of the outline simplified at 30 m. A record beside the centroid cache
+names the file, layer, row and distances it was queried for. 01 checks it for every AOI
+before fetching any, and refuses a cache or DEM built for another.
+
 ## v1.1.0 (2026-12-04)
 
 ### 272 frames turned onto their flight line, the rest kept as published (#53)

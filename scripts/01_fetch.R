@@ -40,10 +40,17 @@ dir.create(file.path("data", "raw", "thumbs"), recursive = TRUE,
 
 message("AOIs to process: ", paste(ids, collapse = ", "))
 
+# Every AOI resolved, and every floodplain's cache checked against its source, before
+# any is fetched: a changed floodplain, or its catalogue being down, stops the run
+# here rather than after the AOIs before it have been sized (#54).
+# Checked under FORCE_REFRESH too, which re-queries but does not rebuild the DEM.
+aois <- stats::setNames(lapply(ids, aoi_resolve), ids)
+for (id in ids) aoi_source_check(aois[[id]], id)
+
 for (id in ids) {
   message("\n=== ", id, " — ", aoi_label(id), " ===")
 
-  aoi <- aoi_resolve(id)
+  aoi <- aois[[id]]
   sf::st_write(aoi, aoi_path("aoi", id), delete_dsn = TRUE, quiet = TRUE)
 
   # --- Query the catalogue (cached per AOI) -------------------------------
@@ -51,24 +58,33 @@ for (id in ids) {
   # latitude, so a cache hit and a cache miss give identical geometry.
 
   cache <- aoi_path("centroids", id)
-
   if (FORCE_REFRESH || !file.exists(cache)) {
-    aoi_buf <- sf::st_buffer(aoi, aoi_fetch_buffer())
+    # The AOI buffered by the fetch distance, or for a floodplain its widened
+    # bounding box, cut back to that distance of the outline (aoi_fetch_query_shape()).
+    query_shape <- aoi_fetch_query_shape(aoi, id)
 
     raw <- bcdata::bcdc_query_geodata(BCDC_CENTROIDS) |>
-      bcdata::filter(INTERSECTS(aoi_buf)) |>
+      bcdata::filter(INTERSECTS(query_shape)) |>
       bcdata::collect()
 
     names(raw) <- tolower(names(raw))  # WFS returns uppercase
+    if (anyDuplicated(raw$airp_id)) {
+      stop("The catalogue returned ", sum(duplicated(raw$airp_id)), " airp_id(s) twice ",
+           "for '", id, "', so its paging cannot be trusted.", call. = FALSE)
+    }
+    n_query <- nrow(raw)
+    raw <- aoi_window_keep(raw, aoi, id)
 
     # Write via a temp file: a redirect truncates its target before the command
     # runs, so an interrupted query would otherwise leave a zero-byte parquet
     # that the file.exists() guard blesses on every future run.
     tmp <- paste0(cache, ".tmp")
     raw |> sf::st_drop_geometry() |> arrow::write_parquet(tmp)
-    file.rename(tmp, cache)
+    if (!file.rename(tmp, cache)) stop("Could not write ", cache, call. = FALSE)
+    aoi_source_write(aoi, id)
 
-    message("Cached ", nrow(raw), " centroids to ", cache)
+    message("Cached ", nrow(raw), " centroids to ", cache,
+            if (nrow(raw) != n_query) paste0(" (of ", n_query, " in the query's bounding box)"))
   }
 
   window <- aoi_centroids_as_sf(arrow::read_parquet(cache))
@@ -152,7 +168,7 @@ for (id in ids) {
   # two-pass sampling run twice over /vsicurl/. The intersection it performs is
   # the one line below it.
 
-  dem <- aoi_dem(id, build = TRUE)
+  dem <- aoi_dem(id, build = TRUE, aoi = aoi)
 
   fp <- fly::fly_footprint(window, dem = dem)
   aoi_check_footprint_cols(fp)
@@ -237,20 +253,26 @@ for (id in ids) {
       # picture as though the aircraft flew due north, and fly's own fallback
       # draws a digital one north-up at 180. Withheld rather than written
       # possibly turned.
+      #
+      # `no_rotation_rule`: see aoi_rotation_withheld(). After `no_thumbnail_url`,
+      # so a frame with neither keeps the reason it had before #54.
       rejected_reason = dplyr::case_when(
         is.na(footprint_terrain)                ~ "no_footprint",
         is.na(selection_basis)                  ~ "footprint_misses_aoi",
         is.na(footprint_bearing)                ~ "no_bearing",
         is.na(thumbnail_image_url)              ~ "no_thumbnail_url",
+        aoi_rotation_withheld(media, rotation, airp_id,
+                              published_ids)    ~ "no_rotation_rule",
         TRUE                                    ~ "selected"
       )
     )
 
   sel_ids <- ledger$airp_id[ledger$rejected_reason == "selected"]
 
-  # A selected film frame with no rotation is a roll of a series the default
-  # does not cover (aoi_rotation_default()). Handing fly NA sends it to fly's
-  # refusal, and guessing ships a quarter turn — so stop and name the rolls.
+  # A selected film frame with no rotation can now only be one already published,
+  # whose roll has lost the rotation it was built with (a table edit). Handing fly
+  # NA sends it to fly's refusal, and guessing ships a quarter turn, so stop and
+  # name the rolls.
   norot <- window$airp_id %in% sel_ids & film & is.na(window$rotation)
   if (any(norot)) {
     stop(sum(norot), " selected film frame(s) have no rotation, on roll(s) ",

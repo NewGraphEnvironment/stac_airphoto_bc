@@ -199,10 +199,10 @@ aoi_rotation_needs_review <- function(film_roll, year) {
 #'   | every other (`bc7xxx` on, bcb, bcc)| 0  | 53 | 0   | 90               |
 #'
 #' Anything else — a `bc5xxx` roll outside those years, a series this table has
-#' never seen — is `NA`, not a guess. `01_fetch.R` refuses to select a film frame
-#' left `NA`, so an unknown series stops the run on the frames that matter rather
-#' than shipping a quarter turn. A wrong default is at least visible: 90 degrees
-#' off, not subtly wrong.
+#' never seen — is `NA`, not a guess. `01_fetch.R` withholds a film frame left
+#' `NA` as `no_rotation_rule` (`aoi_rotation_withheld()`, #54), and stops the run
+#' if one is already published, rather than shipping a quarter turn. A wrong
+#' default is at least visible: 90 degrees off, not subtly wrong.
 aoi_rotation_default <- function(film_roll, year) {
   year <- as.integer(year)
   old  <- !is.na(film_roll) & grepl("^bc5[0-9]{3}$", film_roll)
@@ -286,6 +286,20 @@ aoi_rotation_for <- function(media, footprint_terrain, film_roll, photo_year,
   source[assumed]    <- "assumed_by_series"
 
   data.frame(rotation = rotation, rotation_source = source)
+}
+
+#' Film frames withheld for want of a rotation (#54)
+#'
+#' A film roll with no measured rotation and no series default (the 1963-64
+#' `bc4xxx` rolls in morr_ff04's window) has an unknown scan orientation, and a
+#' guess is a quarter turn: withheld until the roll is measured (owner, 2026-12-04).
+#' Keyed on publication itself, not on `selection_basis`, which labels a published
+#' frame that still reaches the AOI "footprint": a frame already published is never
+#' withheld here, and falls through to 01's refusal of a selected frame with no
+#' rotation.
+aoi_rotation_withheld <- function(media, rotation, airp_id, published_ids) {
+  !is.na(media) & grepl("^Film", media) & is.na(rotation) &
+    !(as.character(airp_id) %in% published_ids)
 }
 
 #' Which fly and which commit of this pipeline produced a run (#30)
@@ -1058,8 +1072,10 @@ aoi_match_types <- function(x, ref) {
 }
 
 # --- Registry -------------------------------------------------------------
-# Each entry is `type = "watershed"` (resolved through fresh) or
-# `type = "bbox"` (WGS84 xmin, ymin, xmax, ymax).
+# Each entry is `type = "watershed"` (resolved through fresh), `type = "bbox"`
+# (WGS84 xmin, ymin, xmax, ymax), or `type = "floodplain"` (one row of a layer in
+# a stac-floodplains-bc item's `floodplain` asset, read from the asset on every run
+# and checked against the item's `file:checksum`, #54).
 
 aoi_registry <- function() {
   list(
@@ -1083,6 +1099,16 @@ aoi_registry <- function() {
       type = "bbox",
       label = "Southeast BC C",
       bbox = c(-117.9819, 49.2420, -117.9729, 49.2502)
+    ),
+    # The MORR group's own ff04 floodplain, 473.4 km2: the `in_wsg == TRUE` row.
+    # The FALSE row is the ~6 km2 strip across the group boundary, left out (#54).
+    morr_ff04 = list(
+      type = "floodplain",
+      label = "Upper Wedzin Kwa (Morice) floodplain",
+      item_url = "https://images.a11s.one/collections/stac-floodplains-bc/items/morr_all_ff04",
+      asset = "floodplain",
+      layer = "all_ff04",
+      in_wsg = TRUE
     )
   )
 }
@@ -1109,6 +1135,7 @@ aoi_resolve <- function(id, conn = NULL) {
       blue_line_key = entry$blue_line_key,
       downstream_route_measure = entry$downstream_route_measure
     ),
+    floodplain = aoi_floodplain_read(entry, id),
     bbox = {
       b <- entry$bbox
       sf::st_as_sf(
@@ -1141,6 +1168,194 @@ aoi_entry <- function(id) {
 #' Human label for reports
 aoi_label <- function(id) aoi_entry(id)$label
 
+# --- Floodplain AOIs (#54) ------------------------------------------------
+# The polygon is another catalogue's product, read from its asset on every run
+# and never copied here. It can be republished, so the bytes are checked against
+# the checksum the item lists, and their sha256 travels on the polygon
+# (`source_sha256`) to the centroid cache's source record and the AOI report.
+
+#' Download a URL to `dest`; anything but HTTP 200 stops
+aoi_fetch_url <- function(url, dest, timeout_ms = 300000) {
+  res <- curl::curl_fetch_disk(url, dest, handle = curl::new_handle(timeout_ms = timeout_ms))
+  if (res$status_code != 200L) stop("HTTP ", res$status_code, " for ", url, call. = FALSE)
+  invisible(dest)
+}
+
+#' The file's sha256 when it matches a STAC `file:checksum` multihash, else stop
+#'
+#' A multihash is the function code, the digest length, then the digest, in hex:
+#' `12` is sha2-256 and `20` its 32 bytes. Anything else is refused rather than
+#' skipped, since a checksum that is not checked would pass every file.
+aoi_multihash_check <- function(path, multihash) {
+  mh <- if (is.character(multihash) && length(multihash) == 1L && !is.na(multihash)) {
+    tolower(multihash)
+  } else ""
+  if (!grepl("^1220[0-9a-f]{64}$", mh)) {
+    stop("Not a sha256 multihash (1220 then 64 hex digits): '", multihash, "'.",
+         call. = FALSE)
+  }
+  want <- substring(mh, 5)
+  got <- digest::digest(file = path, algo = "sha256")
+  if (!identical(got, want)) {
+    stop("Checksum mismatch for ", path, ": sha256 ", got, ", but the item lists ",
+         want, ".", call. = FALSE)
+  }
+  got
+}
+
+#' The one row of `layer` whose `in_wsg` is `in_wsg`, in EPSG:3005
+#'
+#' Exactly one, or stop: two rows would otherwise be unioned or one dropped
+#' silently, and an NA is neither side of the group boundary.
+aoi_floodplain_pick <- function(gpkg, layer, in_wsg = TRUE) {
+  layers <- sf::st_layers(gpkg)$name
+  if (!layer %in% layers) {
+    stop("No layer '", layer, "' in ", gpkg, ". It holds: ",
+         paste(layers, collapse = ", "), ".", call. = FALSE)
+  }
+  x <- sf::st_read(gpkg, layer = layer, quiet = TRUE)
+  if (!"in_wsg" %in% names(x)) {
+    stop("Layer '", layer, "' has no in_wsg column.", call. = FALSE)
+  }
+  v <- as.logical(x$in_wsg)
+  if (anyNA(v)) {
+    stop(sum(is.na(v)), " row(s) of '", layer, "' have no in_wsg value.", call. = FALSE)
+  }
+  hit <- which(v == in_wsg)
+  if (length(hit) != 1L) {
+    stop(length(hit), " rows of '", layer, "' have in_wsg == ", in_wsg,
+         "; exactly one was expected.", call. = FALSE)
+  }
+  sf::st_transform(x[hit, ], 3005)
+}
+
+#' Resolve a floodplain registry entry: the item, its asset, the checksum, the row
+aoi_floodplain_read <- function(entry, id) {
+  item_json <- tempfile(fileext = ".json")
+  gpkg <- tempfile(fileext = ".gpkg")
+  on.exit(unlink(c(item_json, gpkg)), add = TRUE)
+
+  aoi_fetch_url(entry$item_url, item_json)
+  item <- jsonlite::fromJSON(item_json, simplifyVector = FALSE)
+  asset <- item$assets[[entry$asset]]
+  if (is.null(asset$href) || is.null(asset[["file:checksum"]])) {
+    stop("Item ", entry$item_url, " has no '", entry$asset,
+         "' asset with an href and a file:checksum.", call. = FALSE)
+  }
+  aoi_fetch_url(asset$href, gpkg)
+  sha <- aoi_multihash_check(gpkg, asset[["file:checksum"]])
+
+  x <- aoi_floodplain_pick(gpkg, entry$layer, entry$in_wsg)
+  sf::st_sf(aoi_id = id, source_item = entry$item_url, source_href = asset$href,
+            source_sha256 = sha, geometry = sf::st_geometry(x))
+}
+
+#' The polygon the catalogue query intersects
+#'
+#' The AOI buffered by the fetch distance, except for a floodplain: `st_buffer()`
+#' on its 115,132-vertex outline ran 30 minutes and took 17 GB without finishing.
+#' A floodplain queries its bounding box widened by the same distance, five
+#' vertices, and `aoi_window_keep()` then cuts the result back to that distance.
+aoi_fetch_query_shape <- function(aoi, id) {
+  d <- aoi_fetch_buffer()
+  if (!identical(aoi_entry(id)$type, "floodplain")) {
+    return(sf::st_buffer(aoi, d))
+  }
+  b <- sf::st_bbox(aoi) + c(-d, -d, d, d)
+  sf::st_as_sfc(b)
+}
+
+#' Metres a floodplain outline is simplified by before the window's distance test
+#'
+#' Moves the 8 km line by at most this much, so only a frame within 30 m of it can
+#' fall either side. Candidacy intersects footprints with the full outline.
+aoi_window_simplify <- function() 30
+
+#' The catalogue rows inside the fetch window
+#'
+#' Every row of a buffered query already is, so only a floodplain's bbox query is
+#' filtered: to within the fetch distance of its outline, simplified with its
+#' topology kept so no small part of the floodplain is dropped.
+aoi_window_keep <- function(raw, aoi, id) {
+  if (!identical(aoi_entry(id)$type, "floodplain")) return(raw)
+  outline <- sf::st_simplify(sf::st_geometry(sf::st_transform(aoi, 3005)),
+                             preserveTopology = TRUE, dTolerance = aoi_window_simplify())
+  near <- sf::st_is_within_distance(sf::st_transform(raw, 3005), outline, aoi_fetch_buffer())
+  raw[lengths(near) > 0, ]
+}
+
+#' What a floodplain AOI's centroid cache depends on, as one record
+#'
+#' The sha256 alone is not enough: one GeoPackage holds every scenario's layer and
+#' both sides of the group boundary, so the layer and the row are recorded too, and
+#' the two distances the query and the window were cut with. NULL for an AOI that
+#' is not a floodplain. A floodplain without its `source_sha256` is refused rather
+#' than read as having no source.
+aoi_source_record <- function(aoi, id) {
+  entry <- aoi_entry(id)
+  if (!identical(entry$type, "floodplain")) return(NULL)
+  if (!"source_sha256" %in% names(aoi) || is.na(aoi$source_sha256[1])) {
+    stop("Floodplain AOI '", id, "' carries no source_sha256, so the floodplain its ",
+         "centroid cache was queried for cannot be checked.", call. = FALSE)
+  }
+  list(item = entry$item_url, asset = entry$asset, layer = entry$layer,
+       in_wsg = entry$in_wsg, sha256 = aoi$source_sha256[1],
+       href = aoi$source_href[1], fetch_buffer_m = aoi_fetch_buffer(),
+       window_simplify_m = aoi_window_simplify())
+}
+
+#' The caches built for a floodplain, deleted together when its source changes
+aoi_source_caches <- function(id) {
+  c(aoi_path("centroids", id), aoi_path("source", id),
+    aoi_path("neighbours", id), aoi_path("dem", id))
+}
+
+#' Record which floodplain a centroid cache was queried for
+#'
+#' Written after the cache. An interrupted write leaves a new cache with no
+#' record, or with the previous run's record; either is refused by
+#' `aoi_source_check()` unless that record already names this same source.
+aoi_source_write <- function(aoi, id, sidecar = aoi_path("source", id)) {
+  rec <- aoi_source_record(aoi, id)
+  if (is.null(rec)) return(invisible(NULL))
+  rec$queried_utc <- format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+  tmp <- paste0(sidecar, ".tmp")
+  writeLines(jsonlite::toJSON(rec, auto_unbox = TRUE, pretty = TRUE, digits = NA), tmp)
+  if (!file.rename(tmp, sidecar)) stop("Could not write ", sidecar, call. = FALSE)
+  invisible(rec)
+}
+
+#' Refuse caches built for another floodplain, or for an unrecorded one
+#'
+#' Every field of `aoi_source_record()` must match the record. The centroid cache
+#' and the DEM are both checked: deleting only the centroid cache would otherwise
+#' re-query against the new outline and size it on the old outline's DEM.
+aoi_source_check <- function(aoi, id, cache = aoi_path("centroids", id),
+                             sidecar = aoi_path("source", id),
+                             dem = aoi_path("dem", id)) {
+  rec <- aoi_source_record(aoi, id)
+  if (is.null(rec) || !any(file.exists(c(cache, dem)))) return(invisible(TRUE))
+  remedy <- paste0("Delete ", paste(aoi_source_caches(id), collapse = ", "),
+                   " and re-run 01_fetch.R ", id, ", which queries the catalogue ",
+                   "and builds the DEM for this floodplain.")
+  if (!file.exists(sidecar)) {
+    stop("The cached ", paste(c(cache, dem)[file.exists(c(cache, dem))], collapse = " and "),
+         " have no record of the floodplain they were built for (", sidecar, "). ",
+         remedy, call. = FALSE)
+  }
+  was <- jsonlite::fromJSON(sidecar, simplifyVector = TRUE)
+  moved <- names(rec)[!vapply(names(rec), function(k)
+    identical(as.character(was[[k]]), as.character(rec[[k]])), logical(1))]
+  if (length(moved)) {
+    stop("The floodplain has changed since its caches were built: ",
+         paste0(moved, " ", vapply(moved, function(k) paste(was[[k]], collapse = ""), ""),
+                " then, ", vapply(moved, function(k) paste(rec[[k]], collapse = ""), ""),
+                " now", collapse = "; "),
+         ". ", remedy, call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
 # --- Which AOIs to run ----------------------------------------------------
 
 #' AOI ids for this run: command-line args if given, otherwise every
@@ -1164,13 +1379,15 @@ aoi_ids <- function(args = commandArgs(trailingOnly = TRUE)) {
 aoi_logs <- function() c("fetch_log", "georef_log", "cog_log")
 
 aoi_kinds <- function() {
-  c("centroids", "neighbours", "window", "selected", "ledger", "aoi", "dem", "report", aoi_logs())
+  c("centroids", "source", "neighbours", "window", "selected", "ledger", "aoi", "dem", "report",
+    aoi_logs())
 }
 
 aoi_path <- function(what, id) {
   spec <- switch(
     what,
     centroids = list(dir = "data/centroids", ext = ".parquet"),
+    source    = list(dir = "data/centroids", ext = ".source.json"),
     neighbours = list(dir = "data/neighbours", ext = ".parquet"),
     window    = list(dir = "data/window",    ext = ".parquet"),
     selected  = list(dir = "data/selected",  ext = ".parquet"),
@@ -1256,7 +1473,7 @@ aoi_dem_source <- function() {
          "mrdem-30/mrdem-30-dtm.tif")
 }
 
-aoi_dem <- function(id, build = FALSE) {
+aoi_dem <- function(id, build = FALSE, aoi = NULL) {
   if (!aoi_dem_enabled()) {
     return(NULL)
   }
@@ -1277,9 +1494,15 @@ aoi_dem <- function(id, build = FALSE) {
     # by each and its footprint digest would depend on which AOI ran last. A crop
     # with snap = "out" keeps the source cells, so shared ground reads the same
     # values from every AOI's DEM. fly transforms footprints to the DEM's CRS.
+    #
+    # A floodplain hands over its bounding box: fl_dem_aoi() buffers what it is
+    # given, and a buffer of the full outline does not finish (aoi_fetch_query_shape()).
+    # The box's buffered extent contains the outline's, so the crop is a superset.
+    if (is.null(aoi)) aoi <- aoi_resolve(id)
+    if (identical(aoi_entry(id)$type, "floodplain")) aoi <- sf::st_as_sfc(sf::st_bbox(aoi))
     src <- aoi_dem_source()
     dem <- flooded::fl_dem_aoi(
-      aoi_resolve(id),
+      aoi,
       source = src,
       buffer = aoi_fetch_buffer() + aoi_dem_corner(),
       target_crs = sf::st_crs(terra::crs(terra::rast(src)))
@@ -1365,7 +1588,7 @@ aoi_centroids_as_sf <- function(x) {
 # "what selection rejected and why" answerable rather than asserted.
 aoi_reasons <- function() {
   c("selected", "no_footprint", "footprint_misses_aoi", "no_bearing",
-    "no_thumbnail_url", "fetch_failed", "georef_failed")
+    "no_rotation_rule", "no_thumbnail_url", "fetch_failed", "georef_failed")
 }
 
 #' Columns every ledger must carry
@@ -1574,6 +1797,17 @@ aoi_provenance_lines <- function(ledger) {
   )
 }
 
+#' The report's line naming a floodplain AOI's source, from the centroid cache's
+#' record of it; nothing for an AOI that has none
+aoi_source_line <- function(id) {
+  side <- aoi_path("source", id)
+  if (!file.exists(side)) return(character())
+  rec <- jsonlite::fromJSON(side)
+  paste0("- Floodplain: layer `", rec$layer, "` (in_wsg ", rec$in_wsg, ") of `", rec$href,
+         "`, item ", rec$item, ", sha256 `", rec$sha256, "`; catalogue queried ",
+         rec$queried_utc)
+}
+
 #' Render the per-AOI markdown report from the ledger
 aoi_report_write <- function(ledger, id) {
   sel <- ledger[ledger$rejected_reason == "selected", ]
@@ -1601,6 +1835,7 @@ aoi_report_write <- function(ledger, id) {
              " because already published)") else ""),
     paste0("- Year range obtained: **",
            if (is.na(yr[1])) "none" else paste(yr, collapse ="–"), "**"),
+    aoi_source_line(id),
     "",
     "## Selected by era",
     "",
@@ -1643,6 +1878,10 @@ aoi_report_write <- function(ledger, id) {
     "- `no_bearing` — a film frame with no adjacent roll neighbour in the window,",
     "  so fly draws its footprint axis-aligned. Its per-roll rotation would place",
     "  the picture as though the aircraft flew due north, so it is withheld.",
+    "- `no_rotation_rule` — a film frame on a roll with no measured rotation and",
+    "  no series default (`aoi_rotation_default()`), such as the 1963–64 `bc4xxx`",
+    "  rolls. Its scan orientation is unknown and a guess is a quarter turn, so it",
+    "  is withheld until the roll is measured (#54).",
     "- `no_thumbnail_url` — the catalogue has no thumbnail for this frame.",
     "- `fetch_failed` / `georef_failed` — the frame was selected and the",
     "  pipeline could not produce an asset for it."

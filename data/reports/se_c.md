@@ -79,6 +79,10 @@ Rejection reasons:
 - `no_bearing` — a film frame with no adjacent roll neighbour in the window,
   so fly draws its footprint axis-aligned. Its per-roll rotation would place
   the picture as though the aircraft flew due north, so it is withheld.
+- `no_rotation_rule` — a film frame on a roll with no measured rotation and
+  no series default (`aoi_rotation_default()`), such as the 1963–64 `bc4xxx`
+  rolls. Its scan orientation is unknown and a guess is a quarter turn, so it
+  is withheld until the roll is measured (#54).
 - `no_thumbnail_url` — the catalogue has no thumbnail for this frame.
 - `fetch_failed` / `georef_failed` — the frame was selected and the
   pipeline could not produce an asset for it.
