@@ -72,9 +72,9 @@ Approved by the owner at the plan gate, 2026-12-05. Mechanism forks decided in t
 - [ ] Mark #54 done by hand once this PR merges. Its last box is ticked in Phase 1
 
 ## Validation
-- [ ] `Rscript tests/test_aoi.R` and `uv run pytest` pass
-- [ ] `/code-check branch` clean (three-round floor)
-- [ ] PWF checkboxes match landed work
+- [x] `Rscript tests/test_aoi.R` and `uv run pytest` pass
+- [x] `/code-check branch` clean (three-round floor): 3 rounds, 3 findings fixed, ended on an enumeration (`review-verdict.md`)
+- [x] PWF checkboxes match landed work
 - [ ] `/planning-archive`, then `/gh-pr-push` (closes #62 and #65)
 
 How each change is proved:
