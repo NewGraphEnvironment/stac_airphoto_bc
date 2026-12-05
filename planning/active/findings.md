@@ -127,3 +127,16 @@ The window centroids, roll neighbours and MRDEM crop are written in the pipeline
   - The new frames are reported "not yet published" (HTTP 403), as expected. Their local renders have binary alpha with transparent fill, and two viewed by eye look clean.
   - The shared frames, plus the four seeded spot-check frames, are byte-identical to the bucket at full resolution and every overview level.
   - Orientation of an assumed rotation is not something a thumbnail alone shows. The rule it follows (90° for every series from `bc7xxx` on) agrees with all 53 measured rolls of those series.
+
+## Code-check round 4 (`review-round4.md`, branch, claims)
+
+58 claims were listed. Six findings, all claims and no code defects:
+- `no_rotation_rule` was missing from the reasons list in `scripts/README.md`.
+- "Every other series → 90" in CLAUDE.md was false: only `bc[6-9]xxx`, `bcb` and `bcc` take 90.
+- `georef_reuse-check.R:37` still says `--n=20000` covers everything. That file is in `scripts/` and moves `pipeline_sha`, so it is owed after the publish.
+- 12,554 selected was written beside "10,900 new, 20,999 total". 10,101 + 10,900 = 21,001: two of the 10,900 are `georef_failed`, so 10,898 are new.
+- The live-asset dependency held only for runs that include `morr_ff04`.
+- Stale copies:
+  - the README's rotation sentence was fixed;
+  - the `FORCE_REFRESH` advice in `scripts/README.md` was qualified;
+  - dated measurements elsewhere (`1,775 of 9,976`, `249/9,990`, `~11 min`) predate #54 and are left.

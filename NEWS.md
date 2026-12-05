@@ -2,15 +2,15 @@
 
 ## Unreleased
 
-### The upper Wedzin Kwa (Morice) floodplain, 10,900 new photos (#54)
+### The upper Wedzin Kwa (Morice) floodplain, 10,898 new photos (#54)
 
 The collection adds the historical air photos whose footprints reach the MORR group's
 own ff04 functional floodplain (473.4 km²), as `stac-floodplains-bc` publishes it in
 item `morr_all_ff04`. 12,554 frames are selected there. 1,654 of them are already
-published as Neexdzii Kwa frames and are reused byte for byte, and 10,900 are new, so
-the collection goes from 10,101 items to 20,999. Two of the new frames (2013 digital,
-roll `bcd13305`) are not published, because fly sized them from an inferred format and
-could not warp them.
+published as Neexdzii Kwa frames and are reused byte for byte. Of the 10,900 others, two
+(2013 digital, roll `bcd13305`) are not published, because fly sized them from an
+inferred format and could not warp them. So 10,898 are new, and the collection goes
+from 10,101 items to 20,999.
 
 81 frames from 1964, on four `bc4xxx` rolls, reach the floodplain and are withheld as
 `no_rotation_rule`. No roll of that series has been measured and there is no series

@@ -201,7 +201,9 @@ Browsing the airphoto collection in QGIS STAC Data Source Manager
   and per-frame shifts come from a validation against orthophotos in and
   around Neexdzii Kwa; elsewhere rotation follows a per-series default,
   labelled `assumed_by_series`, and frames stay where the catalogue puts
-  them. Extending the measurement is how those labels change.
+  them. A film roll with no measured rotation and no series default is
+  not published until it is measured. Extending the measurement is how
+  those labels change.
 - **Shared STAC-infrastructure direction** — improvements landing in the
   sister `stac_*_bc` repos (true-footprint geometry, uv-based Python
   dependency management, structured logging + benchmarking) apply here

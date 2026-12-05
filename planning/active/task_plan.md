@@ -74,7 +74,7 @@ Approved by the owner at the plan gate, 2026-12-04.
 - [x] `CLAUDE.md`: Current State with unique counts, Two regions → three, the registry's third type, the floodplain window method, the source guard and its remedy, the live-asset network dependency beside fwapg, the `FORCE_REFRESH` caveat, `no_rotation_rule`, the reuse-check `--n` note (`--n=30000` once MORR is in), and that after MORR is published the next 01 grows `neexdzii_kwa`'s published-union selection
 - [x] `scripts/README.md` registry section and `README.Rmd`'s AOI list name the third type
 - [x] `NEWS.md` `## Unreleased`: MORR added, the floodplain type and the new counts
-- [ ] Issue #54 body: tick the work done, add the measured counts and the decisions above
+- [x] Issue #54 body: tick the work done, add the measured counts and the decisions above
 
 ## Phase 5: Close-out
 - [ ] `/code-check branch` over what changed since the pre-build check (docs, report), 3-round floor. A fix in `scripts/` re-runs 01–05
@@ -82,6 +82,7 @@ Approved by the owner at the plan gate, 2026-12-04.
 - [ ] `/planning-archive` (README with Measurement and Evidence), `/gh-pr-push`
 
 ## Owed at the end (reported, done after merge)
+- [ ] After the publish (it moves `pipeline_sha`): `scripts/georef_reuse-check.R:37` says `--n=20000` covers every selected frame; since #54 it takes `--n=30000` (round 4)
 - [ ] Publish: back up the collection and item JSONs, `04_s3_upload.R`, `stacs register --mode drift`, `stacs verify`, `cog_render-compare.py --expect-same` on the named frames, tag **v1.2.0** once the sync publishes, re-run `06_catalogue_fetch.R`; mark #54 done by hand afterwards
 
 ## Validation

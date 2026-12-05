@@ -14,8 +14,8 @@ STAC pipeline for BC historical air photos — fetch, georef, COG, S3, STAC cata
 
 - 10,101 georeferenced thumbnail COGs, 1967–2019, rebuilt under #23 (published 2026-09-27) and again on fly 0.19.0 under #36 (published 2026-09-29), where grayscale became Gray + Alpha
 - #53, published 2026-12-04 as v1.1.0: 272 frames whose footprint turned at a flight-line end under fly 0.20+ were rebuilt on fly 0.24.2, plus `888782`, which now reaches Neexdzii Kwa. The other 9,828 were reused byte for byte and keep fly 0.19.0 as their provenance
-- #54 adds the upper Wedzin Kwa (Morice) ff04 floodplain, `morr_ff04`: 12,554 frames selected, 10,900 of them new, so 20,999 items once published as v1.2.0 (two new frames fly could not warp are `georef_failed`). Built locally; the sync, registration and tag follow the merge. Its 81 1964 `bc4xxx` frames are withheld as `no_rotation_rule` until their rolls are measured (#60)
-- Three regions, counted by unique frame: Neexdzii Kwa watershed (9,825), three small southeast BC AOIs (276), and the Morice floodplain (12,554, of which 1,654 are also Neexdzii Kwa frames)
+- #54 adds the upper Wedzin Kwa (Morice) ff04 floodplain, `morr_ff04`: 01 selects 12,554 frames, two of which fly cannot warp (`georef_failed`), so 12,552 reach the collection, 10,898 of them new: 20,999 items once published as v1.2.0. Built locally; the sync, registration and tag follow the merge. Its 81 1964 `bc4xxx` frames are withheld as `no_rotation_rule` until their rolls are measured (#60)
+- Three regions, counted by unique frame: Neexdzii Kwa watershed (9,825), three small southeast BC AOIs (276), and the Morice floodplain (12,552, of which 1,654 are also Neexdzii Kwa frames): 20,999
 - 33.2 GiB of thumbnails on S3 (`s3://stac-airphoto-bc`, measured 2026-09-29). The pre-#23 collection and item JSONs are in `backup/*20260927T003819*`, the pre-#36 ones in `backup/*20260929T063100*`, the pre-#47 (`nge:`-named) ones in `backup/*20261010T175309*`, the pre-#53 ones in `backup/*20261204T145321*`
 - Registered on pgstac via `images.a11s.one`
 - Versioned as a catalogue (v1.1.0, 2026-12-04): a tag names a **published** state, cut when a sync publishes, never by a PR merge. `NEWS.md` carries `## Unreleased` until then; `pyproject.toml`'s `version` is not the release
@@ -226,7 +226,8 @@ AOIs therefore share a frame rather than publishing it twice.
 outcome, reconciled against the centroid cache. `data/reports/<id>.md` renders
 from it.
 
-Every 01 run now also reads the live `morr_all_ff04` item and its asset (images.a11s.one
+Every 01 run that includes `morr_ff04` (a run naming no AOI does), and
+`00_review_samples.R`, read the live `morr_all_ff04` item and its asset (images.a11s.one
 and the stac-floodplains-bc bucket); if either is down, 01 stops before the first fetch.
 
 The only database the pipeline touches is fwapg, for the Neexdzii Kwa watershed polygon
@@ -331,7 +332,7 @@ properties disagree.
 
 | property | note |
 |---|---|
-| `airphoto:rotation`, `airphoto:rotation_source` | film only. `measured` / `reviewed` / `disputed` (`bc81050`, `bcc668`) from `data-raw/rotation_roll.csv`; `assumed_by_series` from `aoi_rotation_default()` — `bc5xxx` ≤1974 → 0, `bc5xxx` 1975-76 → 90 and review each, every other series → 90 |
+| `airphoto:rotation`, `airphoto:rotation_source` | film only. `measured` / `reviewed` / `disputed` (`bc81050`, `bcc668`) from `data-raw/rotation_roll.csv`; `assumed_by_series` from `aoi_rotation_default()` — `bc5xxx` ≤1974 → 0, `bc5xxx` 1975-76 → 90 and review each, `bc[6-9]xxx`, `bcb` and `bcc` → 90; any other roll (`bc4xxx`, a later `bc5xxx`, an unseen series) has none, and a frame on it is withheld as `no_rotation_rule` unless already published (#54) |
 | `airphoto:placement_source`, `airphoto:shift_x_m_3005`, `airphoto:shift_y_m_3005` | from `data-raw/placement_frame.csv`: `manual` / `correlator` / `roll_model` / `none`; metres east/north, applied to the raster after georeferencing, never to the centroids |
 | `airphoto:height_source` | fly's: `reported`, `corrected_unit_slip` (fly#54), `corrected_roll_table` (fly#60, logbook-read roll heights), `implausible`; absent where fly did not judge a height (GSD-sized digital). Open vocabulary: fly owns it |
 | `processing:software`, `processing:version` | what wrote the raster (processing extension v1.2.0, #47), from the frame's georef manifest row since #53, so a frame reused across a fly bump keeps its own. `processing:software` is `{"fly": "<fly_version>+<fly_sha>"}`, semver build metadata; `processing:version` is `pipeline_sha`, the last commit that changed the code (`scripts/`, `data-raw/`, markdown excluded), so a docs commit between a run and its publish does not relabel it; `<commit>-dirty-<hash>` when that code had uncommitted changes (`scripts/pipeline_sha.sh`, shared by R and Python). `03_cog.py` refuses windows stamped with another |
