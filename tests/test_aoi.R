@@ -647,6 +647,34 @@ ok("a cast that would drop a value aborts", !is.na(msg))
 ok("  ... naming the column and the value",
    !is.na(msg) && grepl("`g`", msg, fixed = TRUE) && grepl("three", msg, fixed = TRUE))
 
+# --- aoi_catalogue_ref_types() (#62) ----------------------------------------
+# 06_catalogue_fetch.R has no cache to take types from, so the batches that hold
+# a value set each column's type. The first case is the shape that stopped 06 over
+# v1.2.0's 20,999 ids: batch 5's ground_sample_distance all null, so character.
+
+message("\n# aoi_catalogue_ref_types()\n")
+
+bind_like_06 <- function(rows) {
+  ref <- aoi_catalogue_ref_types(rows)
+  dplyr::bind_rows(lapply(rows, aoi_match_types, ref = ref))
+}
+b_int  <- data.frame(airp_id = 1:2, ground_sample_distance = c(12L, NA), d = as.Date(c("2000-01-01", NA)))
+b_null <- data.frame(airp_id = 3:4, ground_sample_distance = c(NA_character_, NA), d = c(NA_character_, NA))
+got <- tryCatch(bind_like_06(list(b_int, b_null)), error = function(e) NULL)
+ok("an all-null character batch binds beside an integer one",
+   !is.null(got) && is.integer(got$ground_sample_distance) && inherits(got$d, "Date"))
+ok("  ... in either order, keeping every value",
+   identical(bind_like_06(list(b_null, b_int))$ground_sample_distance, c(NA, NA, 12L, NA)))
+got <- bind_like_06(list(data.frame(g = 12L), data.frame(g = NA_character_), data.frame(g = 12.5)))
+ok("integer beside double is double, so 12.5 is not cast to 12",
+   is.double(got$g) && identical(got$g, c(12, NA, 12.5)))
+got <- bind_like_06(list(data.frame(s = NA_character_), data.frame(s = NA_character_)))
+ok("a column null in every batch keeps its class", is.character(got$s) && nrow(got) == 2L)
+msg <- refusal(aoi_catalogue_ref_types(list(data.frame(g = 1L), data.frame(g = as.Date("2000-01-01")))))
+ok("batches whose values disagree on a type abort", !is.na(msg))
+ok("  ... naming the column", !is.na(msg) && grepl("`g`", msg, fixed = TRUE))
+ok("no batches give no reference", is.null(aoi_catalogue_ref_types(list())))
+
 # --- Georeferencing in parallel (#55) ---------------------------------------
 # The jobs here stand in for fly_georef() with functions that return its result
 # shape, so what is tested is the run around fly: order, condition relay, and that

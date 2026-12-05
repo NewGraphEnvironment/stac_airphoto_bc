@@ -142,7 +142,13 @@ for (i in seq_along(batches)) {
   rows[[i]] <- raw
 }
 
-catalogue <- dplyr::bind_rows(rows) |> dplyr::distinct(airp_id, .keep_all = TRUE)
+# The WFS types each response on its own contents, so a batch where a column is
+# all null (`ground_sample_distance`, batch 5 of 42 over v1.2.0's 20,999 ids) has
+# it as character beside batches where it is integer, and bind_rows() refuses
+# (#62). The batches holding values set each column's type.
+ref <- aoi_catalogue_ref_types(rows)
+catalogue <- dplyr::bind_rows(lapply(rows, aoi_match_types, ref = ref)) |>
+  dplyr::distinct(airp_id, .keep_all = TRUE)
 
 # --- Reconcile against the denominator -------------------------------------
 

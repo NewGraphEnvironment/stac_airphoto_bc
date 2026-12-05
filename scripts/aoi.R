@@ -1071,6 +1071,35 @@ aoi_match_types <- function(x, ref) {
   x
 }
 
+#' The types a set of catalogue batches agrees on, as a zero-row reference frame
+#'
+#' For `aoi_match_types()` where no cache supplies the reference (#62): each
+#' column takes the class it has in the batches where it holds a value, since a
+#' batch where it is all null types it on no evidence. Integer beside double is
+#' double, so a 12.5 is not cast to 12. Any other disagreement aborts, naming the
+#' column. A column null in every batch keeps the class of the first.
+aoi_catalogue_ref_types <- function(rows) {
+  rows <- Filter(function(x) !is.null(x) && nrow(x) > 0L, rows)
+  if (!length(rows)) return(NULL)
+  cols <- unique(unlist(lapply(rows, names)))
+  ref <- list()
+  for (col in cols) {
+    has <- Filter(function(x) col %in% names(x), rows)
+    seen <- Filter(function(x) any(!is.na(x[[col]])), has)
+    from <- if (length(seen)) seen else has[1]
+    cls <- unique(vapply(from, function(x) class(x[[col]])[1], character(1)))
+    if (setequal(cls, c("integer", "numeric"))) {
+      ref[[col]] <- double()
+    } else if (length(cls) == 1L) {
+      ref[[col]] <- from[[1]][[col]][0]
+    } else {
+      stop("Catalogue batches disagree on the type of `", col, "` where it holds values: ",
+           paste(cls, collapse = ", "), ".", call. = FALSE)
+    }
+  }
+  as.data.frame(ref, stringsAsFactors = FALSE, optional = TRUE)
+}
+
 # --- Registry -------------------------------------------------------------
 # Each entry is `type = "watershed"` (resolved through fresh), `type = "bbox"`
 # (WGS84 xmin, ymin, xmax, ymax), or `type = "floodplain"` (one row of a layer in

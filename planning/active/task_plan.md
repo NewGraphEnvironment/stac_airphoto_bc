@@ -31,10 +31,10 @@ Approved by the owner at the plan gate, 2026-12-05. Mechanism forks decided in t
 - **The reuse check's cost per AOI** gets a note in CLAUDE.md's fly-bump procedure, not an AOI argument. A fly bump has to check every AOI anyway.
 
 ## Phase 1: 06 binds batches of mixed types (#62)
-- [ ] `aoi_catalogue_ref_types(rows)` in `scripts/aoi.R` (the reference rule above). 06 binds `lapply(rows, aoi_match_types, ref)`
-- [ ] `tests/test_aoi.R`: the exact failing shape (an integer batch beside an all-NA character batch) binds to integer. Integer beside double gives double, with 12.5 kept. A conflict such as Date beside integer aborts and names the column. Restore the old `bind_rows()` and check the first case goes red
-- [ ] Re-run `Rscript scripts/06_catalogue_fetch.R`. It must reconcile 20,999 ids. Record the cross-tab and the per-column NA counts in findings
-- [ ] Tick #54's "Re-run 06" box, with the count
+- [x] `aoi_catalogue_ref_types(rows)` in `scripts/aoi.R` (the reference rule above). 06 binds `lapply(rows, aoi_match_types, ref)`
+- [x] `tests/test_aoi.R`: the exact failing shape (an integer batch beside an all-NA character batch) binds to integer. Integer beside double gives double, with 12.5 kept. A conflict such as Date beside integer aborts and names the column. Restore the old `bind_rows()` and check the first case goes red
+- [x] Re-run `Rscript scripts/06_catalogue_fetch.R`. It must reconcile 20,999 ids. Record the cross-tab and the per-column NA counts in findings
+- [x] Tick #54's "Re-run 06" box, with the count
 
 ## Phase 2: remedies that prescribe FORCE_REFRESH, and the reuse check's --n (#62)
 - [ ] `scripts/aoi.R:243` and `scripts/03_cog.py:329-330`: name the caches to delete (`data/centroids/<id>.parquet`, `data/neighbours/<id>.parquet`), not `FORCE_REFRESH`

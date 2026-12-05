@@ -76,6 +76,14 @@ Decided 2026-12-05: ships in the same PR as #62, planned from #62 (`/planning-in
 - `aoi_georef_manifest_read()` is strict by column name; Python `load_manifest()` (`scripts/centroids.py`) only requires its keys, so 03 and 05 already read an extra column.
 - Every one of the 20,999 manifest sources on the build machine exists, is non-empty, begins `FF D8 FF` and ends `FF D9` (probe 2026-12-05).
 
+## Phase 1: 06 re-run, 2026-12-05
+
+`Rscript scripts/06_catalogue_fetch.R` on the branch: 20,999 published ids, 42 batches, every batch whole, 20,999 rows x 29 columns written. Every column has the class it had in the 10,101-row snapshot (`ground_sample_distance` integer). Batch 5 (all-null `ground_sample_distance`) bound.
+
+- `georef_metadata_ind` x `patb_georef_url` over 20,999: N 17,008 / Y 3,991, off-diagonal 0, neither Y nor N 0.
+- NA counts: `ground_sample_distance` 4,312 (plus 473 zero sentinels), `flight_log_url` 4,482, `camera_calibration_url` 17,481, `patb_georef_url` 17,008, `se_anno_cad_data` 20,999.
+- The old `bind_rows()` refuses the two-batch fixture ("Can't combine ... <integer> and ... <character>"); the integer/double rule removed, the suite aborts.
+
 ## Errors Encountered
 
 | Error | Resolution |
