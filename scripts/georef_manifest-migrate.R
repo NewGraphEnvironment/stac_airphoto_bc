@@ -61,8 +61,9 @@ main <- function() {
   if (!file.copy(path, backup, overwrite = FALSE)) {
     stop("Could not keep the old manifest at ", backup, " (does it exist already?)", call. = FALSE)
   }
-  new$rotation <- as.integer(new$rotation)
-  new$footprint_bearing <- as.numeric(new$footprint_bearing)
+  # Written as the text it was read as: a numeric round trip through readr moves
+  # the last digit of ~10% of bearings (2.8e-14 at most, 2026-12-05), and the old
+  # columns should come out as they went in.
   aoi_georef_manifest_write(new)
   # Read back through the strict reader, and compare every old column with the old
   # file, as text.

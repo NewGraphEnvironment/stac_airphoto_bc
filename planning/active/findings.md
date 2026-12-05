@@ -84,7 +84,19 @@ Decided 2026-12-05: ships in the same PR as #62, planned from #62 (`/planning-in
 - NA counts: `ground_sample_distance` 4,312 (plus 473 zero sentinels), `flight_log_url` 4,482, `camera_calibration_url` 17,481, `patb_georef_url` 17,008, `se_anno_cad_data` 20,999.
 - The old `bind_rows()` refuses the two-batch fixture ("Can't combine ... <integer> and ... <character>"); the integer/double rule removed, the suite aborts.
 
+## Phase 4: backfill, 2026-12-05
+
+`Rscript scripts/georef_manifest-migrate.R` on the build machine, 1 min 34 s: 20,999 rows, `source_sha256` filled on 20,999, blank on 0 (fly_version 0.19.0 x 9,828, 0.24.2 x 11,171). A second run reports the manifest current. 20 seeded rows (seed 62) match `/usr/bin/shasum -a 256`; all 20,999 are 64 lower-case hex.
+
+The first run wrote `footprint_bearing` through `as.numeric()`, and readr's round trip moved the last digit on 2,005 rows (at most 2.8e-14). The strict read-back passed, since it compares bearings with `all.equal()`, and the reuse key rounds to 6 decimals. The old columns should still come out as they went in, so the script now writes them as the text it read. The run was redone from `manifest.csv.pre62`, and `cut -d, -f1-10` of the result is byte-identical to it.
+
+## Phase 5: figures re-measured, 2026-12-05
+
+Over the 20,999 local item JSONs (v1.2.0): `georef_metadata` true 3,991, `patb_georef` 3,991, `camera_calibration` 3,518, `flight_log` 16,517. These agree with the 06 snapshot's non-null counts. The `patb_georef` hrefs name 14 distinct files. Ledger `no_thumbnail_url` counts: Neexdzii Kwa 249, `morr_ff04` 503, `se_a` 9, `se_b` 7, `se_c` 3.
+
 ## Errors Encountered
 
 | Error | Resolution |
 |-------|------------|
+| Migration rewrote `footprint_bearing` text on 2,005 rows (float round trip) | Write the old columns as the text read; redo from `.pre62` |
+| `rmarkdown::render()` from a scratch copy of README.Rmd cannot find `fig/` | Render in place with `output_dir` and `intermediates_dir` in scratch |

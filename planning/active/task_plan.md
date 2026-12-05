@@ -51,12 +51,12 @@ Approved by the owner at the plan gate, 2026-12-05. Mechanism forks decided in t
 
 ## Phase 4: backfill the 20,999 existing rows (#62)
 - [x] `georef_manifest-migrate.R` gains the sha256 step (`aoi_georef_manifest_add_sha256()`, unit-tested for match, mismatch, missing, broken and idempotent). Each missing step runs in turn and the file is written once. It reads back through the strict reader, and every old column must match the old file as text
-- [ ] Run it on the build machine. Expect 20,999 filled and 0 reported. Spot-check 20 seeded rows with `shasum -a 256`, a separate implementation
+- [x] Run it on the build machine. Expect 20,999 filled and 0 reported. Spot-check 20 seeded rows with `shasum -a 256`, a separate implementation. Done 2026-12-05: 20,999 filled, 0 blank, 20 of 20 match `shasum`, the old ten columns byte-identical to `manifest.csv.pre62` (after the bearing fix in findings)
 - [ ] `uv run python scripts/05_stac_register.py --out <scratch>` over the migrated manifest, compared with `data/stac`: item JSON unchanged, so nothing published moves. 05 has no `pipeline_sha` check (review finding 15), so it runs from the branch
 
 ## Phase 5: #65's loose ends and docs
-- [ ] `scripts/00_review_samples.R`: call `aoi_source_check()` for each AOI it resolves, as 01 does (`01_fetch.R:48`)
-- [ ] CLAUDE.md edits:
+- [x] `scripts/00_review_samples.R`: call `aoi_source_check()` for each AOI it resolves, as 01 does (`01_fetch.R:48`)
+- [x] CLAUDE.md edits:
   - the `FORCE_REFRESH` sentence names the clean-tree re-run 03 then needs;
   - the rotation table says `bc` + `[6-9]` + 3 or more digits;
   - "a quarter turn" becomes "90° or 180° (`bc5688`)";
@@ -64,9 +64,9 @@ Approved by the owner at the plan gate, 2026-12-05. Mechanism forks decided in t
   - the cog_rewrite-check timing is labelled with its date and its 10,100-frame population;
   - "249/9,990" is re-measured from the ledgers or labelled as Neexdzii Kwa's, with its date;
   - "1,775 of 9,976" (lines 361-362) is re-measured over the 20,999 local item JSONs, dated
-- [ ] README line 100: drop the count
-- [ ] CLAUDE.md, Current State and Caching: 06 has re-run, giving the published snapshot of 20,999. The manifest carries `source_sha256`
-- [ ] NEWS.md `## Unreleased`: the 06 fix, `source_sha256` in the manifest, the broken-source refusal. No item field and no COG tag changes
+- [x] README line 100: drop the count (in `README.Rmd`; README.md re-rendered, and index.html takes the rendered paragraph only, since its htmlwidget id churns on every render)
+- [x] CLAUDE.md, Current State and Caching: 06 has re-run, giving the published snapshot of 20,999. The manifest carries `source_sha256`
+- [x] NEWS.md `## Unreleased`: the 06 fix, `source_sha256` in the manifest, the broken-source refusal. No item field and no COG tag changes
 
 ## Owed at the end (reported, done after merge)
 - [ ] Mark #54 done by hand once this PR merges. Its last box is ticked in Phase 1

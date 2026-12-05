@@ -3067,11 +3067,11 @@ queryable <code>airphoto:</code> properties — <code>media</code>,
 <code>bcgs_tile</code>, <code>nts_tile</code>,
 <code>ground_sample_distance</code> (centimetres), and
 <code>georef_metadata</code>, a boolean saying whether a published
-photogrammetric solution exists for that frame. 1,775 of 9,976 frames
-have one. Where the catalogue links a retrievable file — the PAT-B
-solution, the camera calibration report, the scanned flight log page —
-it appears as an asset with a <code>metadata</code> role, so a client
-can fetch it without a second trip to the catalogue.</p>
+photogrammetric solution exists for that frame. Where the catalogue
+links a retrievable file — the PAT-B solution, the camera calibration
+report, the scanned flight log page — it appears as an asset with a
+<code>metadata</code> role, so a client can fetch it without a second
+trip to the catalogue.</p>
 <pre class="r"><code># frames with a photogrammetric solution
 rstac::stac_search(
   q, collections = &quot;stac-airphoto-bc&quot;, limit = 100

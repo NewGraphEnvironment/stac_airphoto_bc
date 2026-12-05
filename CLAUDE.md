@@ -15,7 +15,7 @@ STAC pipeline for BC historical air photos — fetch, georef, COG, S3, STAC cata
 - 20,999 georeferenced thumbnail COGs, 1967–2019. The 10,101 published before #54 were rebuilt under #23 (published 2026-09-27) and again on fly 0.19.0 under #36 (published 2026-09-29), where grayscale became Gray + Alpha
 - #53, published 2026-12-04 as v1.1.0: 272 frames whose footprint turned at a flight-line end under fly 0.20+ were rebuilt on fly 0.24.2, plus `888782`, which now reaches Neexdzii Kwa. The other 9,828 were reused byte for byte and keep fly 0.19.0 as their provenance
 - #54 adds the upper Wedzin Kwa (Morice) ff04 floodplain, `morr_ff04`: 01 selects 12,554 frames, two of which fly cannot warp (`georef_failed`), so 12,552 reach the collection, 10,898 of them new: 20,999 items, published 2026-12-05 as v1.2.0. Its 81 1964 `bc4xxx` frames are withheld as `no_rotation_rule` until their rolls are measured (#60)
-- Three regions, counted by unique frame: Neexdzii Kwa watershed (9,825), three small southeast BC AOIs (276), and the Morice floodplain (12,552, of which 1,654 are also Neexdzii Kwa frames): 20,999. Once MORR is published and `06_catalogue_fetch.R` re-run, the next 01 selects for `neexdzii_kwa` every published frame in its window, so 776 MORR frames that miss the Neexdzii Kwa join its selection with basis `published` (9,825 → 10,601; the overlap 1,654 → 2,430). The total does not change
+- Three regions, counted by unique frame: Neexdzii Kwa watershed (9,825), three small southeast BC AOIs (276), and the Morice floodplain (12,552, of which 1,654 are also Neexdzii Kwa frames): 20,999. Once MORR is published and `06_catalogue_fetch.R` re-run, the next 01 selects for `neexdzii_kwa` every published frame in its window, so 776 MORR frames that miss the Neexdzii Kwa join its selection with basis `published` (9,825 → 10,601; the overlap 1,654 → 2,430). The total does not change. 06 was re-run under #62 on 2026-12-05: the snapshot holds all 20,999 published ids
 - 69.5 GiB of thumbnails on S3 (`s3://stac-airphoto-bc`, 20,999 objects, measured 2026-12-05). The pre-#23 collection and item JSONs are in `backup/*20260927T003819*`, the pre-#36 ones in `backup/*20260929T063100*`, the pre-#47 (`nge:`-named) ones in `backup/*20261010T175309*`, the pre-#53 ones in `backup/*20261204T145321*`, the pre-#54 ones in `backup/*20261205T002313*`
 - Registered on pgstac via `images.a11s.one`
 - Versioned as a catalogue (v1.2.0, 2026-12-05): a tag names a **published** state, cut when a sync publishes, never by a PR merge. `NEWS.md` carries `## Unreleased` until then; `pyproject.toml`'s `version` is not the release
@@ -86,7 +86,7 @@ and exits 1 unless every rewrite matches the local COG byte for byte. **Run it b
 the reference, and once 03 has rewritten it the check compares the new env with itself.
 A lock-only bump does not move `pipeline_sha` (#45), so 03 will not refuse to run:
 ```bash
-uv run python scripts/cog_rewrite-check.py   # ~11 min for 10,100 frames on 8 workers
+uv run python scripts/cog_rewrite-check.py   # ~11 min for 10,100 frames on 8 workers (2026-10); scales with the frame count
 ```
 `03_cog.py` is no substitute (it overwrites the reference), and neither is the render
 check (it compares files already written). COGs only: for item JSON (a pystac bump),
@@ -116,6 +116,7 @@ fly bump:
 ```bash
 Rscript -e 'pak::pak("NewGraphEnvironment/fly@vX.Y.Z")'
 Rscript scripts/georef_reuse-check.R --n=30000   # before 01: what moves; --n above the selection (~21,000 since #54) re-warps every frame
+                                                 # it footprints every registered AOI's window first: MORR's adds ~20-30 min
 Rscript scripts/01_fetch.R                       # every AOI
 Rscript scripts/02_georef.R && uv run python scripts/03_cog.py && uv run python scripts/05_stac_register.py --require-all-published
 ```
@@ -333,7 +334,7 @@ properties disagree.
 
 | property | note |
 |---|---|
-| `airphoto:rotation`, `airphoto:rotation_source` | film only. `measured` / `reviewed` / `disputed` (`bc81050`, `bcc668`) from `data-raw/rotation_roll.csv`; `assumed_by_series` from `aoi_rotation_default()` — `bc5xxx` ≤1974 → 0, `bc5xxx` 1975-76 → 90 and review each, `bc[6-9]xxx`, `bcb` and `bcc` → 90; any other roll (`bc4xxx`, a later `bc5xxx`, an unseen series) has none, and a frame on it is withheld as `no_rotation_rule` unless already published (#54) |
+| `airphoto:rotation`, `airphoto:rotation_source` | film only. `measured` / `reviewed` / `disputed` (`bc81050`, `bcc668`) from `data-raw/rotation_roll.csv`; `assumed_by_series` from `aoi_rotation_default()` — `bc5xxx` ≤1974 → 0, `bc5xxx` 1975-76 → 90 and review each, `bc` + a digit 6-9 + three or more digits, `bcb` and `bcc` → 90; any other roll (`bc4xxx`, a later `bc5xxx`, an unseen series) has none, and a frame on it is withheld as `no_rotation_rule` unless already published (#54) |
 | `airphoto:placement_source`, `airphoto:shift_x_m_3005`, `airphoto:shift_y_m_3005` | from `data-raw/placement_frame.csv`: `manual` / `correlator` / `roll_model` / `none`; metres east/north, applied to the raster after georeferencing, never to the centroids |
 | `airphoto:height_source` | fly's: `reported`, `corrected_unit_slip` (fly#54), `corrected_roll_table` (fly#60, logbook-read roll heights), `implausible`; absent where fly did not judge a height (GSD-sized digital). Open vocabulary: fly owns it |
 | `processing:software`, `processing:version` | what wrote the raster (processing extension v1.2.0, #47), from the frame's georef manifest row since #53, so a frame reused across a fly bump keeps its own. `processing:software` is `{"fly": "<fly_version>+<fly_sha>"}`, semver build metadata; `processing:version` is `pipeline_sha`, the last commit that changed the code (`scripts/`, `data-raw/`, markdown excluded), so a docs commit between a run and its publish does not relabel it; `<commit>-dirty-<hash>` when that code had uncommitted changes (`scripts/pipeline_sha.sh`, shared by R and Python). `03_cog.py` refuses windows stamped with another |
@@ -358,13 +359,14 @@ asset, file extension v2.1.0. The measured tables are imported from a private
 orthophoto catalogue repo by `data-raw/tables_import-georef_validate.R`, which stamps
 the source commit on line 1 of each CSV.
 
-Measured over all 9,976 published items, 2026-09-07: `georef_metadata` true on
-1,775, `patb_georef` 1,775, `camera_calibration` 1,302, `flight_log` 8,133.
-`georef_metadata_ind` and `patb_georef_url` are perfectly diagonal.
+Measured over all 20,999 published items (local item JSONs, v1.2.0), 2026-12-05:
+`georef_metadata` true on 3,991, `patb_georef` 3,991, `camera_calibration` 3,518,
+`flight_log` 16,517. `georef_metadata_ind` and `patb_georef_url` are perfectly
+diagonal over the same 20,999 catalogue rows (`06_catalogue_fetch.R`).
 
 ### Caching strategy
 
-- `data/centroids/<aoi>.parquet` — cached BC Data Catalogue query, one per AOI (gitignored). To re-query one AOI, delete its centroid and neighbour caches. `FORCE_REFRESH = TRUE` re-queries every AOI the run names and dirties the tree, so pass it only with explicit ids
+- `data/centroids/<aoi>.parquet` — cached BC Data Catalogue query, one per AOI (gitignored). To re-query one AOI, delete its centroid and neighbour caches. `FORCE_REFRESH = TRUE` re-queries every AOI the run names and dirties the tree, so pass it only with explicit ids, and then re-run 01 for those ids on a clean tree before 03: their windows carry the dirty `pipeline_sha`, and 03 refuses windows stamped with another
 - `data/centroids/<aoi>.source.json` — a floodplain AOI's source record (The AOI is a parameter, above)
 - `data/catalogue/published.parquet` — catalogue rows for every **published** item id, for the backfill; keyed to the live `collection.json`, so re-fetch it rather than reusing an old one
 - `data/catalogue/published.parquet` is also the **published-id snapshot** `01_fetch.R` selects the union on (`aoi_published_ids()`)
@@ -372,19 +374,21 @@ Measured over all 9,976 published items, 2026-09-07: `georef_metadata` true on
 - `data/window/<aoi>.parquet` — the whole fetch window as `01_fetch.R` sized it, neighbours included; `02_georef.R`, `03_cog.py` and `05_stac_register.py` read it
 - `data/dem/<aoi>.tif` — MRDEM-30 cropped on its **own** grid and CRS, never reprojected, so every AOI reads the same cells for shared ground
 - `fly_fetch(overwrite = FALSE)` skips existing files on disk
-- `fly_georef(overwrite = FALSE)` reuses a GeoTIFF only when `data/raw/georef/manifest.csv` records the same rotation, bearing, footprint digest and source-JPG md5, and it was written by this fly or one a reuse check passed, and by a committed tree or this same tree (Reuse across a fly bump); otherwise `02_georef.R` deletes it first. `03_cog.py` refuses any GeoTIFF the manifest and the ledgers do not vouch for, and any orphan COG
+- `fly_georef(overwrite = FALSE)` reuses a GeoTIFF only when `data/raw/georef/manifest.csv` records the same rotation, bearing, footprint digest and source-JPG md5 (`source_md5`), and it was written by this fly or one a reuse check passed, and by a committed tree or this same tree (Reuse across a fly bump); otherwise `02_georef.R` deletes it first. `03_cog.py` refuses any GeoTIFF the manifest and the ledgers do not vouch for, and any orphan COG
+- The manifest also records each source JPG's sha256 (`source_sha256`, #62, lower-case hex), from the same read as its md5, for #52's receipts. It keys nothing, and no item field or COG tag comes from it. Not the floodplain GeoPackage's `source_sha256`, which is in `data/centroids/<aoi>.source.json`. A manifest from before #62 is refused by 02; `Rscript scripts/georef_manifest-migrate.R` fills the column from the JPGs on disk, only where a file still matches its `source_md5`, and leaves the rest blank and reported. Run it once on any clone with a data tree
+- A source JPG that is empty, or lacks the JPEG start- or end-of-image marker (an error page, a cut-short download), is deleted by 01 and ledgered `fetch_failed`; 02 refuses one it still meets, naming it
 - `03_cog.py` rewrites every COG but replaces the file only when the bytes differ
 
 ### Known issues
 
 - The `fly_georef(rotation = "auto")` rebuild (#13) shipped 2026-03-12; #23 is
   its successor
-- 249/9,990 photos missing thumbnail URLs in BC catalogue
+- Frames whose footprint reaches the AOI but have no thumbnail URL in the catalogue (`no_thumbnail_url`, ledgers, 2026-12-05): Neexdzii Kwa 249, `morr_ff04` 503, `se_a`/`se_b`/`se_c` 9/7/3
 - **PAT-B files are linked, not parsed** (#21). They arrive in four spellings —
   `.ori`, `.ORI`, `.zip`, `.csv`, `.OR` — keyed three different ways (by
   `airp_id`, by `roll_frame`, and by an internal photo number we have no join
-  for), and they are **shared bundles**: 1,775 items point at **12** distinct
-  files, so an asset href does not identify which record inside the file is this
+  for), and they are **shared bundles**: 3,991 items point at **14** distinct
+  files (2026-12-05, all 20,999 items), so an asset href does not identify which record inside the file is this
   frame. #23 did not read them: it sizes with fly and a DEM, which the private
   validation checked against these solutions (width within 0-2%). Reading the
   exterior orientation directly is still open.
@@ -404,14 +408,14 @@ Measured over all 9,976 published items, 2026-09-07: `georef_metadata` true on
   and refuses a film frame without its roll's rotation, because the corner
   mapping records how the negative was scanned. A user `rotation` column is the
   highest-precedence input, so a wrong value writes a valid GeoTIFF turned a
-  quarter turn with `success = TRUE`. That is why the value is measured or
+  quarter or half turn with `success = TRUE`. That is why the value is measured or
   series-assumed per roll, labelled, and never derived per frame; and why a frame
   with **no bearing** (an axis-aligned ring, where the value would assume the
   aircraft flew north) is withheld as `no_bearing` rather than written.
 - **Assumed rotations are a series rule, and one bin has no reliable default.**
   `bc5xxx` rolls flown 1975-76 take 90 and every one is listed in the AOI report
   for review by eye; their three measured neighbours disagree (two at 90, one at
-  180). A wrong default is 90° off and visible, not subtly wrong.
+  180, `bc5688`). A wrong default is 90° or 180° off and visible, not subtly wrong.
 - **Roll-model placements are carried past what was measured.** Of the 211
   `roll_model` frames on three rolls, 135 lie outside the measured area, where
   the roll's shift is extrapolated along the roll untested.
