@@ -90,7 +90,7 @@ Approved by the owner at the plan gate, 2026-12-04.
 - [x] Tests pass (`Rscript tests/test_aoi.R`; `uv run pytest`)
 - [x] `/code-check` clean
 - [x] PWF checkboxes match landed work
-- [ ] `/planning-archive` on completion
+- [x] `/planning-archive` on completion
 
 How each change is proved:
 - **The new type:** the guards are driven both ways by Phase 1, and the live smoke test shows area and sha256.
