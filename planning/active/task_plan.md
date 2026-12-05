@@ -77,7 +77,7 @@ Approved by the owner at the plan gate, 2026-12-04.
 - [x] Issue #54 body: tick the work done, add the measured counts and the decisions above
 
 ## Phase 5: Close-out
-- [ ] `/code-check branch` over what changed since the pre-build check (docs, report), 3-round floor. A fix in `scripts/` re-runs 01–05
+- [x] `/code-check branch` over what changed since the pre-build check (docs, report), 3-round floor. A fix in `scripts/` re-runs 01–05
 - [x] File the issue to measure the `bc4xxx` rolls: #60
 - [ ] `/planning-archive` (README with Measurement and Evidence), `/gh-pr-push`
 
@@ -87,9 +87,9 @@ Approved by the owner at the plan gate, 2026-12-04.
 - [ ] Publish: back up the collection and item JSONs, `04_s3_upload.R`, `stacs register --mode drift`, `stacs verify`, `cog_render-compare.py --expect-same` on the named frames, tag **v1.2.0** once the sync publishes, re-run `06_catalogue_fetch.R`; mark #54 done by hand afterwards
 
 ## Validation
-- [ ] Tests pass (`Rscript tests/test_aoi.R`; `uv run pytest`)
-- [ ] `/code-check` clean
-- [ ] PWF checkboxes match landed work
+- [x] Tests pass (`Rscript tests/test_aoi.R`; `uv run pytest`)
+- [x] `/code-check` clean
+- [x] PWF checkboxes match landed work
 - [ ] `/planning-archive` on completion
 
 How each change is proved:

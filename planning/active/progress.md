@@ -38,3 +38,17 @@
 - Filed #60 (measure the 1964 `bc4xxx` rolls).
 - Nothing published.
 - Next: Phase 4 docs.
+
+## Phases 4 and 5, 2026-12-05
+- Completed:
+  - docs: CLAUDE.md, NEWS `## Unreleased`, README.Rmd re-rendered to README.md and index.html, scripts/README.md;
+  - issue #54's body updated with the build;
+  - #60's counts corrected to the built window.
+- Branch `/code-check`, rounds 4–6 on the claims:
+  - round 4: six claim defects, the count of new frames among them;
+  - round 5: defects inside round 4's fixes, two cut back rather than reworded;
+  - round 6: a terminal enumeration of 51 claims, two fixed.
+  Verdict: enumeration, 6 rounds, `review-verdict.md`. `pipeline_sha` stayed `fcad261a0c57` throughout, so the build is current.
+- Tests: `Rscript tests/test_aoi.R` all pass (223); `uv run pytest` 141 passed.
+- Subagents: one plan review and six review rounds, seven in all, past the bound of about five; each round's findings are in its file.
+- Next: `/planning-archive`, `/gh-pr-push`.
