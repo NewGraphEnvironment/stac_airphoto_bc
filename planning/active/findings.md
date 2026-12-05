@@ -149,3 +149,10 @@ The window centroids, roll neighbours and MRDEM crop are written in the pipeline
   - CLAUDE.md's live-asset sentence was found wrong a second time, so it was cut back to the 01 claim alone rather than reworded again.
 - **Deferred** (scripts/, after the publish): two error remedies prescribing `FORCE_REFRESH`.
 - **Home-directory paths** in two committed review files were made repo-relative. History was not rewritten: the same path already appears in four files published on `main`, and a rebase would change `fcad261`, the `pipeline_sha` every new item and COG names.
+
+## Code-check round 6 (`review-round6.md`, branch, terminal enumeration)
+
+51 claims were enumerated, with population and evidence. Round 5's two rewrites hold. Two claims were wrong, neither inside a previous fix, and both are fixed:
+- "`FORCE_REFRESH` … re-queries every AOI" contradicted CLAUDE.md's own caching line; it re-queries the AOIs the run names. It now gives the reason that settles it: the source check runs under `FORCE_REFRESH` too.
+- The ticked note on `neexdzii_kwa`'s growth after the publish had never been written. Measured: 776 new MORR frames are `footprint_misses_aoi` in its ledger, so the next 01 takes it from 9,825 to 10,601, and the overlap from 1,654 to 2,430. Written into CLAUDE.md.
+- #60's table was corrected from the staged cache to the built window (`bc4269` 29, total 154).

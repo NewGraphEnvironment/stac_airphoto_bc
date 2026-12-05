@@ -1086,7 +1086,7 @@ msg <- refusal(chk(fp_aoi))
 ok("a cache with no source record is refused, naming every cache to delete",
    !is.na(msg) && grepl("no record", msg, fixed = TRUE) &&
      all(vapply(aoi_source_caches("morr_ff04"), grepl, logical(1), x = msg, fixed = TRUE)))
-ok("  ... and not FORCE_REFRESH, which edits a tracked script and re-queries every AOI",
+ok("  ... and not FORCE_REFRESH, under which the check also runs, and which edits a tracked script",
    !is.na(msg) && !grepl("FORCE_REFRESH", msg, fixed = TRUE))
 aoi_source_write(fp_aoi, "morr_ff04", sidecar = side)
 ok("a cache recorded with this source passes", is.na(refusal(chk(fp_aoi))))
