@@ -42,10 +42,10 @@ Approved by the owner at the plan gate, 2026-12-05. Mechanism forks decided in t
 - [x] `scripts/georef_reuse-check.R:37`: `--n` above the selection, `--n=30000` since #54 (about 21,000 selected)
 
 ## Phase 3: 02 records each source's sha256 and refuses a broken source (#62, for #52)
-- [ ] `aoi_source_hashes(paths)` in `aoi.R`: md5 and sha256 from one read, plus the broken-file refusal, naming every path and the remedy
-- [ ] The prepare step (`aoi.R:696`) writes `source_md5` and `source_sha256` from it. `aoi_georef_manifest_read()`'s `empty` gains `source_sha256`, and its error names the migrate step
-- [ ] `tests/test_aoi.R`: update the row builders (`:783-890`) and the header (`:936`). Check sha256 against an independent value (`openssl::sha256` on a fixture, or a fixed vector). Test each refusal (missing, empty, error-page HTML, truncated JPEG) and that a good JPEG passes. Show a pre-#62 manifest is refused with the migrate remedy
-- [ ] `tests/test_cog.py`: a manifest carrying `source_sha256` loads, and `vouched()`, `with_provenance()` and `cog_meta()` give the same result as without it
+- [x] `aoi_source_hashes(paths)` in `aoi.R`: md5 and sha256 from one read, plus the broken-file refusal, naming every path and the remedy
+- [x] The prepare step (`aoi.R:696`) writes `source_md5` and `source_sha256` from it. `aoi_georef_manifest_read()`'s `empty` gains `source_sha256`, and its error names the migrate step
+- [x] `tests/test_aoi.R`: update the row builders (`:783-890`) and the header (`:936`). Check sha256 against an independent value (`openssl::sha256` on a fixture, or a fixed vector). Test each refusal (missing, empty, error-page HTML, truncated JPEG) and that a good JPEG passes. Show a pre-#62 manifest is refused with the migrate remedy
+- [x] `tests/test_cog.py`: a manifest carrying `source_sha256` loads, and `vouched()`, `with_provenance()` and `cog_meta()` give the same result as without it
 - [ ] `Rscript scripts/georef_parallel-check.R --n=50`: serial and parallel manifest rows stay byte-identical with the new column
 
 ## Phase 4: backfill the 20,999 existing rows (#62)

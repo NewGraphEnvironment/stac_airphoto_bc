@@ -810,11 +810,13 @@ ok("workers that load another fly are refused, naming both",
 old_m <- tibble::tibble(dest = c("t/1970/a.tif", "t/1970/z.tif"), airp_id = c("a", "z"),
                         rotation = c(0L, 0L), footprint_bearing = c(1, 1),
                         footprint_digest = "old", fly_version = "0.1", fly_sha = "f",
-                        pipeline_sha = "p", source = "s", source_md5 = "m")
+                        pipeline_sha = "p", source = "s", source_md5 = "m",
+                        source_sha256 = "h")
 want_m <- tibble::tibble(dest = c("t/1970/a.tif", "t/1970/b.tif"), airp_id = c("a", "b"),
                          rotation = c(90L, 90L), footprint_bearing = c(2, 2),
                          footprint_digest = "new", fly_version = "0.1", fly_sha = "f",
-                         pipeline_sha = "p", source = "s", source_md5 = "m")
+                         pipeline_sha = "p", source = "s", source_md5 = "m",
+                        source_sha256 = "h")
 res_m <- tibble::tibble(airp_id = c("a", "b"), dest = c("t/1970/a.tif", "t/1970/b.tif"),
                         success = c(TRUE, FALSE))
 mm <- aoi_georef_manifest_merge(old_m, want_m, res_m)
@@ -864,7 +866,7 @@ row_of <- function(dest, digest, fly_sha = "f", pipeline_sha = "p", rotation = 0
   tibble::tibble(dest = dest, airp_id = basename(dest), rotation = rotation,
                  footprint_bearing = footprint_bearing, footprint_digest = digest,
                  fly_version = "0.1", fly_sha = fly_sha, pipeline_sha = pipeline_sha,
-                 source = "s", source_md5 = source_md5)
+                 source = "s", source_md5 = source_md5, source_sha256 = "h")
 }
 same_p <- file.path(uv, "same.tif"); stale_p <- file.path(uv, "stale.tif")
 gone_p <- file.path(uv, "gone.tif"); other_p <- file.path(uv, "other.tif")
@@ -953,7 +955,7 @@ ok("starting a check withdraws every pair into its fly, and no other",
    nrow(r) == 1L && identical(r$to_fly_sha, "other"))
 unlink(rc)
 
-message("\n# aoi_georef_manifest_read(): fly_version (#53)\n")
+message("\n# aoi_georef_manifest_read(): fly_version (#53), source_sha256 (#62)\n")
 
 mr_dir <- file.path(tempdir(), "manifest_read")
 dir.create(file.path(mr_dir, "data", "raw", "georef"), recursive = TRUE, showWarnings = FALSE)
@@ -963,16 +965,56 @@ read_in <- function(csv) {
   on.exit(setwd(old_wd))
   aoi_georef_manifest_read()
 }
-hdr <- "dest,airp_id,rotation,footprint_bearing,footprint_digest,fly_version,fly_sha,pipeline_sha,source,source_md5"
-m <- read_in(c(hdr, "t/a.tif,1,90,12.5,d,0.19.0,0eeb977c3893,e16dd5307f57,s.jpg,m"))
+hdr <- "dest,airp_id,rotation,footprint_bearing,footprint_digest,fly_version,fly_sha,pipeline_sha,source,source_md5,source_sha256"
+m <- read_in(c(hdr, "t/a.tif,1,90,12.5,d,0.19.0,0eeb977c3893,e16dd5307f57,s.jpg,m,h"))
 ok("the manifest reads fly_version as text beside fly_sha",
    identical(m$fly_version, "0.19.0") && identical(m$fly_sha, "0eeb977c3893"))
-msg <- refusal(read_in(c(sub("fly_version,", "", hdr, fixed = TRUE),
+ok("  ... and source_sha256 beside source_md5", identical(m$source_sha256, "h"))
+m <- read_in(c(hdr, "t/a.tif,1,90,12.5,d,0.19.0,0eeb977c3893,e16dd5307f57,s.jpg,m,"))
+ok("  ... a blank source_sha256 (a row the backfill could not vouch for) reads as NA",
+   nrow(m) == 1L && is.na(m$source_sha256))
+msg <- refusal(read_in(c(sub("fly_version,", "", sub(",source_sha256", "", hdr, fixed = TRUE), fixed = TRUE),
                          "t/a.tif,1,90,12.5,d,0eeb977c3893,e16dd5307f57,s.jpg,m")))
 ok("a manifest from before fly_version is refused, naming the migration",
    !is.na(msg) && grepl("fly_version", msg, fixed = TRUE) &&
      grepl("georef_manifest-migrate.R", msg, fixed = TRUE))
+msg <- refusal(read_in(c(sub(",source_sha256", "", hdr, fixed = TRUE),
+                         "t/a.tif,1,90,12.5,d,0.19.0,0eeb977c3893,e16dd5307f57,s.jpg,m")))
+ok("a manifest from before source_sha256 is refused, naming the migration",
+   !is.na(msg) && grepl("source_sha256", msg, fixed = TRUE) &&
+     grepl("georef_manifest-migrate.R", msg, fixed = TRUE))
 unlink(mr_dir, recursive = TRUE)
+
+message("\n# aoi_source_hashes() (#62)\n")
+
+sh_dir <- file.path(tempdir(), "source_hashes"); dir.create(sh_dir, showWarnings = FALSE)
+put <- function(name, bytes) {
+  p <- file.path(sh_dir, name); writeBin(as.raw(bytes), p); p
+}
+jpeg_bytes <- c(0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0xff, 0xd9)
+good <- put("good.jpg", jpeg_bytes)
+h <- aoi_source_hashes(good)
+ok("a JPEG's md5 is the one md5sum gives",
+   identical(h$source_md5, unname(tools::md5sum(good))))
+ok("  ... and its sha256 the one openssl gives, as 64 lower-case hex digits",
+   isTRUE(h$source_sha256 == as.character(openssl::sha256(file(good)))) &&
+     grepl("^[0-9a-f]{64}$", h$source_sha256))
+broken <- c(empty = put("empty.jpg", raw(0)),
+            html = put("error.jpg", charToRaw("<html><body>404 Not Found</body></html>")),
+            cut = put("cut.jpg", jpeg_bytes[1:8]),
+            missing = file.path(sh_dir, "missing.jpg"))
+for (k in names(broken)) {
+  msg <- refusal(aoi_source_hashes(c(good, broken[[k]])))
+  ok(sprintf("a %s source is refused, naming it and the remedy", k),
+     !is.na(msg) && grepl(basename(broken[[k]]), msg, fixed = TRUE) &&
+       grepl("re-run 01_fetch.R", msg, fixed = TRUE) && !grepl("good.jpg", msg, fixed = TRUE))
+}
+msg <- refusal(aoi_source_hashes(unname(broken)))
+ok("every broken source is named in one refusal",
+   !is.na(msg) && grepl("^4 source", msg) &&
+     all(vapply(basename(broken), grepl, logical(1), x = msg, fixed = TRUE)))
+ok("no sources give no rows", nrow(aoi_source_hashes(character())) == 0L)
+unlink(sh_dir, recursive = TRUE)
 
 
 message("\n# aoi_published_check() (#37)\n")

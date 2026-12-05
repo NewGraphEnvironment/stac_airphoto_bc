@@ -410,7 +410,8 @@ def _manifest_row(src: Path, jpg: Path, prov: dict) -> dict:
 
     return {"dest": str(src), "airp_id": "7", "rotation": "90", "footprint_bearing": "12.5",
             "footprint_digest": "d", **prov, "source": str(jpg),
-            "source_md5": hashlib.md5(jpg.read_bytes()).hexdigest()}
+            "source_md5": hashlib.md5(jpg.read_bytes()).hexdigest(),
+            "source_sha256": hashlib.sha256(jpg.read_bytes()).hexdigest()}
 
 
 def _window_row(prov: dict) -> dict:
@@ -513,6 +514,29 @@ def test_a_frame_with_no_writer_on_record_is_refused(row):
 def test_a_cog_maps_to_the_geotiff_the_manifest_keys():
     assert georef_path_for(Path("data/stac/thumbs/1970/f.tif"), Path("data/stac")) == \
         "data/raw/georef/thumbs/1970/f.tif"
+
+
+def test_source_sha256_in_the_manifest_changes_nothing_03_reads(tmp_path):
+    # 02 records source_sha256 beside source_md5 since #62, for #52's receipts. It is
+    # read by nothing in 03 or 05: the reuse key stays the md5, and no tag or item
+    # field comes from it. A blank one (a row the backfill could not vouch for) too.
+    import csv
+
+    src, row, win = _reuse_case(tmp_path, OLD)
+    for sha in (row["source_sha256"], ""):
+        p = tmp_path / "manifest.csv"
+        with p.open("w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(row))
+            w.writeheader()
+            w.writerow({**row, "source_sha256": sha})
+        with_sha = load_manifest(p)
+        without = {k: {f: v for f, v in r.items() if f != "source_sha256"}
+                   for k, r in with_sha.items()}
+        assert with_sha[str(src)]["source_sha256"] == sha
+        assert cog.vouched(src, win, with_sha) is None
+        assert cog.vouched(src, win, with_sha) == cog.vouched(src, win, without)
+        assert cog.cog_meta(win, with_sha[str(src)], RUN, where=str(src)) == \
+            cog.cog_meta(win, without[str(src)], RUN, where=str(src))
 
 
 def test_a_manifest_from_before_fly_version_is_refused(tmp_path):

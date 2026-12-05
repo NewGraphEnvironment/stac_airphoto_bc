@@ -446,12 +446,49 @@ aoi_footprint_digest <- function(fp) {
 #' footprint to the same raster (`aoi_georef_reuse_checked()`).
 aoi_georef_manifest_path <- function() file.path("data", "raw", "georef", "manifest.csv")
 
+#' Each source JPG's md5 and sha256, from one read of its bytes, or a refusal
+#'
+#' Both hashes describe the same bytes, the ones fly then warps. The sha256 (lower
+#' case hex) is what a provenance receipt names as the input (#52, #62); the md5
+#' stays the reuse key. A file that is missing, empty, or does not both open with
+#' a JPEG's start-of-image marker and close with its end-of-image marker (an error
+#' page, a cut-short download) is refused, every such path named, before anything
+#' is deleted or warped. All 20,999 sources published by v1.2.0 pass (2026-12-05).
+aoi_source_hashes <- function(paths) {
+  n <- length(paths)
+  out <- tibble::tibble(source = as.character(paths), source_md5 = character(n),
+                        source_sha256 = character(n), why = NA_character_)
+  for (i in seq_len(n)) {
+    p <- out$source[i]
+    size <- if (file.exists(p)) file.size(p) else NA_real_
+    if (is.na(size)) { out$why[i] <- "missing"; next }
+    if (size == 0) { out$why[i] <- "empty"; next }
+    b <- readBin(p, "raw", size)
+    if (length(b) != size) { out$why[i] <- "short read"; next }
+    soi <- size >= 3 && identical(b[1:3], as.raw(c(0xff, 0xd8, 0xff)))
+    eoi <- size >= 2 && identical(b[(size - 1):size], as.raw(c(0xff, 0xd9)))
+    if (!soi) { out$why[i] <- "not a JPEG (no start-of-image marker)"; next }
+    if (!eoi) { out$why[i] <- "cut short (no end-of-image marker)"; next }
+    out$source_md5[i] <- digest::digest(b, algo = "md5", serialize = FALSE)
+    out$source_sha256[i] <- digest::digest(b, algo = "sha256", serialize = FALSE)
+  }
+  bad <- !is.na(out$why)
+  if (any(bad)) {
+    stop(sum(bad), " source thumbnail(s) cannot be used: ",
+         paste0(out$source[bad], " (", out$why[bad], ")", collapse = "; "),
+         ". Delete each and re-run 01_fetch.R for its AOI, which downloads it again.",
+         call. = FALSE)
+  }
+  out[, c("source", "source_md5", "source_sha256")]
+}
+
 aoi_georef_manifest_read <- function() {
   empty <- tibble::tibble(dest = character(), airp_id = character(),
                           rotation = integer(), footprint_bearing = double(),
                           footprint_digest = character(), fly_version = character(),
                           fly_sha = character(), pipeline_sha = character(),
-                          source = character(), source_md5 = character())
+                          source = character(), source_md5 = character(),
+                          source_sha256 = character())
   path <- aoi_georef_manifest_path()
   if (!file.exists(path)) return(empty)
   m <- readr::read_csv(path, col_types = readr::cols(.default = "c"),
@@ -462,7 +499,8 @@ aoi_georef_manifest_read <- function() {
   if (!identical(names(m), names(empty))) {
     stop("Georef manifest at ", path, " has columns ", paste(names(m), collapse = ", "),
          "; expected ", paste(names(empty), collapse = ", "), ". A manifest from before ",
-         "fly_version (#53) is brought forward by scripts/georef_manifest-migrate.R. ",
+         "fly_version (#53) or source_sha256 (#62) is brought forward by ",
+         "scripts/georef_manifest-migrate.R. ",
          "Otherwise delete it: every GeoTIFF is then regenerated on the next ",
          "02_georef.R.", call. = FALSE)
   }
@@ -650,6 +688,10 @@ aoi_georef_jobs <- function(id, selected, window, fetch_result, ledger, dem_path
   # Prove it rather than argue it: the bearing fly will derive must be the one
   # the ledger records for every frame about to be written. fly_georef() calls
   # fly_footprint() on exactly these inputs internally.
+  # Every source is read and hashed before the footprints, the slow part, so a
+  # broken file stops the run at once and before anything is deleted (#62).
+  hashes <- aoi_source_hashes(unlist(lapply(specs, function(s) s$fr$dest)))
+
   message("  footprinting ", length(specs), " year(s)")
   fps <- aoi_georef_run(specs, cl = cl, fun = aoi_georef_footprint_job, combine = FALSE)
 
@@ -694,7 +736,8 @@ aoi_georef_jobs <- function(id, selected, window, fetch_result, ledger, dem_path
       fly_sha = prov$fly_sha,
       pipeline_sha = prov$pipeline_sha,
       source = fr$dest,
-      source_md5 = unname(tools::md5sum(fr$dest)))
+      source_md5 = hashes$source_md5[match(fr$dest, hashes$source)],
+      source_sha256 = hashes$source_sha256[match(fr$dest, hashes$source)])
     message("  ", yr, ": ", nrow(fr), " thumbnails (", nrow(specs[[k]]$ph),
             " window frames footprinted)")
   }
