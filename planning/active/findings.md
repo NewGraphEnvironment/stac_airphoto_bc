@@ -1,0 +1,82 @@
+# Findings — 06_catalogue_fetch.R fails when a batch has no ground_sample_distance (#62)
+
+## Issue context
+
+## Problem
+
+`scripts/06_catalogue_fetch.R` stops after its last batch when one batch of 500 catalogue rows carries no `GROUND_SAMPLE_DISTANCE` at all:
+
+```
+Error in `dplyr::bind_rows()`:
+! Can't combine `..4$ground_sample_distance` <integer> and `..5$ground_sample_distance` <character>.
+```
+
+`bcdata::collect()` returns a column whose values are all missing as character, not numeric. With 10,101 published items every batch held at least one value. With the 20,999 items published in v1.2.0 (#54), batch 5 of 42 is all missing. Nothing is written, so `data/catalogue/published.parquet` keeps the 10,101-item snapshot from 2026-12-04.
+
+## Why it matters
+
+01 selects the union of footprint overlap and the published-id snapshot (`aoi_published_ids()`). Until the snapshot is refreshed, the next 01 for `neexdzii_kwa` misses the 776 MORR frames it should take with basis `published` (CLAUDE.md, Current State). The backfill reads the same file.
+
+## Fix
+
+Coerce each batch's columns to one type before `bind_rows()`. Either cast the numeric catalogue columns right after `collect()` (`ground_sample_distance` and any other column a batch can return empty), or bind with the types taken from a batch that has values. Re-run `06_catalogue_fetch.R` and check it reconciles 20,999 ids.
+
+The change is under `scripts/`, so it moves `pipeline_sha`. That is fine now that v1.2.0 is published: the next build re-runs 01–05 anyway.
+
+Relates to #54 (its checklist re-runs 06 after the publish)
+
+
+## Same PR: two edits owed since #54
+
+Both wait only on a `scripts/` commit after the v1.2.0 publish, which this fix is:
+- [ ] Two error remedies still prescribe `FORCE_REFRESH = TRUE`, `scripts/03_cog.py:329-330` and `scripts/aoi.R:243` (pinned by `tests/test_aoi.R:604-606`). Make them name the caches to delete; `FORCE_REFRESH` edits a tracked script and dirties `pipeline_sha`.
+- [ ] `scripts/georef_reuse-check.R:37` says `--n=20000` covers every selected frame; since #54 it takes `--n=30000`.
+
+
+## Plan
+
+Decided 2026-12-05: this issue and #65 ship in **one PR**, planned from here (`/planning-init 62`). Both change `scripts/` and docs, so `pipeline_sha` moves once. The PR closes both. Once 06 has re-run and reconciled 20,999 ids, tick #54's last box and close it by hand.
+
+Also in the same PR (decided 2026-12-05, option B of #52's provenance work):
+- [ ] 02 records each source JPG's **sha256** (lowercase hex, crate's hash) in `data/raw/georef/manifest.csv`, beside `source_md5`, computed from the bytes it warps.
+- [ ] Fill the column for the 20,999 existing rows from the JPGs on disk, only where the file's md5 matches the row's `source_md5` (all 20,999 matched on 2026-12-05). Never re-download for this.
+- [ ] A row whose md5 does not match gets no sha256 and is reported, not refused.
+- [ ] 03 and 05 tolerate the new column. Nothing published changes: no item field, no COG tag. So the PR needs no publish; the next build re-runs 01–05 because `pipeline_sha` moves.
+- [ ] A broken source file (empty, not a JPEG, an error page) is refused for use and named.
+
+
+
+## #65 (ships in this PR)
+
+**If done:** the docs stop stating figures measured before #54 as if they described the whole collection, and two small gaps the #54 review left are closed. **If never:** a reader takes a figure for 10,000 frames as true of 21,000, or follows a remedy that leaves 03 refusing.
+
+Left by the #54 review rounds (none blocking):
+- `CLAUDE.md`, caching section: "pass it only with explicit ids" leaves out that 03 then refuses mixed `pipeline_sha` until those ids are re-run with 01 on a clean tree.
+- `CLAUDE.md`, rotation table: `bc[6-9]xxx` is loose (the rule's regex takes 3+ digits), and "a guess is a quarter turn" ignores the one measured 180 (`bc5688`).
+- Dated measurements that read as whole-collection figures:
+  - README "1,775 of 9,976";
+  - CLAUDE.md "~11 min for 10,100 frames" for `cog_rewrite-check.py`, which now covers 20,999;
+  - CLAUDE.md "249/9,990" missing thumbnails, which is Neexdzii Kwa's count, unlabelled.
+  Each should carry its date and population, or be re-measured.
+- `scripts/00_review_samples.R` resolves `morr_ff04` live but never calls `aoi_source_check()`. Its output feeds nothing downstream, so this is consistency only.
+- `georef_reuse-check.R` and `georef_parallel-check.R` iterate every registered AOI, so footprinting the MORR window adds roughly 20-30 min to the reuse check at each fly bump. Worth a note in CLAUDE.md's fly-bump procedure, or an AOI argument.
+
+The `scripts/` items move `pipeline_sha`; v1.2.0 is published, so that is now harmless.
+
+
+## Plan
+
+Decided 2026-12-05: ships in the same PR as #62, planned from #62 (`/planning-init 62`). That PR closes this issue.
+
+
+## Exploration, 2026-12-05
+
+- `aoi_match_types(x, ref)` (`scripts/aoi.R`) casts a WFS batch to a reference frame's types and aborts on a cast that drops a value; 01 uses it with the centroid cache as reference. 06 has no cache.
+- The current snapshot (10,101 rows, 29 columns) types `ground_sample_distance` as integer, with 2,183 NA.
+- `aoi_georef_manifest_read()` is strict by column name; Python `load_manifest()` (`scripts/centroids.py`) only requires its keys, so 03 and 05 already read an extra column.
+- Every one of the 20,999 manifest sources on the build machine exists, is non-empty, begins `FF D8 FF` and ends `FF D9` (probe 2026-12-05).
+
+## Errors Encountered
+
+| Error | Resolution |
+|-------|------------|
