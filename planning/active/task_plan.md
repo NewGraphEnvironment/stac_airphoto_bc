@@ -52,7 +52,7 @@ Approved by the owner at the plan gate, 2026-12-05. Mechanism forks decided in t
 ## Phase 4: backfill the 20,999 existing rows (#62)
 - [x] `georef_manifest-migrate.R` gains the sha256 step (`aoi_georef_manifest_add_sha256()`, unit-tested for match, mismatch, missing, broken and idempotent). Each missing step runs in turn and the file is written once. It reads back through the strict reader, and every old column must match the old file as text
 - [x] Run it on the build machine. Expect 20,999 filled and 0 reported. Spot-check 20 seeded rows with `shasum -a 256`, a separate implementation. Done 2026-12-05: 20,999 filled, 0 blank, 20 of 20 match `shasum`, the old ten columns byte-identical to `manifest.csv.pre62` (after the bearing fix in findings)
-- [ ] `uv run python scripts/05_stac_register.py --out <scratch>` over the migrated manifest, compared with `data/stac`: item JSON unchanged, so nothing published moves. 05 has no `pipeline_sha` check (review finding 15), so it runs from the branch
+- [x] `uv run python scripts/05_stac_register.py --out <scratch>` over the migrated manifest, compared with `data/stac`: item JSON unchanged, so nothing published moves. 05 has no `pipeline_sha` check (review finding 15), so it runs from the branch. Done 2026-12-05: 20,999 items valid, 21,000 JSON (items + collection) byte-identical to `data/stac`
 
 ## Phase 5: #65's loose ends and docs
 - [x] `scripts/00_review_samples.R`: call `aoi_source_check()` for each AOI it resolves, as 01 does (`01_fetch.R:48`)
