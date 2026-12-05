@@ -14,7 +14,8 @@ STAC pipeline for BC historical air photos — fetch, georef, COG, S3, STAC cata
 
 - 10,101 georeferenced thumbnail COGs, 1967–2019, rebuilt under #23 (published 2026-09-27) and again on fly 0.19.0 under #36 (published 2026-09-29), where grayscale became Gray + Alpha
 - #53, published 2026-12-04 as v1.1.0: 272 frames whose footprint turned at a flight-line end under fly 0.20+ were rebuilt on fly 0.24.2, plus `888782`, which now reaches Neexdzii Kwa. The other 9,828 were reused byte for byte and keep fly 0.19.0 as their provenance
-- Two regions: Neexdzii Kwa watershed (9,825) and three small southeast BC AOIs (276 unique)
+- #54 adds the upper Wedzin Kwa (Morice) ff04 floodplain, `morr_ff04`: 12,554 frames selected, 10,900 of them new, so 20,999 items once published as v1.2.0 (two new frames fly could not warp are `georef_failed`). Built locally; the sync, registration and tag follow the merge. Its 81 1964 `bc4xxx` frames are withheld as `no_rotation_rule` until their rolls are measured (#60)
+- Three regions, counted by unique frame: Neexdzii Kwa watershed (9,825), three small southeast BC AOIs (276), and the Morice floodplain (12,554, of which 1,654 are also Neexdzii Kwa frames)
 - 33.2 GiB of thumbnails on S3 (`s3://stac-airphoto-bc`, measured 2026-09-29). The pre-#23 collection and item JSONs are in `backup/*20260927T003819*`, the pre-#36 ones in `backup/*20260929T063100*`, the pre-#47 (`nge:`-named) ones in `backup/*20261010T175309*`, the pre-#53 ones in `backup/*20261204T145321*`
 - Registered on pgstac via `images.a11s.one`
 - Versioned as a catalogue (v1.1.0, 2026-12-04): a tag names a **published** state, cut when a sync publishes, never by a PR merge. `NEWS.md` carries `## Unreleased` until then; `pyproject.toml`'s `version` is not the release
@@ -114,7 +115,7 @@ gated: delete the GeoTIFFs, or run the reuse check, when it changes. The procedu
 fly bump:
 ```bash
 Rscript -e 'pak::pak("NewGraphEnvironment/fly@vX.Y.Z")'
-Rscript scripts/georef_reuse-check.R --n=20000   # before 01: what moves; --n above the selection re-warps every frame
+Rscript scripts/georef_reuse-check.R --n=30000   # before 01: what moves; --n above the selection (~21,000 since #54) re-warps every frame
 Rscript scripts/01_fetch.R                       # every AOI
 Rscript scripts/02_georef.R && uv run python scripts/03_cog.py && uv run python scripts/05_stac_register.py --require-all-published
 ```
@@ -193,8 +194,29 @@ Not the infrastructure repo's `stac_register-pypgstac.sh`: it DELETEs the collec
 ### The AOI is a parameter
 
 `scripts/aoi.R` is the registry — `neexdzii_kwa` (watershed), `se_a`, `se_b`,
-`se_c` (bboxes). Every stage takes ids on the command line and does all
-registered AOIs when given none; an unknown id aborts before any work.
+`se_c` (bboxes), `morr_ff04` (floodplain, #54). Every stage takes ids on the command
+line and does all registered AOIs when given none; an unknown id aborts before any work.
+
+**A floodplain AOI** is one row of a layer in a `stac-floodplains-bc` item's
+`floodplain` asset: for `morr_ff04`, the `in_wsg == TRUE` row of `all_ff04` in
+`morr_all_ff04`, the MORR group's own ff04 floodplain (473.4 km²). It is read from
+the asset on every run, never copied here, and its bytes must match the item's
+`file:checksum`. Three things differ from the other types:
+- **The window.** `st_buffer()` on its 115,132-vertex outline does not finish, so 01
+  queries the WFS with the outline's bounding box widened by 8 km
+  (`aoi_fetch_query_shape()`) and keeps the rows within 8 km of the outline
+  simplified at 30 m (`aoi_window_keep()`). Candidacy still intersects footprints
+  with the full outline. The DEM is cropped around the bounding box for the same reason.
+- **The source record.** `data/centroids/<id>.source.json` records what the centroid
+  cache was queried for: item, asset, layer, `in_wsg`, sha256, href and both
+  distances. 01 resolves every AOI before the first fetch and refuses a cache whose
+  record is missing or differs in any field. The remedy is to delete the four caches
+  it names (centroids, record, neighbours, DEM). `FORCE_REFRESH` is not a remedy here:
+  it edits a tracked script, which dirties `pipeline_sha`, and it re-queries every AOI.
+  The report names the source in a "Floodplain:" line.
+- **Provenance.** The sha256 is kept in that record and in the tracked report, not on
+  items or COGs: a per-AOI value on a frame two AOIs share would make
+  `load_windows()` refuse, and 05 keeps the first window row it reads.
 
 Per-AOI: centroid cache, AOI polygon, selected set, ledger, logs, report.
 Global and year-partitioned: `data/raw/`, `data/stac/`, and S3. Two overlapping
@@ -203,6 +225,9 @@ AOIs therefore share a frame rather than publishing it twice.
 `data/select/<id>.csv` is a ledger with one row per candidate and exactly one
 outcome, reconciled against the centroid cache. `data/reports/<id>.md` renders
 from it.
+
+Every 01 run now also reads the live `morr_all_ff04` item and its asset (images.a11s.one
+and the stac-floodplains-bc bucket); if either is down, 01 stops before the first fetch.
 
 The only database the pipeline touches is fwapg, for the Neexdzii Kwa watershed polygon
 (`fresh::frs_watershed_at_measure()`). Point `fresh` at any fwapg instance for one run,
@@ -337,7 +362,8 @@ Measured over all 9,976 published items, 2026-09-07: `georef_metadata` true on
 
 ### Caching strategy
 
-- `data/centroids/<aoi>.parquet` — cached BC Data Catalogue query, one per AOI (gitignored, re-query with `FORCE_REFRESH = TRUE`)
+- `data/centroids/<aoi>.parquet` — cached BC Data Catalogue query, one per AOI (gitignored). To re-query one AOI, delete its centroid and neighbour caches. `FORCE_REFRESH = TRUE` re-queries every AOI the run names and dirties the tree, so pass it only with explicit ids
+- `data/centroids/<aoi>.source.json` — a floodplain AOI's source record (The AOI is a parameter, above)
 - `data/catalogue/published.parquet` — catalogue rows for every **published** item id, for the backfill; keyed to the live `collection.json`, so re-fetch it rather than reusing an old one
 - `data/catalogue/published.parquet` is also the **published-id snapshot** `01_fetch.R` selects the union on (`aoi_published_ids()`)
 - `data/neighbours/<aoi>.parquet` — every catalogue frame on the window's rolls, cached; the window is padded with each frame's ±1 roll neighbours (`in_window = FALSE`) so `fly_bearing()` — which takes a heading from the next frame, else the previous — gives a frame the same bearing whichever AOI's window it sits in (74 of 669 frames shared by se_a/se_b differed without it)

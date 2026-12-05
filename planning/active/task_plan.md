@@ -70,10 +70,10 @@ Approved by the owner at the plan gate, 2026-12-04.
 - [x] `uv run python scripts/cog_render-compare.py <ids>`: new MORR frames (film at `assumed_by_series`, `bc5xxx` 1975–76 "review each" frames, digital) viewed by eye, and shared frames byte-identical. Also add `data/reports/morr_ff04.md`
 
 ## Phase 4: Docs and issue
-- [ ] `README.Rmd`: area list, counts, photo badge, year range. Re-render `README.md`, `README.html` and `index.html`
-- [ ] `CLAUDE.md`: Current State with unique counts, Two regions → three, the registry's third type, the floodplain window method, the source guard and its remedy, the live-asset network dependency beside fwapg, the `FORCE_REFRESH` caveat, `no_rotation_rule`, the reuse-check `--n` note (`--n=30000` once MORR is in), and that after MORR is published the next 01 grows `neexdzii_kwa`'s published-union selection
-- [ ] `scripts/README.md` registry section and `README.Rmd`'s AOI list name the third type
-- [ ] `NEWS.md` `## Unreleased`: MORR added, the floodplain type and the new counts
+- [x] `README.Rmd`: area list, counts, photo badge, year range. Re-render `README.md`, `README.html` and `index.html`
+- [x] `CLAUDE.md`: Current State with unique counts, Two regions → three, the registry's third type, the floodplain window method, the source guard and its remedy, the live-asset network dependency beside fwapg, the `FORCE_REFRESH` caveat, `no_rotation_rule`, the reuse-check `--n` note (`--n=30000` once MORR is in), and that after MORR is published the next 01 grows `neexdzii_kwa`'s published-union selection
+- [x] `scripts/README.md` registry section and `README.Rmd`'s AOI list name the third type
+- [x] `NEWS.md` `## Unreleased`: MORR added, the floodplain type and the new counts
 - [ ] Issue #54 body: tick the work done, add the measured counts and the decisions above
 
 ## Phase 5: Close-out
