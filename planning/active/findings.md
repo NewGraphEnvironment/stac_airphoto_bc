@@ -67,3 +67,21 @@ The window centroids, roll neighbours and MRDEM crop are written in the pipeline
 
 | Error | Resolution |
 |-------|------------|
+| `mv` of the staged centroid and neighbour caches into one folder: both are named `morr_ff04.parquet`, so the second was refused | Renamed each with its kind as a prefix in `data/_pre54/staged/`; nothing lost |
+
+## Plan review (2026-12-05, `review-plan.md`)
+
+- **B1, confirmed by probe:** the staged MORR window holds 13 `bc4xxx` rolls (1963–64), none in `rotation_roll.csv`, none covered by `aoi_rotation_default()`. The five 1964 rolls have 153 frames with thumbnails. The owner chose to withhold them (`no_rotation_rule`).
+- **A1, from the review's measurement, not yet re-measured:** the union rule selects every published frame in the window, so MORR's expected numbers are about 12,635 selected and about 1,654 shared with `neexdzii_kwa`, not 11,533 and 552. These are checked in Phase 3.
+- **A2:** 03's `load_windows()` compares every shared in-window frame (about 3,083), and 02 deletes and regenerates a published GeoTIFF whose digest moves before 03 can refuse. So a dry `load_windows()` gates 02.
+- The rest (G1–G4, O1, S3) were folded into the code and the plan, as `task_plan.md`'s Decided section lists.
+
+## Code-check round 1 (`review-round1.md`)
+
+- The sidecar keyed the cache on the GeoPackage sha256 alone. That one file holds `all_ff02`/`all_ff04`/`all_ff06` and both `in_wsg` rows, so an edit to the layer or the row passed. The record now carries item, asset, layer, `in_wsg`, sha256, href and both distances. Every field must match, and a mutation dropping `layer` turns two tests red.
+
+## Code-check round 2 (`review-round2.md`), a defect inside a fix
+
+- The `no_rotation_rule` arm keyed on `selection_basis == "footprint"`. That `case_when()` labels a published frame that still reaches the AOI "footprint", so it would have been withheld silently instead of stopping the run. Moved into `aoi_rotation_withheld()`, keyed on the published-id set, and tested; a mutation dropping the key turns the test red.
+- Deleting only the centroid cache left the DEM unchecked. The guard now covers the DEM too, under `FORCE_REFRESH` as well; mutation-checked.
+- The reason sits after `no_thumbnail_url`, so the published AOIs' reports keep their reason counts (168 `bc41` frames in `neexdzii_kwa` with no thumbnail would otherwise have moved).

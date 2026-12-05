@@ -37,18 +37,23 @@ uv run python scripts/05_stac_register.py --require-all-published --out /tmp/dry
 ## Areas of interest
 
 The AOI is a parameter, not a constant. `scripts/aoi.R` holds the registry —
-one entry per area, given either as a watershed (`blue_line_key` +
-`downstream_route_measure`, resolved through `fresh`) or as a WGS84 bbox:
+one entry per area, given as a watershed (`blue_line_key` +
+`downstream_route_measure`, resolved through `fresh`), as a WGS84 bbox, or as a
+floodplain (one row of a layer in a `stac-floodplains-bc` item's `floodplain`
+asset, read from the asset on every run and checked against its `file:checksum`):
 
 | id | area |
 |----|------|
 | `neexdzii_kwa` | Neexdzii Kwa (Upper Bulkley) watershed |
 | `se_a`, `se_b`, `se_c` | three small southeast BC bboxes |
+| `morr_ff04` | upper Wedzin Kwa (Morice) ff04 floodplain, the MORR group's own |
 
 Every stage takes AOI ids as command-line arguments and processes all
 registered AOIs when given none. An unknown id aborts before any work starts.
 
-To add an area, add an entry to `aoi_registry()`. Nothing else changes.
+To add an area of an existing type, add an entry to `aoi_registry()`. Nothing else
+changes. A new floodplain whose outline is large is handled by its type: the WFS is
+queried by bounding box and cut back to 8 km of the outline, never buffered.
 
 ## Pipeline Steps
 

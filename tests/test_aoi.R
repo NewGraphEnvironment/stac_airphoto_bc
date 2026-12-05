@@ -1065,30 +1065,76 @@ ok("other AOI types keep the whole query result",
    identical(aoi_window_keep(pts, fp_aoi, "se_a")$airp_id, pts$airp_id))
 
 # The source guard. A centroid cache is keyed to the floodplain it was queried
-# for. One with no record of that, or a record of another, is refused.
+# for: the file's sha256, and which layer and row of it, and the two distances the
+# window was cut with. One with no record of that, or a record of another, is refused.
 gd <- tempfile("srcguard")
 dir.create(gd)
 cache <- file.path(gd, "c.parquet")
 side  <- file.path(gd, "c.source.json")
-ok("no cache yet: nothing to check",
-   is.na(refusal(aoi_source_check(fp_aoi, cache = cache, sidecar = side))))
+fp_aoi$source_href <- "https://example.invalid/floodplain.gpkg"
+dem_p <- file.path(gd, "d.tif")
+chk <- function(a, id = "morr_ff04") aoi_source_check(a, id, cache = cache, sidecar = side,
+                                                     dem = dem_p)
+ok("no cache yet: nothing to check", is.na(refusal(chk(fp_aoi))))
+writeLines("x", dem_p)
+msg <- refusal(chk(fp_aoi))
+ok("a DEM left with no record is refused, though the centroid cache is gone (round 2)",
+   !is.na(msg) && grepl(dem_p, msg, fixed = TRUE))
+unlink(dem_p)
 writeLines("x", cache)
-msg <- refusal(aoi_source_check(fp_aoi, cache = cache, sidecar = side))
-ok("a cache with no source record is refused, naming the remedy",
-   !is.na(msg) && grepl("FORCE_REFRESH", msg, fixed = TRUE))
-aoi_source_write(fp_aoi, sidecar = side)
-ok("a cache recorded with this source passes",
-   is.na(refusal(aoi_source_check(fp_aoi, cache = cache, sidecar = side))))
-ok("  ... and the record names the sha256",
-   identical(jsonlite::fromJSON(side)$sha256, abc_sha))
+msg <- refusal(chk(fp_aoi))
+ok("a cache with no source record is refused, naming every cache to delete",
+   !is.na(msg) && grepl("no record", msg, fixed = TRUE) &&
+     all(vapply(aoi_source_caches("morr_ff04"), grepl, logical(1), x = msg, fixed = TRUE)))
+ok("  ... and not FORCE_REFRESH, which edits a tracked script and re-queries every AOI",
+   !is.na(msg) && !grepl("FORCE_REFRESH", msg, fixed = TRUE))
+aoi_source_write(fp_aoi, "morr_ff04", sidecar = side)
+ok("a cache recorded with this source passes", is.na(refusal(chk(fp_aoi))))
+rec <- jsonlite::fromJSON(side)
+ok("  ... and the record names the sha256, layer, row and distances",
+   identical(rec$sha256, abc_sha) && identical(rec$layer, "all_ff04") &&
+     isTRUE(rec$in_wsg) && identical(as.numeric(rec$fetch_buffer_m), aoi_fetch_buffer()) &&
+     identical(as.numeric(rec$window_simplify_m), aoi_window_simplify()))
 moved <- fp_aoi
 moved$source_sha256 <- strrep("1", 64)
-msg <- refusal(aoi_source_check(moved, cache = cache, sidecar = side))
-ok("a cache recorded with another source is refused, naming both", !is.na(msg) &&
+msg <- refusal(chk(moved))
+ok("a cache recorded with another file is refused, naming both", !is.na(msg) &&
      grepl(abc_sha, msg, fixed = TRUE) && grepl(strrep("1", 64), msg, fixed = TRUE))
-ok("an AOI with no source (watershed, bbox) is not checked",
-   is.na(refusal(aoi_source_check(fp_aoi[, "aoi_id"], cache = cache, sidecar = file.path(gd, "none")))))
+# One file holds ff02/ff04/ff06 and both in_wsg rows under one sha256 (round 1).
+for (edit in list(list(layer = "all_ff06"), list(in_wsg = FALSE))) {
+  rec2 <- rec
+  rec2[[names(edit)]] <- edit[[1]]
+  writeLines(jsonlite::toJSON(rec2, auto_unbox = TRUE), side)
+  msg <- refusal(chk(fp_aoi))
+  ok(paste0("a cache queried for another ", names(edit), " of the same file is refused"),
+     !is.na(msg) && grepl(names(edit), msg, fixed = TRUE))
+}
+rec2 <- rec
+rec2$fetch_buffer_m <- 6000
+writeLines(jsonlite::toJSON(rec2, auto_unbox = TRUE), side)
+ok("a cache cut with another fetch buffer is refused",
+   !is.na(refusal(chk(fp_aoi))))
+msg <- refusal(chk(fp_aoi[, "aoi_id"]))
+ok("a floodplain AOI with no source_sha256 is refused, not passed",
+   !is.na(msg) && grepl("source_sha256", msg, fixed = TRUE))
+ok("a bbox AOI is not checked",
+   is.na(refusal(aoi_source_check(fp_aoi[, "aoi_id"], "se_a", cache = cache,
+                                  sidecar = file.path(gd, "none"), dem = dem_p))))
+ok("  ... and writes no record",
+   is.null(aoi_source_write(fp_aoi, "se_a", sidecar = file.path(gd, "none"))) &&
+     !file.exists(file.path(gd, "none")))
 unlink(gd, recursive = TRUE)
+
+ok("no_rotation_rule is a ledger reason (#54)", "no_rotation_rule" %in% aoi_reasons())
+wh <- aoi_rotation_withheld(
+  media    = c("Film - BW", "Film - BW", "Film - Colour", "Digital", NA, "Film - BW"),
+  rotation = c(NA, NA, 90L, NA, NA, NA),
+  airp_id  = c(1, 2, 3, 4, 5, 6),
+  published_ids = c("2", "6"))
+ok("film with no rotation is withheld; with one, digital, or no media, it is not",
+   identical(wh[c(1, 3, 4, 5)], c(TRUE, FALSE, FALSE, FALSE)))
+ok("a published frame is never withheld, whatever selected it (round 2)",
+   identical(wh[c(2, 6)], c(FALSE, FALSE)))
 
 # --- Result ---------------------------------------------------------------
 
