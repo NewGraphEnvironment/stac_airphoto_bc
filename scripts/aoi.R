@@ -239,8 +239,9 @@ aoi_rotation_for <- function(media, footprint_terrain, film_roll, photo_year,
   # nothing saying why.
   if (is.null(media) || is.null(film_roll)) {
     stop("`media` or `film_roll` is absent, so film frames cannot be told from ",
-         "digital ones and no per-roll rotation can be looked up. Re-run ",
-         "01_fetch.R, or re-query the centroid cache with FORCE_REFRESH = TRUE.",
+         "digital ones and no per-roll rotation can be looked up. Delete the AOI's ",
+         "centroid and neighbour caches (data/centroids/<id>.parquet, ",
+         "data/neighbours/<id>.parquet) and re-run 01_fetch.R for it.",
          call. = FALSE)
   }
 
@@ -445,12 +446,111 @@ aoi_footprint_digest <- function(fp) {
 #' footprint to the same raster (`aoi_georef_reuse_checked()`).
 aoi_georef_manifest_path <- function() file.path("data", "raw", "georef", "manifest.csv")
 
+#' Each source JPG's md5 and sha256, from one read of its bytes, or a refusal
+#'
+#' Both hashes describe the same bytes, the ones fly then warps. The sha256 (lower
+#' case hex) is what a provenance receipt names as the input (#52, #62); the md5
+#' stays the reuse key. A file that is missing, empty, or does not both open with
+#' a JPEG's start-of-image marker and close with its end-of-image marker (an error
+#' page, a cut-short download) is refused, every such path named, before anything
+#' is deleted or warped. All 20,999 sources published by v1.2.0 pass (2026-12-05).
+aoi_source_hashes <- function(paths) {
+  out <- aoi_source_inspect(paths)
+  bad <- !is.na(out$why)
+  if (any(bad)) {
+    stop(sum(bad), " source thumbnail(s) cannot be used: ",
+         paste0(out$source[bad], " (", out$why[bad], ")", collapse = "; "),
+         ". Delete each and re-run 01_fetch.R for its AOI, which downloads it again.",
+         call. = FALSE)
+  }
+  out[, c("source", "source_md5", "source_sha256")]
+}
+
+#' `aoi_source_hashes()` without the refusal: one row per path, with `why` it
+#' cannot be used (NA when it can) and blank hashes where it cannot. For callers
+#' that report a broken file rather than stop on it: 01 after a download, and the
+#' manifest backfill.
+aoi_source_inspect <- function(paths) {
+  n <- length(paths)
+  out <- tibble::tibble(source = as.character(paths), source_md5 = character(n),
+                        source_sha256 = character(n), why = NA_character_)
+  for (i in seq_len(n)) {
+    p <- out$source[i]
+    size <- if (file.exists(p)) file.size(p) else NA_real_
+    if (is.na(size)) { out$why[i] <- "missing"; next }
+    if (size == 0) { out$why[i] <- "empty"; next }
+    b <- readBin(p, "raw", size)
+    if (length(b) != size) { out$why[i] <- "short read"; next }
+    soi <- size >= 3 && identical(b[1:3], as.raw(c(0xff, 0xd8, 0xff)))
+    eoi <- size >= 2 && identical(b[(size - 1):size], as.raw(c(0xff, 0xd9)))
+    if (!soi) { out$why[i] <- "not a JPEG (no start-of-image marker)"; next }
+    if (!eoi) { out$why[i] <- "cut short (no end-of-image marker)"; next }
+    out$source_md5[i] <- digest::digest(b, algo = "md5", serialize = FALSE)
+    out$source_sha256[i] <- digest::digest(b, algo = "sha256", serialize = FALSE)
+  }
+  out
+}
+
+#' Delete every fetched thumbnail on disk that is not a whole JPEG, and mark it failed
+#'
+#' `fly_fetch()` counts any non-empty file as downloaded, and skips one already on
+#' disk; a transfer cut short it reports failed but leaves on disk. 02 takes every
+#' `.jpg` on disk that matches the selection, whatever 01 ledgered, so any of these
+#' would reach 02 and stop it (#62). Every row whose file exists is inspected,
+#' failed ones included: a broken file is removed and its frame marked failed, so
+#' 01 ledgers it `fetch_failed` and the next 01 downloads it again.
+#' `fetch_results` is `fly_fetch()`'s: `airp_id`, `dest`, `success`.
+aoi_fetch_drop_broken <- function(fetch_results) {
+  on_disk <- which(!is.na(fetch_results$dest) & file.exists(fetch_results$dest))
+  if (!length(on_disk)) return(fetch_results)
+  ins <- aoi_source_inspect(fetch_results$dest[on_disk])
+  bad <- on_disk[!is.na(ins$why)]
+  if (!length(bad)) return(fetch_results)
+  message("  ", length(bad), " fetched thumbnail(s) are not whole JPEGs; deleted and ",
+          "ledgered fetch_failed: ",
+          paste0(fetch_results$dest[bad], " (", ins$why[!is.na(ins$why)], ")", collapse = "; "))
+  unlink(fetch_results$dest[bad])
+  kept <- fetch_results$dest[bad][file.exists(fetch_results$dest[bad])]
+  if (length(kept)) {
+    stop("Could not delete ", length(kept), " broken thumbnail(s), e.g. ",
+         paste(utils::head(kept, 3), collapse = ", "), ".", call. = FALSE)
+  }
+  fetch_results$success[bad] <- FALSE
+  fetch_results
+}
+
+#' Fill `source_sha256` on manifest rows that lack it, from the JPGs on disk (#62)
+#'
+#' Only where the file still hashes to the row's `source_md5`: a row whose source
+#' is missing, broken or changed gets none, and is returned in `reported` with why,
+#' never refused. Nothing is downloaded. Rows that have a value keep it, so a
+#' second run changes nothing. `manifest` is read as text (every column).
+aoi_georef_manifest_add_sha256 <- function(manifest) {
+  if (!"source_sha256" %in% names(manifest)) manifest$source_sha256 <- NA_character_
+  manifest$source_sha256[!is.na(manifest$source_sha256) & !nzchar(manifest$source_sha256)] <- NA
+  todo <- which(is.na(manifest$source_sha256))
+  ins <- aoi_source_inspect(manifest$source[todo])
+  why <- ins$why
+  # NA-safe: a blank source_md5 matches nothing (round 2), never everything.
+  was <- manifest$source_md5[todo]
+  why[is.na(why) & (is.na(was) | !nzchar(was) | ins$source_md5 != was)] <-
+    "md5 no longer matches source_md5"
+  fill <- is.na(why)
+  manifest$source_sha256[todo[fill]] <- ins$source_sha256[fill]
+  list(manifest = manifest,
+       filled = sum(fill),
+       reported = tibble::tibble(dest = manifest$dest[todo[!fill]],
+                                 source = manifest$source[todo[!fill]],
+                                 why = why[!fill]))
+}
+
 aoi_georef_manifest_read <- function() {
   empty <- tibble::tibble(dest = character(), airp_id = character(),
                           rotation = integer(), footprint_bearing = double(),
                           footprint_digest = character(), fly_version = character(),
                           fly_sha = character(), pipeline_sha = character(),
-                          source = character(), source_md5 = character())
+                          source = character(), source_md5 = character(),
+                          source_sha256 = character())
   path <- aoi_georef_manifest_path()
   if (!file.exists(path)) return(empty)
   m <- readr::read_csv(path, col_types = readr::cols(.default = "c"),
@@ -461,7 +561,8 @@ aoi_georef_manifest_read <- function() {
   if (!identical(names(m), names(empty))) {
     stop("Georef manifest at ", path, " has columns ", paste(names(m), collapse = ", "),
          "; expected ", paste(names(empty), collapse = ", "), ". A manifest from before ",
-         "fly_version (#53) is brought forward by scripts/georef_manifest-migrate.R. ",
+         "fly_version (#53) or source_sha256 (#62) is brought forward by ",
+         "scripts/georef_manifest-migrate.R. ",
          "Otherwise delete it: every GeoTIFF is then regenerated on the next ",
          "02_georef.R.", call. = FALSE)
   }
@@ -649,6 +750,10 @@ aoi_georef_jobs <- function(id, selected, window, fetch_result, ledger, dem_path
   # Prove it rather than argue it: the bearing fly will derive must be the one
   # the ledger records for every frame about to be written. fly_georef() calls
   # fly_footprint() on exactly these inputs internally.
+  # Every source is read and hashed before the footprints, the slow part, so a
+  # broken file stops the run at once and before anything is deleted (#62).
+  hashes <- aoi_source_hashes(unlist(lapply(specs, function(s) s$fr$dest)))
+
   message("  footprinting ", length(specs), " year(s)")
   fps <- aoi_georef_run(specs, cl = cl, fun = aoi_georef_footprint_job, combine = FALSE)
 
@@ -693,7 +798,8 @@ aoi_georef_jobs <- function(id, selected, window, fetch_result, ledger, dem_path
       fly_sha = prov$fly_sha,
       pipeline_sha = prov$pipeline_sha,
       source = fr$dest,
-      source_md5 = unname(tools::md5sum(fr$dest)))
+      source_md5 = hashes$source_md5[match(fr$dest, hashes$source)],
+      source_sha256 = hashes$source_sha256[match(fr$dest, hashes$source)])
     message("  ", yr, ": ", nrow(fr), " thumbnails (", nrow(specs[[k]]$ph),
             " window frames footprinted)")
   }
@@ -1069,6 +1175,66 @@ aoi_match_types <- function(x, ref) {
     x[[col]] <- after
   }
   x
+}
+
+#' The types a set of catalogue batches agrees on, as a zero-row reference frame
+#'
+#' For `aoi_match_types()` where no cache supplies the reference (#62): each
+#' column takes the class it has in the batches where it holds a value, since a
+#' batch where it is all null types it on no evidence. Integer beside double is
+#' double, so a 12.5 is not cast to 12. Any other disagreement aborts, naming the
+#' column. A column null in every batch keeps the class of the first.
+aoi_catalogue_ref_types <- function(rows) {
+  rows <- Filter(function(x) !is.null(x) && nrow(x) > 0L, rows)
+  if (!length(rows)) return(NULL)
+  cols <- unique(unlist(lapply(rows, names)))
+  ref <- list()
+  for (col in cols) {
+    has <- Filter(function(x) col %in% names(x), rows)
+    seen <- Filter(function(x) any(!is.na(x[[col]])), has)
+    from <- if (length(seen)) seen else has[1]
+    cls <- unique(vapply(from, function(x) class(x[[col]])[1], character(1)))
+    if (setequal(cls, c("integer", "numeric"))) {
+      ref[[col]] <- double()
+    } else if (length(cls) == 1L) {
+      ref[[col]] <- from[[1]][[col]][0]
+    } else {
+      stop("Catalogue batches disagree on the type of `", col, "` where it holds values: ",
+           paste(cls, collapse = ", "), ".", call. = FALSE)
+    }
+  }
+  as.data.frame(ref, stringsAsFactors = FALSE, optional = TRUE)
+}
+
+#' 06's batches bound into one frame, each cast to `aoi_catalogue_ref_types()`
+aoi_catalogue_bind <- function(rows) {
+  ref <- aoi_catalogue_ref_types(rows)
+  dplyr::bind_rows(lapply(rows, aoi_match_types, ref = ref))
+}
+
+#' Refuse a catalogue snapshot whose column classes moved from the one it replaces
+#'
+#' A column the batches type differently than before (integer to double, say)
+#' would reach the backfill and publish `12.0` for `12` (#62 review). `old` is the
+#' snapshot on disk, or NULL when there is none.
+aoi_catalogue_check_types <- function(new, old) {
+  if (is.null(old)) return(invisible(TRUE))
+  cls <- function(x) vapply(x, function(c) class(c)[1], character(1))
+  a <- cls(old); b <- cls(new)
+  both <- intersect(names(a), names(b))
+  moved <- both[a[both] != b[both]]
+  gone <- setdiff(names(a), names(b)); added <- setdiff(names(b), names(a))
+  if (length(moved) || length(gone) || length(added)) {
+    stop("The catalogue's columns moved from the snapshot this run replaces: ",
+         paste(c(sprintf("`%s` %s -> %s", moved, a[moved], b[moved]),
+                 if (length(gone)) paste0("gone: ", paste(gone, collapse = ", ")),
+                 if (length(added)) paste0("new: ", paste(added, collapse = ", "))),
+               collapse = "; "),
+         ". Nothing was written. If the change is meant, check what the backfill and ",
+         "aoi_published_ids() make of it, then move the old snapshot aside and re-run.",
+         call. = FALSE)
+  }
+  invisible(TRUE)
 }
 
 # --- Registry -------------------------------------------------------------

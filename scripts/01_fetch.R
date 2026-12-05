@@ -328,6 +328,10 @@ for (id in ids) {
     )
   })
 
+  # A whole JPEG or nothing: an error page or a cut-short file is deleted here and
+  # its frame ledgered fetch_failed, so it never reaches 02 (#62).
+  fetch_results <- aoi_fetch_drop_broken(fetch_results)
+
   readr::write_csv(fetch_results, aoi_path("fetch_log", id))
 
   failed <- fetch_results$airp_id[!fetch_results$success]

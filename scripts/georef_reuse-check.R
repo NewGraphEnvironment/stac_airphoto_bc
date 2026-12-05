@@ -34,8 +34,9 @@
 # is withdrawn when the check starts; on success the pair (the fly each compared
 # GeoTIFF's manifest row records, the installed fly) is recorded in
 # data/raw/georef/reuse_checked.csv (aoi_georef_reuse_checked_add()): 02 reuses a
-# GeoTIFF written by another fly only for a pair recorded there. Pass --n=20000 or
-# more to compare every selected frame rather than a sample. Nothing under data/ is written but the
+# GeoTIFF written by another fly only for a pair recorded there. Pass an --n above
+# the number of selected frames to compare every one rather than a sample: since #54
+# about 21,000 are selected, so --n=30000. Nothing under data/ is written but the
 # logs: data/logs/reuse/<stamp>/ holds footprints.csv (one row per window frame
 # whose digest, bearing or height source moved), warps.csv (one row per sampled
 # frame) and summary.csv.

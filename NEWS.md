@@ -1,5 +1,27 @@
 # stac_airphoto_bc
 
+## Unreleased
+
+Nothing published changes: no item field, no COG tag, no checksum. The next build
+re-runs 01–05, because the scripts' commit (`pipeline_sha`) moves.
+
+- `06_catalogue_fetch.R` binds batches whose types differ, and ran over all 20,999
+  published items. A batch where a column such as `ground_sample_distance` is all null
+  comes back as character, and over v1.2.0 that stopped the run (#62). Each column now
+  takes its type from the batches that hold a value, and 06 refuses a snapshot whose
+  column types moved from the one it replaces.
+- The georef manifest records each source thumbnail's sha256 (`source_sha256`, lower
+  case hex) beside its md5, from the same read, for #52's provenance receipts. The md5
+  stays the reuse key. `scripts/georef_manifest-migrate.R` fills it for a manifest from
+  before, from the JPGs on disk, only where a file still matches its md5: 20,999 of
+  20,999 on the build machine. 02 refuses a manifest without the column until it is run.
+- A thumbnail that is empty or not a whole JPEG (an error page, a cut-short download) is
+  deleted by 01 and ledgered `fetch_failed`, so the next 01 fetches it again; 02 refuses
+  one it still meets, naming it.
+- Two error remedies name the caches to delete instead of `FORCE_REFRESH`, which edits a
+  tracked script. `00_review_samples.R` checks a floodplain's caches against its source,
+  as 01 does. Loose ends from #54 in CLAUDE.md and the README (#65).
+
 ## v1.2.0 (2026-12-05)
 
 ### The upper Wedzin Kwa (Morice) floodplain, 10,898 new photos (#54)

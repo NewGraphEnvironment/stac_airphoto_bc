@@ -37,6 +37,8 @@ for (id in ids) {
   }
 
   aoi <- aoi_resolve(id)
+  # A floodplain's cache must be the one built for this source, as 01 checks (#65).
+  aoi_source_check(aoi, id)
 
   # Same DEM as 01_fetch.R, or this samples a different set than the pipeline
   # selects — which is the whole point of the stage. Read-only: 01_fetch.R builds
