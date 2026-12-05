@@ -1,6 +1,6 @@
 # stac_airphoto_bc
 
-## Unreleased
+## v1.2.0 (2026-12-05)
 
 ### The upper Wedzin Kwa (Morice) floodplain, 10,898 new photos (#54)
 

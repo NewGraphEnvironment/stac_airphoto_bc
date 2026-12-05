@@ -12,13 +12,13 @@ STAC pipeline for BC historical air photos — fetch, georef, COG, S3, STAC cata
 
 ## Current State
 
-- 10,101 georeferenced thumbnail COGs, 1967–2019, rebuilt under #23 (published 2026-09-27) and again on fly 0.19.0 under #36 (published 2026-09-29), where grayscale became Gray + Alpha
+- 20,999 georeferenced thumbnail COGs, 1967–2019. The 10,101 published before #54 were rebuilt under #23 (published 2026-09-27) and again on fly 0.19.0 under #36 (published 2026-09-29), where grayscale became Gray + Alpha
 - #53, published 2026-12-04 as v1.1.0: 272 frames whose footprint turned at a flight-line end under fly 0.20+ were rebuilt on fly 0.24.2, plus `888782`, which now reaches Neexdzii Kwa. The other 9,828 were reused byte for byte and keep fly 0.19.0 as their provenance
-- #54 adds the upper Wedzin Kwa (Morice) ff04 floodplain, `morr_ff04`: 01 selects 12,554 frames, two of which fly cannot warp (`georef_failed`), so 12,552 reach the collection, 10,898 of them new: 20,999 items once published as v1.2.0. Built locally; the sync, registration and tag follow the merge. Its 81 1964 `bc4xxx` frames are withheld as `no_rotation_rule` until their rolls are measured (#60)
+- #54 adds the upper Wedzin Kwa (Morice) ff04 floodplain, `morr_ff04`: 01 selects 12,554 frames, two of which fly cannot warp (`georef_failed`), so 12,552 reach the collection, 10,898 of them new: 20,999 items, published 2026-12-05 as v1.2.0. Its 81 1964 `bc4xxx` frames are withheld as `no_rotation_rule` until their rolls are measured (#60)
 - Three regions, counted by unique frame: Neexdzii Kwa watershed (9,825), three small southeast BC AOIs (276), and the Morice floodplain (12,552, of which 1,654 are also Neexdzii Kwa frames): 20,999. Once MORR is published and `06_catalogue_fetch.R` re-run, the next 01 selects for `neexdzii_kwa` every published frame in its window, so 776 MORR frames that miss the Neexdzii Kwa join its selection with basis `published` (9,825 → 10,601; the overlap 1,654 → 2,430). The total does not change
-- 33.2 GiB of thumbnails on S3 (`s3://stac-airphoto-bc`, measured 2026-09-29). The pre-#23 collection and item JSONs are in `backup/*20260927T003819*`, the pre-#36 ones in `backup/*20260929T063100*`, the pre-#47 (`nge:`-named) ones in `backup/*20261010T175309*`, the pre-#53 ones in `backup/*20261204T145321*`
+- 69.5 GiB of thumbnails on S3 (`s3://stac-airphoto-bc`, 20,999 objects, measured 2026-12-05). The pre-#23 collection and item JSONs are in `backup/*20260927T003819*`, the pre-#36 ones in `backup/*20260929T063100*`, the pre-#47 (`nge:`-named) ones in `backup/*20261010T175309*`, the pre-#53 ones in `backup/*20261204T145321*`, the pre-#54 ones in `backup/*20261205T002313*`
 - Registered on pgstac via `images.a11s.one`
-- Versioned as a catalogue (v1.1.0, 2026-12-04): a tag names a **published** state, cut when a sync publishes, never by a PR merge. `NEWS.md` carries `## Unreleased` until then; `pyproject.toml`'s `version` is not the release
+- Versioned as a catalogue (v1.2.0, 2026-12-05): a tag names a **published** state, cut when a sync publishes, never by a PR merge. `NEWS.md` carries `## Unreleased` until then; `pyproject.toml`'s `version` is not the release
 - GDAL metadata tags embedded in each COG (visible in QGIS)
 - STAC item titles: `airp_id — roll_frame — date`
 - Every item carries `file:checksum` and its build provenance (#23, #30); versioning on
