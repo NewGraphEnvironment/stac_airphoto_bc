@@ -376,7 +376,7 @@ diagonal over the same 20,999 catalogue rows (`06_catalogue_fetch.R`).
 - `fly_fetch(overwrite = FALSE)` skips existing files on disk
 - `fly_georef(overwrite = FALSE)` reuses a GeoTIFF only when `data/raw/georef/manifest.csv` records the same rotation, bearing, footprint digest and source-JPG md5 (`source_md5`), and it was written by this fly or one a reuse check passed, and by a committed tree or this same tree (Reuse across a fly bump); otherwise `02_georef.R` deletes it first. `03_cog.py` refuses any GeoTIFF the manifest and the ledgers do not vouch for, and any orphan COG
 - The manifest also records each source JPG's sha256 (`source_sha256`, #62, lower-case hex), from the same read as its md5, for #52's receipts. It keys nothing, and no item field or COG tag comes from it. Not the floodplain GeoPackage's `source_sha256`, which is in `data/centroids/<aoi>.source.json`. A manifest from before #62 is refused by 02; `Rscript scripts/georef_manifest-migrate.R` fills the column from the JPGs on disk, only where a file still matches its `source_md5`, and leaves the rest blank and reported. Run it once on any clone with a data tree
-- A source JPG that is empty, or lacks the JPEG start- or end-of-image marker (an error page, a cut-short download), is deleted by 01 and ledgered `fetch_failed`; 02 refuses one it still meets, naming it
+- A source JPG that is empty, or lacks the JPEG start- or end-of-image marker (an error page, a cut-short download), is deleted by 01, which inspects every fetched file left on disk, failed transfers included, and ledgered `fetch_failed`; 02 refuses one it still meets, naming it
 - `03_cog.py` rewrites every COG but replaces the file only when the bytes differ
 
 ### Known issues

@@ -1045,12 +1045,16 @@ ok("the md5 and sha256 calls give the published vectors for 'abc'",
 
 message("\n# aoi_fetch_drop_broken() (#62 review 5)\n")
 
-fr <- tibble::tibble(airp_id = c(1L, 2L, 3L), url = "u",
-                     dest = c(good, put("page.jpg", charToRaw("<html>503</html>")), NA_character_),
-                     success = c(TRUE, TRUE, FALSE))
+# fly_fetch() reports a transfer cut short as failed but leaves the partial file,
+# which 02 would still pick up off disk (round 1): row 4.
+fr <- tibble::tibble(airp_id = c(1L, 2L, 3L, 4L), url = "u",
+                     dest = c(good, put("page.jpg", charToRaw("<html>503</html>")), NA_character_,
+                              put("partial.jpg", jpeg_bytes[1:6])),
+                     success = c(TRUE, TRUE, FALSE, FALSE))
 got <- suppressMessages(aoi_fetch_drop_broken(fr))
 ok("a downloaded error page is deleted and marked failed",
-   identical(got$success, c(TRUE, FALSE, FALSE)) && !file.exists(fr$dest[2]))
+   identical(got$success, c(TRUE, FALSE, FALSE, FALSE)) && !file.exists(fr$dest[2]))
+ok("  ... a failed transfer's partial file is deleted too", !file.exists(fr$dest[4]))
 ok("  ... a whole JPEG is kept", file.exists(good))
 ok("a fetch with nothing broken comes back unchanged",
    identical(aoi_fetch_drop_broken(fr[c(1, 3), ]), fr[c(1, 3), ]))

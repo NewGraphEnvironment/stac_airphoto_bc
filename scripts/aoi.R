@@ -491,21 +491,22 @@ aoi_source_inspect <- function(paths) {
   out
 }
 
-#' Delete every successfully fetched thumbnail that is not a whole JPEG, and mark
-#' it failed
+#' Delete every fetched thumbnail on disk that is not a whole JPEG, and mark it failed
 #'
 #' `fly_fetch()` counts any non-empty file as downloaded, and skips one already on
-#' disk, so an error page or a cut-short download would otherwise reach 02 and stop
-#' it on every run, re-fetched with the same bytes (#62). Here such a file is
-#' removed and its frame ledgered `fetch_failed` by 01; the next 01 downloads it
-#' again. `fetch_results` is `fly_fetch()`'s: `airp_id`, `dest`, `success`.
+#' disk; a transfer cut short it reports failed but leaves on disk. 02 takes every
+#' `.jpg` on disk that matches the selection, whatever 01 ledgered, so any of these
+#' would reach 02 and stop it (#62). Every row whose file exists is inspected,
+#' failed ones included: a broken file is removed and its frame marked failed, so
+#' 01 ledgers it `fetch_failed` and the next 01 downloads it again.
+#' `fetch_results` is `fly_fetch()`'s: `airp_id`, `dest`, `success`.
 aoi_fetch_drop_broken <- function(fetch_results) {
-  ok <- which(fetch_results$success %in% TRUE)
-  if (!length(ok)) return(fetch_results)
-  ins <- aoi_source_inspect(fetch_results$dest[ok])
-  bad <- ok[!is.na(ins$why)]
+  on_disk <- which(!is.na(fetch_results$dest) & file.exists(fetch_results$dest))
+  if (!length(on_disk)) return(fetch_results)
+  ins <- aoi_source_inspect(fetch_results$dest[on_disk])
+  bad <- on_disk[!is.na(ins$why)]
   if (!length(bad)) return(fetch_results)
-  message("  ", length(bad), " downloaded thumbnail(s) are not whole JPEGs; deleted and ",
+  message("  ", length(bad), " fetched thumbnail(s) are not whole JPEGs; deleted and ",
           "ledgered fetch_failed: ",
           paste0(fetch_results$dest[bad], " (", ins$why[!is.na(ins$why)], ")", collapse = "; "))
   unlink(fetch_results$dest[bad])
