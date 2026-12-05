@@ -182,8 +182,8 @@ Note: the branch moved while I reviewed. HEAD is now `3b6ec70` (the tests). Phas
 7. **Missed from the issue:** nothing in its work list. But the expected numbers are carried over from it uncorrected for the union (A1), and the rotation coverage was never measured (B1).
 
 ### Critical files for implementation
-- /Users/airvine/Projects/repo/stac_airphoto_bc/scripts/aoi.R: `aoi_rotation_default()` (206-215), `aoi_source_check()` and `aoi_source_write()` (staged ~1279-1305), `aoi_dem()` (staged 1424-1460), `aoi_georef_manifest_unvouch()` (721-759)
-- /Users/airvine/Projects/repo/stac_airphoto_bc/scripts/01_fetch.R: the union selection (203-247), the `norot` stop (251-260; staged 268), the source check (staged 57)
-- /Users/airvine/Projects/repo/stac_airphoto_bc/scripts/03_cog.py: `load_windows()` (300-334), `run_constants()` (336-356), `vouched()` and `reuse_refused()` (365-408)
-- /Users/airvine/Projects/repo/stac_airphoto_bc/scripts/05_stac_register.py: `load_build_meta()` (135-152), centroid last-wins (169)
-- /Users/airvine/Projects/repo/stac_airphoto_bc/planning/active/task_plan.md
+- scripts/aoi.R: `aoi_rotation_default()` (206-215), `aoi_source_check()` and `aoi_source_write()` (staged ~1279-1305), `aoi_dem()` (staged 1424-1460), `aoi_georef_manifest_unvouch()` (721-759)
+- scripts/01_fetch.R: the union selection (203-247), the `norot` stop (251-260; staged 268), the source check (staged 57)
+- scripts/03_cog.py: `load_windows()` (300-334), `run_constants()` (336-356), `vouched()` and `reuse_refused()` (365-408)
+- scripts/05_stac_register.py: `load_build_meta()` (135-152), centroid last-wins (169)
+- planning/active/task_plan.md

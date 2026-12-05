@@ -15,7 +15,8 @@ from 10,101 items to 20,999.
 81 frames from 1964, on four `bc4xxx` rolls, reach the floodplain and are withheld as
 `no_rotation_rule`. No roll of that series has been measured and there is no series
 rule, so their scan orientation is unknown, and a guess, if wrong, would turn them a
-quarter turn. They are listed in `data/reports/morr_ff04.md` and wait on #60. A film
+quarter turn. They are counted in `data/reports/morr_ff04.md`, and #60 names their rolls and
+measures them. A film
 frame already published is never withheld; one with no rotation still stops `01_fetch.R`.
 
 Every published frame is unchanged. All 10,101 GeoTIFFs and COGs were reused, and

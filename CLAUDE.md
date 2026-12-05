@@ -226,9 +226,9 @@ AOIs therefore share a frame rather than publishing it twice.
 outcome, reconciled against the centroid cache. `data/reports/<id>.md` renders
 from it.
 
-Every 01 run that includes `morr_ff04` (a run naming no AOI does), and
-`00_review_samples.R`, read the live `morr_all_ff04` item and its asset (images.a11s.one
-and the stac-floodplains-bc bucket); if either is down, 01 stops before the first fetch.
+An 01 run that includes `morr_ff04` reads the live `morr_all_ff04` item and its asset
+(images.a11s.one and the stac-floodplains-bc bucket); if either is down, 01 stops before
+the first fetch.
 
 The only database the pipeline touches is fwapg, for the Neexdzii Kwa watershed polygon
 (`fresh::frs_watershed_at_measure()`). Point `fresh` at any fwapg instance for one run,

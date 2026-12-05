@@ -43,4 +43,4 @@ written for `all_ff04`/`in_wsg = TRUE` (473.4 km2), `aoi_source_check()` returne
 - The query shape (bbox + 8 km) contains every point within 8 km of the outline. bcdata 0.5.3 pages and unions the geometry (`sf_text()`), and the new duplicate-`airp_id` check covers unstable paging. `curl_fetch_disk()` gives the status, `timeout_ms` is whole milliseconds, R's `$` anchor does not match before a trailing newline, `bbox + c(...)` keeps class `bbox`, and `fl_dem_aoi()` accepts an `sfc`. The item's asset href is absolute and carries a `1220…` checksum (probed live). `.source.json` and `.parquet.tmp` do not match `centroids.py`'s `*.parquet` glob.
 - `Rscript tests/test_aoi.R`: all assertions passed on the staged tree.
 
-/Users/airvine/Projects/repo/stac_airphoto_bc/planning/active/review-round1.md
+planning/active/review-round1.md

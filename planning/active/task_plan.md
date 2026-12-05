@@ -82,6 +82,7 @@ Approved by the owner at the plan gate, 2026-12-04.
 - [ ] `/planning-archive` (README with Measurement and Evidence), `/gh-pr-push`
 
 ## Owed at the end (reported, done after merge)
+- [ ] After the publish (it moves `pipeline_sha`): two error remedies still prescribe `FORCE_REFRESH = TRUE`, `scripts/03_cog.py:329-330` and `scripts/aoi.R:243` (pinned by `tests/test_aoi.R:604-606`); make them name the caches to delete (round 5)
 - [ ] After the publish (it moves `pipeline_sha`): `scripts/georef_reuse-check.R:37` says `--n=20000` covers every selected frame; since #54 it takes `--n=30000` (round 4)
 - [ ] Publish: back up the collection and item JSONs, `04_s3_upload.R`, `stacs register --mode drift`, `stacs verify`, `cog_render-compare.py --expect-same` on the named frames, tag **v1.2.0** once the sync publishes, re-run `06_catalogue_fetch.R`; mark #54 done by hand afterwards
 

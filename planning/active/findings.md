@@ -140,3 +140,12 @@ The window centroids, roll neighbours and MRDEM crop are written in the pipeline
   - the README's rotation sentence was fixed;
   - the `FORCE_REFRESH` advice in `scripts/README.md` was qualified;
   - dated measurements elsewhere (`1,775 of 9,976`, `249/9,990`, `~11 min`) predate #54 and are left.
+
+## Code-check round 5 (`review-round5.md`, branch, claims), defects inside round 4's fixes
+
+- **Mechanism.** Each wrong claim took its number or set from the artifact nearest to hand and stated it about another population: 01's selection as the collection, MORR's rolls as "every other series", the default run as every run. And a changed fact kept its old form in its copies. The enumeration, about 55 claims, reconciles every number: the union of the five ledgers' `selected` ids equals the collection's 20,999 links.
+- **Fixed:**
+  - NEWS claimed the report lists the 81 withheld frames; it counts them, and #60 names the rolls.
+  - CLAUDE.md's live-asset sentence was found wrong a second time, so it was cut back to the 01 claim alone rather than reworded again.
+- **Deferred** (scripts/, after the publish): two error remedies prescribing `FORCE_REFRESH`.
+- **Home-directory paths** in two committed review files were made repo-relative. History was not rewritten: the same path already appears in four files published on `main`, and a rebase would change `fcad261`, the `pipeline_sha` every new item and COG names.
