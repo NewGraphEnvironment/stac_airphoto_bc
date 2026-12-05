@@ -455,6 +455,22 @@ aoi_georef_manifest_path <- function() file.path("data", "raw", "georef", "manif
 #' page, a cut-short download) is refused, every such path named, before anything
 #' is deleted or warped. All 20,999 sources published by v1.2.0 pass (2026-12-05).
 aoi_source_hashes <- function(paths) {
+  out <- aoi_source_inspect(paths)
+  bad <- !is.na(out$why)
+  if (any(bad)) {
+    stop(sum(bad), " source thumbnail(s) cannot be used: ",
+         paste0(out$source[bad], " (", out$why[bad], ")", collapse = "; "),
+         ". Delete each and re-run 01_fetch.R for its AOI, which downloads it again.",
+         call. = FALSE)
+  }
+  out[, c("source", "source_md5", "source_sha256")]
+}
+
+#' `aoi_source_hashes()` without the refusal: one row per path, with `why` it
+#' cannot be used (NA when it can) and blank hashes where it cannot. For callers
+#' that report a broken file rather than stop on it: 01 after a download, and the
+#' manifest backfill.
+aoi_source_inspect <- function(paths) {
   n <- length(paths)
   out <- tibble::tibble(source = as.character(paths), source_md5 = character(n),
                         source_sha256 = character(n), why = NA_character_)
@@ -472,14 +488,57 @@ aoi_source_hashes <- function(paths) {
     out$source_md5[i] <- digest::digest(b, algo = "md5", serialize = FALSE)
     out$source_sha256[i] <- digest::digest(b, algo = "sha256", serialize = FALSE)
   }
-  bad <- !is.na(out$why)
-  if (any(bad)) {
-    stop(sum(bad), " source thumbnail(s) cannot be used: ",
-         paste0(out$source[bad], " (", out$why[bad], ")", collapse = "; "),
-         ". Delete each and re-run 01_fetch.R for its AOI, which downloads it again.",
-         call. = FALSE)
+  out
+}
+
+#' Delete every successfully fetched thumbnail that is not a whole JPEG, and mark
+#' it failed
+#'
+#' `fly_fetch()` counts any non-empty file as downloaded, and skips one already on
+#' disk, so an error page or a cut-short download would otherwise reach 02 and stop
+#' it on every run, re-fetched with the same bytes (#62). Here such a file is
+#' removed and its frame ledgered `fetch_failed` by 01; the next 01 downloads it
+#' again. `fetch_results` is `fly_fetch()`'s: `airp_id`, `dest`, `success`.
+aoi_fetch_drop_broken <- function(fetch_results) {
+  ok <- which(fetch_results$success %in% TRUE)
+  if (!length(ok)) return(fetch_results)
+  ins <- aoi_source_inspect(fetch_results$dest[ok])
+  bad <- ok[!is.na(ins$why)]
+  if (!length(bad)) return(fetch_results)
+  message("  ", length(bad), " downloaded thumbnail(s) are not whole JPEGs; deleted and ",
+          "ledgered fetch_failed: ",
+          paste0(fetch_results$dest[bad], " (", ins$why[!is.na(ins$why)], ")", collapse = "; "))
+  unlink(fetch_results$dest[bad])
+  kept <- fetch_results$dest[bad][file.exists(fetch_results$dest[bad])]
+  if (length(kept)) {
+    stop("Could not delete ", length(kept), " broken thumbnail(s), e.g. ",
+         paste(utils::head(kept, 3), collapse = ", "), ".", call. = FALSE)
   }
-  out[, c("source", "source_md5", "source_sha256")]
+  fetch_results$success[bad] <- FALSE
+  fetch_results
+}
+
+#' Fill `source_sha256` on manifest rows that lack it, from the JPGs on disk (#62)
+#'
+#' Only where the file still hashes to the row's `source_md5`: a row whose source
+#' is missing, broken or changed gets none, and is returned in `reported` with why,
+#' never refused. Nothing is downloaded. Rows that have a value keep it, so a
+#' second run changes nothing. `manifest` is read as text (every column).
+aoi_georef_manifest_add_sha256 <- function(manifest) {
+  if (!"source_sha256" %in% names(manifest)) manifest$source_sha256 <- NA_character_
+  manifest$source_sha256[!is.na(manifest$source_sha256) & !nzchar(manifest$source_sha256)] <- NA
+  todo <- which(is.na(manifest$source_sha256))
+  ins <- aoi_source_inspect(manifest$source[todo])
+  why <- ins$why
+  why[is.na(why) & ins$source_md5 != manifest$source_md5[todo]] <-
+    "md5 no longer matches source_md5"
+  fill <- is.na(why)
+  manifest$source_sha256[todo[fill]] <- ins$source_sha256[fill]
+  list(manifest = manifest,
+       filled = sum(fill),
+       reported = tibble::tibble(dest = manifest$dest[todo[!fill]],
+                                 source = manifest$source[todo[!fill]],
+                                 why = why[!fill]))
 }
 
 aoi_georef_manifest_read <- function() {
@@ -1142,6 +1201,37 @@ aoi_catalogue_ref_types <- function(rows) {
     }
   }
   as.data.frame(ref, stringsAsFactors = FALSE, optional = TRUE)
+}
+
+#' 06's batches bound into one frame, each cast to `aoi_catalogue_ref_types()`
+aoi_catalogue_bind <- function(rows) {
+  ref <- aoi_catalogue_ref_types(rows)
+  dplyr::bind_rows(lapply(rows, aoi_match_types, ref = ref))
+}
+
+#' Refuse a catalogue snapshot whose column classes moved from the one it replaces
+#'
+#' A column the batches type differently than before (integer to double, say)
+#' would reach the backfill and publish `12.0` for `12` (#62 review). `old` is the
+#' snapshot on disk, or NULL when there is none.
+aoi_catalogue_check_types <- function(new, old) {
+  if (is.null(old)) return(invisible(TRUE))
+  cls <- function(x) vapply(x, function(c) class(c)[1], character(1))
+  a <- cls(old); b <- cls(new)
+  both <- intersect(names(a), names(b))
+  moved <- both[a[both] != b[both]]
+  gone <- setdiff(names(a), names(b)); added <- setdiff(names(b), names(a))
+  if (length(moved) || length(gone) || length(added)) {
+    stop("The catalogue's columns moved from the snapshot this run replaces: ",
+         paste(c(sprintf("`%s` %s -> %s", moved, a[moved], b[moved]),
+                 if (length(gone)) paste0("gone: ", paste(gone, collapse = ", ")),
+                 if (length(added)) paste0("new: ", paste(added, collapse = ", "))),
+               collapse = "; "),
+         ". Nothing was written. If the change is meant, check what the backfill and ",
+         "aoi_published_ids() make of it, then move the old snapshot aside and re-run.",
+         call. = FALSE)
+  }
+  invisible(TRUE)
 }
 
 # --- Registry -------------------------------------------------------------

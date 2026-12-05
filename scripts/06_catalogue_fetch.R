@@ -146,9 +146,7 @@ for (i in seq_along(batches)) {
 # all null (`ground_sample_distance`, batch 5 of 42 over v1.2.0's 20,999 ids) has
 # it as character beside batches where it is integer, and bind_rows() refuses
 # (#62). The batches holding values set each column's type.
-ref <- aoi_catalogue_ref_types(rows)
-catalogue <- dplyr::bind_rows(lapply(rows, aoi_match_types, ref = ref)) |>
-  dplyr::distinct(airp_id, .keep_all = TRUE)
+catalogue <- aoi_catalogue_bind(rows) |> dplyr::distinct(airp_id, .keep_all = TRUE)
 
 # --- Reconcile against the denominator -------------------------------------
 
@@ -205,6 +203,9 @@ message("georef_metadata_ind neither Y nor N: ", unrecognised)
 # --- Write ------------------------------------------------------------------
 # Via a temp file: a redirect or an interrupted write leaves a zero-byte parquet
 # that a later file.exists() guard would bless.
+
+aoi_catalogue_check_types(
+  catalogue, if (file.exists(OUT_PATH)) arrow::read_parquet(OUT_PATH) else NULL)
 
 dir.create(OUT_DIR, recursive = TRUE, showWarnings = FALSE)
 tmp <- paste0(OUT_PATH, ".tmp")

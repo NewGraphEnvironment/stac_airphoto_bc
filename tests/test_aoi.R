@@ -656,10 +656,11 @@ ok("  ... naming the column and the value",
 
 message("\n# aoi_catalogue_ref_types()\n")
 
-bind_like_06 <- function(rows) {
-  ref <- aoi_catalogue_ref_types(rows)
-  dplyr::bind_rows(lapply(rows, aoi_match_types, ref = ref))
-}
+# 06 binds through aoi_catalogue_bind(), so these drive 06's own code.
+bind_like_06 <- aoi_catalogue_bind
+ok("06 binds its batches through aoi_catalogue_bind()",
+   any(grepl("aoi_catalogue_bind(rows)", readLines("scripts/06_catalogue_fetch.R"), fixed = TRUE)) &&
+     !any(grepl("bind_rows(rows)", readLines("scripts/06_catalogue_fetch.R"), fixed = TRUE)))
 b_int  <- data.frame(airp_id = 1:2, ground_sample_distance = c(12L, NA), d = as.Date(c("2000-01-01", NA)))
 b_null <- data.frame(airp_id = 3:4, ground_sample_distance = c(NA_character_, NA), d = c(NA_character_, NA))
 got <- tryCatch(bind_like_06(list(b_int, b_null)), error = function(e) NULL)
@@ -676,6 +677,16 @@ msg <- refusal(aoi_catalogue_ref_types(list(data.frame(g = 1L), data.frame(g = a
 ok("batches whose values disagree on a type abort", !is.na(msg))
 ok("  ... naming the column", !is.na(msg) && grepl("`g`", msg, fixed = TRUE))
 ok("no batches give no reference", is.null(aoi_catalogue_ref_types(list())))
+
+snap_old <- data.frame(airp_id = 1L, ground_sample_distance = 12L, photo_date = as.Date("2000-01-01"))
+ok("a snapshot with the old classes passes",
+   is.na(refusal(aoi_catalogue_check_types(snap_old, snap_old))) &&
+     is.na(refusal(aoi_catalogue_check_types(snap_old, NULL))))
+msg <- refusal(aoi_catalogue_check_types(transform(snap_old, ground_sample_distance = 12.5), snap_old))
+ok("a column whose class moved is refused before the write (review 6)",
+   !is.na(msg) && grepl("`ground_sample_distance` integer -> numeric", msg, fixed = TRUE))
+msg <- refusal(aoi_catalogue_check_types(snap_old[, 1:2], snap_old))
+ok("  ... as is a column gone", !is.na(msg) && grepl("gone: photo_date", msg, fixed = TRUE))
 
 # --- Georeferencing in parallel (#55) ---------------------------------------
 # The jobs here stand in for fly_georef() with functions that return its result
@@ -853,6 +864,12 @@ ra2 <- mr2[mr2$dest == "t/1970/a.tif", ]
 ok("a reused frame's source path is refreshed, its provenance kept",
    identical(ra2$source, "moved/a.jpg") && identical(ra2$fly_sha, "oldfly") &&
      identical(ra2$pipeline_sha, "oldpipe"))
+old_r3 <- old_r; old_r3$source_sha256 <- NA_character_
+want_r3 <- want_r; want_r3$source_sha256 <- c("fresh", "fresh_b")
+ra3 <- aoi_georef_manifest_merge(old_r3, want_r3, res_r, reused = "t/1970/a.tif")
+ra3 <- ra3[ra3$dest == "t/1970/a.tif", ]
+ok("  ... and its source_sha256 is this run's hash, not the old row's (#62)",
+   identical(ra3$source_sha256, "fresh") && identical(ra3$fly_sha, "oldfly"))
 ok("a reused frame with no row to keep is refused, naming it",
    grepl("t/1970/b.tif", refusal(aoi_georef_manifest_merge(old_r, want_r, res_r,
                                                            reused = "t/1970/b.tif")), fixed = TRUE))
@@ -1014,6 +1031,52 @@ ok("every broken source is named in one refusal",
    !is.na(msg) && grepl("^4 source", msg) &&
      all(vapply(basename(broken), grepl, logical(1), x = msg, fixed = TRUE)))
 ok("no sources give no rows", nrow(aoi_source_hashes(character())) == 0L)
+
+# Fixed vectors, independent of every implementation (FIPS 180-2, RFC 1321): a
+# change of format here would move every reuse key 02 and 03 compare.
+abc <- put("abc.bin", charToRaw("abc"))
+ins <- aoi_source_inspect(abc)
+ok("inspect reports a non-JPEG without stopping", grepl("not a JPEG", ins$why))
+abc_md5 <- digest::digest(charToRaw("abc"), algo = "md5", serialize = FALSE)
+abc_sha <- digest::digest(charToRaw("abc"), algo = "sha256", serialize = FALSE)
+ok("the md5 and sha256 calls give the published vectors for 'abc'",
+   identical(abc_md5, "900150983cd24fb0d6963f7d28e17f72") &&
+     identical(abc_sha, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))
+
+message("\n# aoi_fetch_drop_broken() (#62 review 5)\n")
+
+fr <- tibble::tibble(airp_id = c(1L, 2L, 3L), url = "u",
+                     dest = c(good, put("page.jpg", charToRaw("<html>503</html>")), NA_character_),
+                     success = c(TRUE, TRUE, FALSE))
+got <- suppressMessages(aoi_fetch_drop_broken(fr))
+ok("a downloaded error page is deleted and marked failed",
+   identical(got$success, c(TRUE, FALSE, FALSE)) && !file.exists(fr$dest[2]))
+ok("  ... a whole JPEG is kept", file.exists(good))
+ok("a fetch with nothing broken comes back unchanged",
+   identical(aoi_fetch_drop_broken(fr[c(1, 3), ]), fr[c(1, 3), ]))
+
+message("\n# aoi_georef_manifest_add_sha256() (#62)\n")
+
+moved <- put("moved.jpg", jpeg_bytes)
+man <- tibble::tibble(
+  dest = c("t/good.tif", "t/moved.tif", "t/gone.tif", "t/cut.tif", "t/done.tif"),
+  source = c(good, moved, file.path(sh_dir, "nowhere.jpg"), broken[["cut"]], good),
+  source_md5 = c(h$source_md5, "0123", "x", "y", h$source_md5),
+  source_sha256 = c(NA, NA, NA, "", "kept"))
+writeBin(as.raw(c(jpeg_bytes[1:4], 0x01, jpeg_bytes[6:12])), moved)
+bf <- aoi_georef_manifest_add_sha256(man)
+ok("a row whose JPG still matches its md5 is filled",
+   identical(bf$manifest$source_sha256[1], h$source_sha256) && bf$filled == 1L)
+ok("  ... a changed, missing or broken one is left blank and reported, not refused",
+   all(is.na(bf$manifest$source_sha256[2:4])) &&
+     setequal(bf$reported$dest, c("t/moved.tif", "t/gone.tif", "t/cut.tif")) &&
+     grepl("md5", bf$reported$why[bf$reported$dest == "t/moved.tif"]))
+ok("  ... a row that has a value keeps it", identical(bf$manifest$source_sha256[5], "kept"))
+bf2 <- aoi_georef_manifest_add_sha256(bf$manifest)
+ok("a second run fills nothing new and changes nothing",
+   bf2$filled == 0L && identical(bf2$manifest, bf$manifest))
+ok("a manifest with no source_sha256 column gains one",
+   "source_sha256" %in% names(aoi_georef_manifest_add_sha256(man[, -4])$manifest))
 unlink(sh_dir, recursive = TRUE)
 
 
