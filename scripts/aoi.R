@@ -531,7 +531,9 @@ aoi_georef_manifest_add_sha256 <- function(manifest) {
   todo <- which(is.na(manifest$source_sha256))
   ins <- aoi_source_inspect(manifest$source[todo])
   why <- ins$why
-  why[is.na(why) & ins$source_md5 != manifest$source_md5[todo]] <-
+  # NA-safe: a blank source_md5 matches nothing (round 2), never everything.
+  was <- manifest$source_md5[todo]
+  why[is.na(why) & (is.na(was) | !nzchar(was) | ins$source_md5 != was)] <-
     "md5 no longer matches source_md5"
   fill <- is.na(why)
   manifest$source_sha256[todo[fill]] <- ins$source_sha256[fill]

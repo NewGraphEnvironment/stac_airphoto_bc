@@ -1079,6 +1079,9 @@ ok("  ... a row that has a value keeps it", identical(bf$manifest$source_sha256[
 bf2 <- aoi_georef_manifest_add_sha256(bf$manifest)
 ok("a second run fills nothing new and changes nothing",
    bf2$filled == 0L && identical(bf2$manifest, bf$manifest))
+nomd5 <- aoi_georef_manifest_add_sha256(man[1, ] |> transform(source_md5 = NA_character_))
+ok("a row with no source_md5 to match is reported, not filled (round 2)",
+   nomd5$filled == 0L && is.na(nomd5$manifest$source_sha256) && nrow(nomd5$reported) == 1L)
 ok("a manifest with no source_sha256 column gains one",
    "source_sha256" %in% names(aoi_georef_manifest_add_sha256(man[, -4])$manifest))
 unlink(sh_dir, recursive = TRUE)
