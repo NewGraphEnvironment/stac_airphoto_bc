@@ -23,3 +23,18 @@
   Every new guard is mutation-checked.
 - Plan review: `review-plan.md`, folded into `task_plan.md`.
 - Next: Phase 3, from this commit, clean tree.
+
+## Phase 3, 2026-12-05
+- Completed: the local build on `fcad261`:
+  - 01: 26.7 min, then a retry of 43.7 min after a transient cluster failure;
+  - the gate before 02, which passed;
+  - 02: 31.7 min, 10,900 to write and 2 `georef_failed`;
+  - 03: 23.3 min, 10,898 written and 10,101 unchanged byte for byte;
+  - 05: 8.2 min, 20,999 items, none of the published missed;
+  - `stac_validate.py` passes;
+  - the old item JSONs are byte-identical to the bucket;
+  - the render check.
+  Numbers are in `findings.md` and logs in `data/logs/rebuild54/`.
+- Filed #60 (measure the 1964 `bc4xxx` rolls).
+- Nothing published.
+- Next: Phase 4 docs.

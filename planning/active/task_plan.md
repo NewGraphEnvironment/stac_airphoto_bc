@@ -56,18 +56,18 @@ Approved by the owner at the plan gate, 2026-12-04.
 - [x] `/code-check` (three-round floor) over the branch's code **before** Phase 3, committed clean. The build stamps this commit's `pipeline_sha`, and any later change to `scripts/` means re-running 01–05. The build starts only from a clean, committed tree
 
 ## Phase 3: Local build (nothing published)
-- [ ] Snapshot the pre-build state to `data/_pre54/`: windows, ledgers, manifest, `data/stac` item JSON sha256. Move the staged MORR caches to `data/_pre54/staged/`
-- [ ] `Rscript scripts/01_fetch.R` (every AOI, one commit). Record:
+- [x] Snapshot the pre-build state to `data/_pre54/`: windows, ledgers, manifest, `data/stac` item JSON sha256. Move the staged MORR caches to `data/_pre54/staged/`
+- [x] `Rscript scripts/01_fetch.R` (every AOI, one commit). Record:
   - the MORR window, neighbours and selection, counted by unique id. Expected, from the plan review's measurement on the staged cache: about 12,635 selected (11,533 by footprint plus about 1,102 already published), about 1,654 shared with `neexdzii_kwa`, about 10,981 new less the withheld `bc4xxx`, and about 21,082 in the collection;
   - the frame-id difference from the staged window;
   - the time taken;
   - that `neexdzii_kwa`, se_a, se_b and se_c select exactly what they did before
-- [ ] **Gate before 02:** run 03's own `load_windows()` dry, which exits on any disagreement between windows over every shared in-window frame (about 3,083). Also diff `footprint_digest` and `footprint_bearing` over all of them. And diff `footprint_digest` of every `neexdzii_kwa` and se_* window row against `data/_pre54/window`, which must be 0. A disagreement stops here, before 02 can delete a published GeoTIFF
-- [ ] Count `no_rotation_rule` frames, and those that 01's whole-window `clash` check (film by media, GSD-sized) would stop on
-- [ ] `Rscript scripts/02_georef.R`, counted by unique path and mtime (02 logs reuse per AOI): every old GeoTIFF path has an unchanged mtime, about 10,981 new paths, failures counted and named
-- [ ] `uv run python scripts/03_cog.py`: 10,101 COGs unchanged byte for byte against `data/_pre54/cog_sha256.txt`, the new ones written, 0 refused
-- [ ] `uv run python scripts/05_stac_register.py --require-all-published`, then `uv run python scripts/stac_validate.py`. Every pre-existing item JSON is byte-identical to its bucket copy, and the collection's link count and extent (now from 1964) are reported
-- [ ] `uv run python scripts/cog_render-compare.py <ids>`: new MORR frames (film at `assumed_by_series`, `bc5xxx` 1975–76 "review each" frames, digital) viewed by eye, and shared frames byte-identical. Also add `data/reports/morr_ff04.md`
+- [x] **Gate before 02:** run 03's own `load_windows()` dry, which exits on any disagreement between windows over every shared in-window frame (about 3,083). Also diff `footprint_digest` and `footprint_bearing` over all of them. And diff `footprint_digest` of every `neexdzii_kwa` and se_* window row against `data/_pre54/window`, which must be 0. A disagreement stops here, before 02 can delete a published GeoTIFF
+- [x] Count `no_rotation_rule` frames, and those that 01's whole-window `clash` check (film by media, GSD-sized) would stop on
+- [x] `Rscript scripts/02_georef.R`, counted by unique path and mtime (02 logs reuse per AOI): every old GeoTIFF path has an unchanged mtime, about 10,981 new paths, failures counted and named
+- [x] `uv run python scripts/03_cog.py`: 10,101 COGs unchanged byte for byte against `data/_pre54/cog_sha256.txt`, the new ones written, 0 refused
+- [x] `uv run python scripts/05_stac_register.py --require-all-published`, then `uv run python scripts/stac_validate.py`. Every pre-existing item JSON is byte-identical to its bucket copy, and the collection's link count and extent (now from 1964) are reported
+- [x] `uv run python scripts/cog_render-compare.py <ids>`: new MORR frames (film at `assumed_by_series`, `bc5xxx` 1975–76 "review each" frames, digital) viewed by eye, and shared frames byte-identical. Also add `data/reports/morr_ff04.md`
 
 ## Phase 4: Docs and issue
 - [ ] `README.Rmd`: area list, counts, photo badge, year range. Re-render `README.md`, `README.html` and `index.html`
@@ -78,7 +78,7 @@ Approved by the owner at the plan gate, 2026-12-04.
 
 ## Phase 5: Close-out
 - [ ] `/code-check branch` over what changed since the pre-build check (docs, report), 3-round floor. A fix in `scripts/` re-runs 01–05
-- [ ] File the issue to measure the `bc4xxx` rolls
+- [x] File the issue to measure the `bc4xxx` rolls: #60
 - [ ] `/planning-archive` (README with Measurement and Evidence), `/gh-pr-push`
 
 ## Owed at the end (reported, done after merge)
