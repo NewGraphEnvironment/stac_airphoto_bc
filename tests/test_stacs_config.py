@@ -28,7 +28,7 @@ from stacs.cli import ConfigError, main as stacs_main, read_config
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "stacs.toml"
-STACS_VERSION = "0.1.1"
+STACS_VERSION = "0.6.0"
 
 _spec = importlib.util.spec_from_file_location(
     "stac_register", ROOT / "scripts" / "05_stac_register.py")

@@ -27,22 +27,24 @@ Mechanism, decided here:
   - `output`: `{name: "stac-airphoto-bc", scope: <airp_id>, schema: null}`.
   - `recipe.code`: `fly: {commit: <40>, version: "<fly_version>+<fly_sha>", dirty: false}`, which keeps `processing:software` byte-identical to today. Also `stac_airphoto_bc: {commit: <40>, version: null, dirty: false}`, left out of `processing:software` as today.
   - `recipe.inputs`: `thumbnail: {sha256: source_sha256}` and `footprint: {sha256: footprint_digest}`. The footprint covers DEM, catalogue row and bearing.
-  - `recipe.config.settings`: `rotation` (film only), `shift_x_m_3005`, `shift_y_m_3005`. `seed: null`.
+  - `recipe.config.settings`: the COG's tags as 03's own `frame_tags()` writes them (catalogue fields, footprint basis, height source, rotation and its source, placement and shift, filename), less `FLY_VERSION`, `FLY_SHA` and `PIPELINE_SHA`, which `recipe.code` holds. Every byte 03 writes besides the pixels is then in the recipe (plan review, finding 2). `seed: null`.
   - `result.parts`: `{"<quoted relative path>": {bytes, sha256}}`.
-  - `context`: `time` (COG mtime, `…Z`), `toolchain`, `lockfile_sha256`, and `inputs.thumbnail.href` (the catalogue's public thumbnail URL; no `bytes`, since a stat could name a file the sha was not taken from).
+  - `result` also carries the empty `fingerprint`, `summary` and `tolerance` blocks form v1.0.0 requires; `recipe.config.files` is `{}`.
+  - `context`: `time` (COG mtime with its microseconds, `…Z`), `toolchain` (blank R values left out), `lockfile_sha256`, and `inputs.thumbnail.href` (the catalogue's public thumbnail URL; no `bytes`, since a stat could name a file the sha was not taken from).
 - **Full commits.**
   - 02 records `fly_commit` (the full `RemoteSha`) in the manifest. The migration resolves the two existing short shas through `gh api repos/NewGraphEnvironment/fly/commits/<sha>` and refuses a result that does not start with the short sha.
   - The pipeline commit is resolved at 05 with `git rev-parse --verify <sha>^{commit}`.
   - A dirty `pipeline_sha` is refused: no commit names that code.
 - **No durable write before the checks.** Receipts are staged and promoted with the items, after every check passes (05's existing rule).
 - The writer refuses a row whose `source_sha256` is blank or not 64 lower-case hex digits (decided 2026-12-05).
+- **03 stamps the Python environment it wrote under** (`data/cog_env.json`: lock sha256, python, rasterio, its GDAL) at the end of a successful run over every frame, and deletes a stamp from another environment when it starts. 05 refuses unless the stamp is its own environment, and the receipt's Python context comes from the stamp (plan review, finding 3).
 - `require_receipt = true` lands in `stacs.toml` in this PR. Between the merge and the sync, `stacs register` refuses the published catalogue, so the owed publish syncs before it registers.
 
 ## Phase 1: stacs v0.6.0 pin, proven to move no byte
-- [ ] `pyproject.toml` tag `v0.6.0`; `uv lock --upgrade-package stacs`; diff `uv.lock` and confirm only stacs and its new deps moved (rasterio, pystac, rio-stac unchanged)
-- [ ] `tests/test_stacs_config.py`: `STACS_VERSION = "0.6.0"`; `uv run pytest tests/ -q` green
-- [ ] Before any stage runs under the new lock: `uv run python scripts/cog_rewrite-check.py` exits 0 over all 20,999 frames
-- [ ] `uv run python scripts/05_stac_register.py --out <scratch>`: every item JSON and `collection.json` is byte-identical to `data/stac` (pre-receipt code, new lock)
+- [x] `pyproject.toml` tag `v0.6.0`; `uv lock --upgrade-package stacs`; diff `uv.lock` and confirm only stacs and its new deps moved (rasterio, pystac, rio-stac unchanged)
+- [x] `tests/test_stacs_config.py`: `STACS_VERSION = "0.6.0"`; `uv run pytest tests/ -q` green
+- [x] Before any stage runs under the new lock: `uv run python scripts/cog_rewrite-check.py` exits 0 over all 20,999 frames
+- [x] `uv run python scripts/05_stac_register.py --out <scratch>`: every item JSON and `collection.json` is byte-identical to `data/stac` (pre-receipt code, new lock)
 
 ## Phase 2: 02 records who wrote each GeoTIFF, R toolchain included
 - [ ] `scripts/aoi.R`: `aoi_provenance()` also returns `fly_commit` (full `RemoteSha`) and an `aoi_toolchain()` list (`r`, `sf`, `sf_gdal`, `terra`, `terra_gdal`). The manifest schema in `aoi_georef_manifest_read()` gains those six columns. `aoi_georef_manifest_merge()` keeps them for reused rows, as it keeps `fly_version`/`fly_sha`/`pipeline_sha`
@@ -51,11 +53,13 @@ Mechanism, decided here:
 - [ ] `tests/test_aoi.R`: the reader refuses the old schema; merge keeps writer columns for reused rows and takes this run's for written ones; migrate fills `fly_commit` and refuses a wrong prefix (mocked `gh`)
 - [ ] `scripts/centroids.py`: `load_manifest()` requires `fly_commit`; Python tests updated
 - [ ] Run the migration on m1's manifest; report the counts (expect 20,999 `fly_commit` filled, 20,999 toolchains blank)
+- [ ] `Rscript scripts/georef_parallel-check.R` (the cluster and `want` rows changed): serial and parallel byte-identical (plan review, finding 7)
 
 ## Phase 3: the receipt writer, in 05
 - [ ] New `scripts/airphoto_receipt.py`:
   - `build_receipt(row, build, cog_path, rel, airp_id, thumb_url, pipeline_commit, py_toolchain, lock_sha)` → dict, in the shape above
-  - `pipeline_commit(sha12)` (git rev-parse; refuses dirty or unknown), `python_toolchain()`, `lockfile_sha256()`
+  - `pipeline_commit(sha12)` (git rev-parse; refuses dirty or unknown), `python_toolchain()`, `lockfile_sha256()`, and the settings from 03's `frame_tags()`
+- [ ] `scripts/03_cog.py`: the environment stamp (`data/cog_env.json`); 05 refuses a missing or different one
   - refusals: blank or bad `source_sha256`; `fly_commit` not starting with `fly_sha`; a part key that differs from the href's quoted path
 - [ ] `scripts/05_stac_register.py`:
   - write each receipt with `stacs.receipt.write` into a staging dir under `--out`
@@ -66,7 +70,7 @@ Mechanism, decided here:
 - [ ] `tests/test_receipt.py`:
   - shape, validated by `receipt.validate`
   - each refusal
-  - `item_problems(item) == []`, and `item_verdict` reads `same` for an item against its own receipt
+  - `item_problems(item) == []`, and `item_verdict` reads `same` for an item against its own receipt, with a negative control (a tampered checksum reads `inconsistent`) and no note saying an asset went uncompared
   - **the owner's property**: `recipe_id` moves when the source sha, footprint digest, rotation, shift, fly commit or pipeline commit moves. It does not move when only the lock, the toolchain or the time moves. `receipt.compare()` of two such receipts names only the `context.*` and `result.parts` differences
 
 ## Phase 4: validation and the declared rule
@@ -74,17 +78,22 @@ Mechanism, decided here:
   - its receipt file exists and its sha256 is the `receipt` asset's checksum
   - `receipt.item_problems` is empty
   - `stac_fields(receipt)` equals the item's mirrored fields
-  - `recipe.inputs.thumbnail.sha256` equals the manifest's `source_sha256`
+  - `recipe.inputs.thumbnail.sha256` equals the manifest's `source_sha256` (a guard against hand edits, not independent evidence)
+  - the receipt's settings equal the tags actually in the COG, the independent check that the recipe names what the COG was made from
   - the receipt's part equals the COG on disk
 - [ ] `stacs.toml`: `require_receipt = true` under `[catalogue]`. `tests/test_stacs_config.py`: `_item()` carries the receipt fields `stac_fields` gives; a new test shows that an item without them fails `stacs audit` (restore-the-bug check: drop the key and watch it go red)
 
-## Phase 5: local build (nothing published)
-- [ ] On a clean committed tree: `Rscript scripts/01_fetch.R` (every AOI; the code commit moved `pipeline_sha`), `Rscript scripts/02_georef.R` (expect 0 written, all reused), `uv run python scripts/03_cog.py` (expect 0 replaced)
+## Phase 5: local build (nothing published), after `/code-check branch`
+Any `scripts/` commit after this phase means re-running 01-05 and the census (plan review, finding 8).
+- [ ] `/code-check branch` before the build, its fixes committed
+- [ ] Copy `data/window/` aside. Run `Rscript scripts/01_fetch.R morr_ff04` first (the cheap probe: it needs fwapg and the live floodplain item), then every AOI on a clean committed tree. Expect `neexdzii_kwa`'s ledger to grow 9,825 → 10,601 with basis `published`, all reused, and the total to stay 20,999
+- [ ] Diff every `footprint_digest` against the copy; stop before 02 on any change (plan review, finding 9)
+- [ ] `Rscript scripts/02_georef.R` (expect 0 written, all reused), `uv run python scripts/03_cog.py` (expect 0 replaced; writes the environment stamp)
 - [ ] `uv run python scripts/05_stac_register.py --require-all-published`, then `stac_validate.py`, then `uv run stacs audit --config stacs.toml --dir data/stac --expect 20999`
 - [ ] `cog_render-compare.py --expect-same`: COGs byte-identical to the bucket
 - [ ] Measure and record in findings:
   - receipts written (20,999), distinct `recipe_id`s
-  - items whose diff against the pre-run copy touches anything but `stac_extensions`, `receipt:recipe_id`, `processing:datetime`'s spelling and the `receipt` asset (expect 0)
+  - items whose diff against the pre-run copy touches anything but `stac_extensions`, `receipt:recipe_id`, `processing:datetime`'s spelling (`+00:00` → `Z`, same instant) and the `receipt` asset (expect 0)
   - a second 05 run writes byte-identical receipts
 
 ## Phase 6: docs and follow-ups
@@ -97,7 +106,7 @@ Mechanism, decided here:
 
 ## Validation
 - [ ] Tests pass (`uv run pytest tests/ -q`, `Rscript -e 'testthat::test_file("tests/test_aoi.R")'`)
-- [ ] `/code-check branch` clean
+- [ ] `/code-check branch` clean (run before Phase 5)
 - [ ] PWF checkboxes match landed work
 - [ ] `/planning-archive` on completion
 
