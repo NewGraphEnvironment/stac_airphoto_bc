@@ -99,7 +99,9 @@ def load_manifest(path: Path = MANIFEST) -> dict:
         raise SystemExit(f"No georef manifest at {path} — run 02_georef.R.")
     with path.open() as fh:
         reader = csv.DictReader(fh)
-        missing = [k for k in ("dest", "airp_id", *PROVENANCE) if k not in (reader.fieldnames or [])]
+        # fly_commit (#52): the receipt names fly by its full commit.
+        missing = [k for k in ("dest", "airp_id", *PROVENANCE, "fly_commit")
+                   if k not in (reader.fieldnames or [])]
         if missing:
             raise SystemExit(f"Georef manifest at {path} has no {', '.join(missing)} column — "
                              "run scripts/georef_manifest-migrate.R.")

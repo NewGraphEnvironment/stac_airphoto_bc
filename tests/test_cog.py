@@ -411,7 +411,8 @@ def _manifest_row(src: Path, jpg: Path, prov: dict) -> dict:
     return {"dest": str(src), "airp_id": "7", "rotation": "90", "footprint_bearing": "12.5",
             "footprint_digest": "d", **prov, "source": str(jpg),
             "source_md5": hashlib.md5(jpg.read_bytes()).hexdigest(),
-            "source_sha256": hashlib.sha256(jpg.read_bytes()).hexdigest()}
+            "source_sha256": hashlib.sha256(jpg.read_bytes()).hexdigest(),
+            "fly_commit": prov["fly_sha"] + "0" * 28}
 
 
 def _window_row(prov: dict) -> dict:
@@ -517,9 +518,10 @@ def test_a_cog_maps_to_the_geotiff_the_manifest_keys():
 
 
 def test_source_sha256_in_the_manifest_changes_nothing_03_reads(tmp_path):
-    # 02 records source_sha256 beside source_md5 since #62, for #52's receipts. It is
-    # read by nothing in 03 or 05: the reuse key stays the md5, and no tag or item
-    # field comes from it. A blank one (a row the backfill could not vouch for) too.
+    # 02 records source_sha256 beside source_md5 since #62, for #52's receipts. Nothing
+    # in 03 reads it: the reuse key stays the md5, and no tag comes from it, so a
+    # blank one (a row the backfill could not vouch for) changes nothing here either.
+    # 05 reads it only into the receipt, which refuses a blank one (test_receipt.py).
     import csv
 
     src, row, win = _reuse_case(tmp_path, OLD)
@@ -545,6 +547,14 @@ def test_a_manifest_from_before_fly_version_is_refused(tmp_path):
     with pytest.raises(SystemExit) as e:
         load_manifest(p)
     assert "fly_version" in str(e.value)
+
+
+def test_a_manifest_from_before_fly_commit_is_refused(tmp_path):
+    """A receipt names fly by its full commit (#52); the migration adds the column."""
+    p = tmp_path / "manifest.csv"
+    p.write_text("dest,airp_id,fly_version,fly_sha,pipeline_sha\nx,1,0.1,a,b\n")
+    with pytest.raises(SystemExit, match="fly_commit.*georef_manifest-migrate.R"):
+        load_manifest(p)
 
 
 def _window_parquet(path: Path, **over):

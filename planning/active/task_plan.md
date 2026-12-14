@@ -47,12 +47,12 @@ Mechanism, decided here:
 - [x] `uv run python scripts/05_stac_register.py --out <scratch>`: every item JSON and `collection.json` is byte-identical to `data/stac` (pre-receipt code, new lock)
 
 ## Phase 2: 02 records who wrote each GeoTIFF, R toolchain included
-- [ ] `scripts/aoi.R`: `aoi_provenance()` also returns `fly_commit` (full `RemoteSha`) and an `aoi_toolchain()` list (`r`, `sf`, `sf_gdal`, `terra`, `terra_gdal`). The manifest schema in `aoi_georef_manifest_read()` gains those six columns. `aoi_georef_manifest_merge()` keeps them for reused rows, as it keeps `fly_version`/`fly_sha`/`pipeline_sha`
-- [ ] The `want` rows in 02 carry them. The worker check that each PSOCK worker loads the parent's fly also compares sf and terra versions
-- [ ] `scripts/georef_manifest-migrate.R`: add the columns. Fill `fly_commit` per distinct `fly_sha` via `gh api` (verify the prefix, refuse otherwise), leave the toolchain blank and report the count. It is idempotent
-- [ ] `tests/test_aoi.R`: the reader refuses the old schema; merge keeps writer columns for reused rows and takes this run's for written ones; migrate fills `fly_commit` and refuses a wrong prefix (mocked `gh`)
-- [ ] `scripts/centroids.py`: `load_manifest()` requires `fly_commit`; Python tests updated
-- [ ] Run the migration on m1's manifest; report the counts (expect 20,999 `fly_commit` filled, 20,999 toolchains blank)
+- [x] `scripts/aoi.R`: a new `aoi_georef_writer()` returns `fly_commit` (full `RemoteSha`) and `aoi_georef_toolchain()`, and `aoi_provenance()` is left alone, because 01 copies every element of it into the window (`r`, `sf`, `sf_gdal`, `terra`, `terra_gdal`). The manifest schema in `aoi_georef_manifest_read()` gains those six columns. `aoi_georef_manifest_merge()` keeps them for reused rows, as it keeps `fly_version`/`fly_sha`/`pipeline_sha`
+- [x] The `want` rows in 02 carry them. The worker check that each PSOCK worker loads the parent's fly also compares sf and terra versions
+- [x] `scripts/georef_manifest-migrate.R`: add the columns. Fill `fly_commit` per distinct `fly_sha` via `gh api` (verify the prefix, refuse otherwise), leave the toolchain blank and report the count. It is idempotent
+- [x] `tests/test_aoi.R`: the reader refuses the old schema; merge keeps writer columns for reused rows and takes this run's for written ones; migrate fills `fly_commit` and refuses a wrong prefix (mocked `gh`)
+- [x] `scripts/centroids.py`: `load_manifest()` requires `fly_commit`; Python tests updated
+- [x] Run the migration on m1's manifest; report the counts (expect 20,999 `fly_commit` filled, 20,999 toolchains blank)
 - [ ] `Rscript scripts/georef_parallel-check.R` (the cluster and `want` rows changed): serial and parallel byte-identical (plan review, finding 7)
 
 ## Phase 3: the receipt writer, in 05

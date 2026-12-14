@@ -817,6 +817,35 @@ ok("a PID that is not a running worker does not refuse, and the file goes",
 msg <- refusal(aoi_georef_cluster(1, expect_fly = "0.0.0+bogus"))
 ok("workers that load another fly are refused, naming both",
    !is.na(msg) && grepl("0.0.0+bogus", msg, fixed = TRUE) && grepl(aoi_fly_id(), msg, fixed = TRUE))
+bogus_tc <- aoi_georef_toolchain(); bogus_tc$sf_gdal <- "0.0.0"
+msg <- refusal(aoi_georef_cluster(1, expect_toolchain = bogus_tc))
+ok("workers that run another R toolchain are refused, naming both (#52)",
+   !is.na(msg) && grepl("sf_gdal=0.0.0", msg, fixed = TRUE) &&
+     grepl(aoi_georef_toolchain_id(), msg, fixed = TRUE))
+
+message("\n# aoi_georef_writer() and aoi_fly_commit_resolve() (#52)\n")
+
+w <- aoi_georef_writer()
+ok("the writer is fly's full commit and the R toolchain, in the manifest's column order",
+   identical(names(w), AOI_GEOREF_WRITER_COLS) && grepl("^[0-9a-f]{40}$", w$fly_commit) &&
+     startsWith(w$fly_commit, aoi_provenance()$fly_sha) &&
+     all(vapply(w, function(v) is.character(v) && length(v) == 1L && nzchar(v), logical(1))))
+ok("  ... sf's GDAL is the one sf links", identical(w$sf_gdal, unname(sf::sf_extSoftVersion()[["GDAL"]])))
+inst <- strrep("b", 40); other <- paste0("c0ffee1", strrep("1", 33))
+asked <- character()
+look <- function(s) { asked <<- c(asked, s); other }
+r <- aoi_fly_commit_resolve(c("bbbbbbb", "c0ffee1", "bbbbbbb"), lookup = look, installed = inst)
+ok("the installed fly answers for its own commit, GitHub for any other, once each",
+   identical(r, c(bbbbbbb = inst, c0ffee1 = other)) && identical(asked, "c0ffee1"))
+ok("an answer that does not start with the short sha is refused",
+   grepl("not a 40-character commit that starts with it",
+         refusal(aoi_fly_commit_resolve("deadbee", lookup = function(s) inst, installed = inst)),
+         fixed = TRUE))
+ok("an answer that is not 40 hex characters is refused",
+   !is.na(refusal(aoi_fly_commit_resolve("c0ffee1", lookup = function(s) "c0ffee1", installed = inst))))
+ok("a blank or non-hex fly_sha is refused before anything is asked",
+   !is.na(refusal(aoi_fly_commit_resolve(c("c0ffee1", NA), lookup = look, installed = inst))) &&
+     !is.na(refusal(aoi_fly_commit_resolve("zz-top", lookup = look, installed = inst))))
 
 old_m <- tibble::tibble(dest = c("t/1970/a.tif", "t/1970/z.tif"), airp_id = c("a", "z"),
                         rotation = c(0L, 0L), footprint_bearing = c(1, 1),
@@ -828,6 +857,13 @@ want_m <- tibble::tibble(dest = c("t/1970/a.tif", "t/1970/b.tif"), airp_id = c("
                          footprint_digest = "new", fly_version = "0.1", fly_sha = "f",
                          pipeline_sha = "p", source = "s", source_md5 = "m",
                         source_sha256 = "h")
+# Who wrote the frame, beyond fly and pipeline (#52): fly's full commit and the R toolchain.
+with_writer <- function(x, v) {
+  for (k in AOI_GEOREF_WRITER_COLS) x[[k]] <- v
+  x
+}
+old_m <- with_writer(old_m, "w")
+want_m <- with_writer(want_m, "w")
 res_m <- tibble::tibble(airp_id = c("a", "b"), dest = c("t/1970/a.tif", "t/1970/b.tif"),
                         success = c(TRUE, FALSE))
 mm <- aoi_georef_manifest_merge(old_m, want_m, res_m)
@@ -870,6 +906,15 @@ ra3 <- aoi_georef_manifest_merge(old_r3, want_r3, res_r, reused = "t/1970/a.tif"
 ra3 <- ra3[ra3$dest == "t/1970/a.tif", ]
 ok("  ... and its source_sha256 is this run's hash, not the old row's (#62)",
    identical(ra3$source_sha256, "fresh") && identical(ra3$fly_sha, "oldfly"))
+old_r4 <- with_writer(old_r, NA_character_); old_r4$fly_commit <- strrep("a", 40)
+want_r4 <- with_writer(want_r, "new")
+mr4 <- aoi_georef_manifest_merge(old_r4, want_r4, res_r, reused = "t/1970/a.tif")
+ra4 <- mr4[mr4$dest == "t/1970/a.tif", ]; rb4 <- mr4[mr4$dest == "t/1970/b.tif", ]
+ok("a reused frame keeps the fly commit and R toolchain that wrote it, blank ones blank (#52)",
+   identical(ra4$fly_commit, strrep("a", 40)) && is.na(ra4$sf_gdal) && is.na(ra4$terra_gdal) &&
+     is.na(ra4$r_version))
+ok("  ... and a frame written this run gets this run's",
+   all(unlist(rb4[AOI_GEOREF_WRITER_COLS]) == "new"))
 ok("a reused frame with no row to keep is refused, naming it",
    grepl("t/1970/b.tif", refusal(aoi_georef_manifest_merge(old_r, want_r, res_r,
                                                            reused = "t/1970/b.tif")), fixed = TRUE))
@@ -883,7 +928,8 @@ row_of <- function(dest, digest, fly_sha = "f", pipeline_sha = "p", rotation = 0
   tibble::tibble(dest = dest, airp_id = basename(dest), rotation = rotation,
                  footprint_bearing = footprint_bearing, footprint_digest = digest,
                  fly_version = "0.1", fly_sha = fly_sha, pipeline_sha = pipeline_sha,
-                 source = "s", source_md5 = source_md5, source_sha256 = "h")
+                 source = "s", source_md5 = source_md5, source_sha256 = "h") |>
+    with_writer("w")
 }
 same_p <- file.path(uv, "same.tif"); stale_p <- file.path(uv, "stale.tif")
 gone_p <- file.path(uv, "gone.tif"); other_p <- file.path(uv, "other.tif")
@@ -982,20 +1028,29 @@ read_in <- function(csv) {
   on.exit(setwd(old_wd))
   aoi_georef_manifest_read()
 }
-hdr <- "dest,airp_id,rotation,footprint_bearing,footprint_digest,fly_version,fly_sha,pipeline_sha,source,source_md5,source_sha256"
-m <- read_in(c(hdr, "t/a.tif,1,90,12.5,d,0.19.0,0eeb977c3893,e16dd5307f57,s.jpg,m,h"))
+hdr62 <- "dest,airp_id,rotation,footprint_bearing,footprint_digest,fly_version,fly_sha,pipeline_sha,source,source_md5,source_sha256"
+hdr <- paste0(hdr62, ",", paste(AOI_GEOREF_WRITER_COLS, collapse = ","))
+wr_blank <- ",0eeb977c3893aaaaaaaaaaaaaaaaaaaaaaaaaaaa,,,,,"
+m <- read_in(c(hdr, paste0("t/a.tif,1,90,12.5,d,0.19.0,0eeb977c3893,e16dd5307f57,s.jpg,m,h", wr_blank)))
 ok("the manifest reads fly_version as text beside fly_sha",
    identical(m$fly_version, "0.19.0") && identical(m$fly_sha, "0eeb977c3893"))
 ok("  ... and source_sha256 beside source_md5", identical(m$source_sha256, "h"))
-m <- read_in(c(hdr, "t/a.tif,1,90,12.5,d,0.19.0,0eeb977c3893,e16dd5307f57,s.jpg,m,"))
+ok("  ... and fly_commit beside them, a blank toolchain as NA (#52)",
+   identical(m$fly_commit, "0eeb977c3893aaaaaaaaaaaaaaaaaaaaaaaaaaaa") && is.na(m$sf_gdal) &&
+     is.na(m$terra_version))
+m <- read_in(c(hdr, paste0("t/a.tif,1,90,12.5,d,0.19.0,0eeb977c3893,e16dd5307f57,s.jpg,m,", wr_blank)))
 ok("  ... a blank source_sha256 (a row the backfill could not vouch for) reads as NA",
    nrow(m) == 1L && is.na(m$source_sha256))
-msg <- refusal(read_in(c(sub("fly_version,", "", sub(",source_sha256", "", hdr, fixed = TRUE), fixed = TRUE),
+msg <- refusal(read_in(c(hdr62, "t/a.tif,1,90,12.5,d,0.19.0,0eeb977c3893,e16dd5307f57,s.jpg,m,h")))
+ok("a manifest from before fly_commit and the R toolchain is refused, naming the migration",
+   !is.na(msg) && grepl("fly_commit", msg, fixed = TRUE) &&
+     grepl("georef_manifest-migrate.R", msg, fixed = TRUE))
+msg <- refusal(read_in(c(sub("fly_version,", "", sub(",source_sha256", "", hdr62, fixed = TRUE), fixed = TRUE),
                          "t/a.tif,1,90,12.5,d,0eeb977c3893,e16dd5307f57,s.jpg,m")))
 ok("a manifest from before fly_version is refused, naming the migration",
    !is.na(msg) && grepl("fly_version", msg, fixed = TRUE) &&
      grepl("georef_manifest-migrate.R", msg, fixed = TRUE))
-msg <- refusal(read_in(c(sub(",source_sha256", "", hdr, fixed = TRUE),
+msg <- refusal(read_in(c(sub(",source_sha256", "", hdr62, fixed = TRUE),
                          "t/a.tif,1,90,12.5,d,0.19.0,0eeb977c3893,e16dd5307f57,s.jpg,m")))
 ok("a manifest from before source_sha256 is refused, naming the migration",
    !is.na(msg) && grepl("source_sha256", msg, fixed = TRUE) &&
