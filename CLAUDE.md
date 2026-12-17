@@ -85,10 +85,11 @@ every `file:checksum` with no change to the content. `cog_rewrite-check.py` make
 of its window row, with the fly and pipeline its manifest row records, in a temp dir,
 and exits 1 unless every rewrite matches the local COG byte for byte. **Run it before any stage runs under the new lock.** The local COG is
 the reference, and once 03 has rewritten it the check compares the new env with itself.
-A run of 03 that finishes stamps the environment it wrote every COG under, and the
-sha256 of the georef manifest it vouched them against, both taken before its first write
+A run of 03 that finishes stamps the environment it wrote every COG under, and a
+digest of every georef manifest value a receipt reads (`MANIFEST_READ`, not the file's
+bytes, which 02's float round trip moves), both taken before its first write
 (`data/cog_env.json`). 05 refuses to write receipts under any other, so after a lock
-bump, or a run of 02 that rewrote the manifest, 03 must run before 05 (#52).
+bump, or a run of 02 that changed one of those values, 03 must run before 05 (#52).
 A lock-only bump does not move `pipeline_sha` (#45), so 03 will not refuse to run:
 ```bash
 uv run python scripts/cog_rewrite-check.py   # ~11 min for 10,100 frames on 8 workers (2026-10); scales with the frame count

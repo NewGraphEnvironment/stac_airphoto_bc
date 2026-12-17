@@ -30,8 +30,8 @@ rasterio and its GDAL for 03's write.
 
 The Python toolchain is the one 03 last wrote every COG under: 03 always runs over
 every frame, stamps that environment in `data/cog_env.json` when it finishes, and
-deletes a stamp from another environment when it starts. The stamp also carries the
-georef manifest's sha256. 05 refuses unless the stamp is its own environment and the
+deletes a stamp from another environment when it starts. The stamp also carries a
+digest of every georef manifest value a receipt reads. 05 refuses unless the stamp is its own environment and the
 manifest it reads (`require_cog_env()`), so neither a lock bump nor a run of 02
 followed by 05 alone can give a receipt software or inputs its COG was not made by.
 
@@ -60,19 +60,27 @@ PIPELINE_REPO = "stac_airphoto_bc"
 RECEIPT_ASSET = "receipt"
 RECEIPT_DIR = "receipts"
 LOCKFILE = Path("uv.lock")
-# The georef manifest 03 vouched every COG against (`centroids.MANIFEST`), whose sha256
-# the stamp carries so 05 reads a receipt's inputs from the manifest the COGs were
-# written for, not one a later run of 02 rewrote (code-check round 1, finding 1).
+# The georef manifest 03 vouched every COG against (`centroids.MANIFEST`). The stamp
+# carries a digest of what a receipt reads from it, so 05 reads a receipt's inputs from
+# the manifest the COGs were written for, not one a later run of 02 changed (code-check
+# round 1, finding 1).
 MANIFEST = Path("data/raw/georef/manifest.csv")
 # The manifest's R toolchain columns, which 02 fills (`aoi_georef_toolchain()`).
 R_TOOLCHAIN = ("r_version", "sf_version", "sf_gdal", "terra_version", "terra_gdal")
+# Every manifest column a receipt is built from (`build_receipt()`, and 05's
+# `with_provenance()`), and so every one the stamp's manifest digest covers. Not the
+# file's bytes: 02 re-reads and re-writes the manifest, and its float columns
+# (`footprint_bearing`) do not round-trip through R, so an idle 02 run moves bytes no
+# receipt reads (code-check round 2).
+MANIFEST_READ = ("source_sha256", "footprint_digest", "fly_version", "fly_sha",
+                 "fly_commit", "pipeline_sha", *R_TOOLCHAIN)
 # COG tags that name code, which `recipe.code` holds by commit.
 CODE_TAGS = ("FLY_VERSION", "FLY_SHA", "PIPELINE_SHA")
 # The Python environment 03 last wrote every COG under. Outside data/stac, so no sync
 # uploads it.
 COG_ENV = Path("data/cog_env.json")
 # Stamp keys that are not software: not copied into a receipt's toolchain.
-STAMP_ONLY = ("lockfile_sha256", "manifest_sha256")
+STAMP_ONLY = ("lockfile_sha256", "manifest_digest")
 
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _COMMIT = re.compile(r"[0-9a-f]{40}")
@@ -91,8 +99,15 @@ def lockfile_sha256(path: Path = LOCKFILE) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def manifest_sha256(path: Path | None = None) -> str:
-    return hashlib.sha256(Path(path or MANIFEST).read_bytes()).hexdigest()
+def manifest_digest(path: Path | None = None) -> str:
+    """sha256 over what receipts read from the manifest: per GeoTIFF path, in order,
+    the `MANIFEST_READ` values, as canonical JSON."""
+    from centroids import load_manifest
+
+    rows = load_manifest(Path(path or MANIFEST))
+    body = {dest: [rows[dest].get(c) or "" for c in MANIFEST_READ] for dest in sorted(rows)}
+    return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"))
+                          .encode()).hexdigest()
 
 
 def python_toolchain() -> dict:
@@ -109,7 +124,7 @@ def cog_env() -> dict:
     and 05 compares them. 03 takes it once, before its first write, and stamps that
     value, so a `uv.lock` or manifest that moves during the run is not what it names
     (code-check round 1, finding 2)."""
-    return {"lockfile_sha256": lockfile_sha256(), "manifest_sha256": manifest_sha256(),
+    return {"lockfile_sha256": lockfile_sha256(), "manifest_digest": manifest_digest(),
             **python_toolchain()}
 
 

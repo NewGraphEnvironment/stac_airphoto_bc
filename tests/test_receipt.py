@@ -30,7 +30,7 @@ PIPE = "a" * 40
 PART = "thumbs/1968/bc5281_084_thumb.tif"
 ITEM_URL = "https://stac-airphoto-bc.s3.us-west-2.amazonaws.com/695106.json"
 BUCKET = "https://stac-airphoto-bc.s3.us-west-2.amazonaws.com"
-ENV = {"lockfile_sha256": "1" * 64, "manifest_sha256": "3" * 64, "python": "3.12.0",
+ENV = {"lockfile_sha256": "1" * 64, "manifest_digest": "3" * 64, "python": "3.12.0",
        "rasterio": "1.5.1", "rasterio_gdal": "3.12.4"}
 TAGS = {"AIRP_ID": "695106", "PHOTO_DATE": "1968-07-15", "SCALE": "1:31680",
         "FILM_ROLL": "bc5281", "FRAME_NUMBER": "84", "FOOTPRINT_BASIS": "dem",
@@ -211,7 +211,7 @@ def test_an_empty_tag_is_refused(cog):
 
 def test_the_stamp_is_written_kept_and_dropped(tmp_path, monkeypatch):
     stamp = tmp_path / "cog_env.json"
-    now = {"lockfile_sha256": "1" * 64, "manifest_sha256": "3" * 64, "python": "3.12.0"}
+    now = {"lockfile_sha256": "1" * 64, "manifest_digest": "3" * 64, "python": "3.12.0"}
     monkeypatch.setattr(ar, "cog_env", lambda: dict(now))
     with pytest.raises(SystemExit, match="No "):
         ar.require_cog_env(stamp)
@@ -226,23 +226,72 @@ def test_the_stamp_is_written_kept_and_dropped(tmp_path, monkeypatch):
     assert not stamp.exists(), "a stamp of another environment is dropped"
 
 
-def test_a_manifest_rewritten_after_03_is_refused(tmp_path, monkeypatch):
-    """02 run after 03 rewrites the manifest while the COGs stay: 05 must not read a
-    receipt's inputs from it (code-check round 1, finding 1)."""
+def _manifest(path, bearing="141.29505710937119", **row):
+    cols = ("dest", "airp_id", "footprint_bearing", *ar.MANIFEST_READ)
+    vals = {"dest": "data/raw/georef/thumbs/1968/a.tif", "airp_id": "1",
+            "footprint_bearing": bearing, "source_sha256": "1" * 64,
+            "footprint_digest": "e" * 64, "fly_version": "0.24.2", "fly_sha": FLY_SHA,
+            "fly_commit": FLY_COMMIT, "pipeline_sha": "a" * 12, **row}
+    path.write_text(",".join(cols) + "\n" + ",".join(vals.get(c, "") for c in cols) + "\n")
+
+
+@pytest.mark.parametrize("col", ar.MANIFEST_READ)
+def test_a_manifest_value_a_receipt_reads_changed_after_03_is_refused(tmp_path, monkeypatch,
+                                                                        col):
+    """02 run after 03 changes a row while the COGs stay: 05 must not read a receipt's
+    inputs from it (code-check round 1, finding 1)."""
     manifest, stamp = tmp_path / "manifest.csv", tmp_path / "cog_env.json"
-    manifest.write_text("georef_path,source_sha256\na.tif," + "1" * 64 + "\n")
     monkeypatch.setattr(ar, "MANIFEST", manifest)
+    _manifest(manifest)
     ar.stamp_cog_env(ar.cog_env(), stamp)
-    assert ar.require_cog_env(stamp)["manifest_sha256"] == ar.manifest_sha256()
-    manifest.write_text("georef_path,source_sha256\na.tif," + "2" * 64 + "\n")
-    with pytest.raises(SystemExit, match="another manifest_sha256 than"):
+    _manifest(manifest, **{col: "f" * 40})
+    with pytest.raises(SystemExit, match="another manifest_digest than"):
         ar.require_cog_env(stamp)
+
+
+class _Reads(dict):
+    """A manifest row that records every column read from it."""
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self.read = set()
+
+    def __getitem__(self, k):
+        self.read.add(k)
+        return super().__getitem__(k)
+
+    def get(self, k, default=None):
+        self.read.add(k)
+        return super().get(k, default)
+
+
+def test_the_digest_covers_every_manifest_column_a_receipt_reads(cog):
+    """Measured, not listed: the columns `build_receipt()` and 05's `with_provenance()`
+    read, and 05's `pipeline_sha`, are all in `MANIFEST_READ`."""
+    from centroids import PROVENANCE, with_provenance
+
+    row = _Reads(_row())
+    _receipt(cog, row=row)
+    with_provenance({}, row, "x")
+    row["pipeline_sha"]  # 05: pipeline_commit(row["pipeline_sha"])
+    assert row.read - {"airp_id"} <= set(ar.MANIFEST_READ), row.read - set(ar.MANIFEST_READ)
+    assert set(PROVENANCE) <= set(ar.MANIFEST_READ)
+
+
+def test_a_bearing_that_moved_an_ulp_through_r_is_not_refused(tmp_path, monkeypatch):
+    """02's round trip through R moves `footprint_bearing` by an ulp on rows it did not
+    write; no receipt reads it, so 05 must not refuse (code-check round 2)."""
+    manifest, stamp = tmp_path / "manifest.csv", tmp_path / "cog_env.json"
+    monkeypatch.setattr(ar, "MANIFEST", manifest)
+    _manifest(manifest)
+    ar.stamp_cog_env(ar.cog_env(), stamp)
+    _manifest(manifest, bearing="141.29505710937121")
+    assert ar.require_cog_env(stamp)["lockfile_sha256"] == ar.lockfile_sha256()
 
 
 def test_the_stamp_is_what_03_took_before_its_first_write(tmp_path, monkeypatch):
     """A uv.lock that moves during 03 is not what the stamp names (finding 2)."""
     stamp = tmp_path / "cog_env.json"
-    taken = {"lockfile_sha256": "1" * 64, "manifest_sha256": "3" * 64}
+    taken = {"lockfile_sha256": "1" * 64, "manifest_digest": "3" * 64}
     monkeypatch.setattr(ar, "cog_env", lambda: {**taken, "lockfile_sha256": "2" * 64})
     ar.stamp_cog_env(dict(taken), stamp)
     assert ar.json.loads(stamp.read_text()) == taken
