@@ -15,13 +15,13 @@ STAC pipeline for BC historical air photos — fetch, georef, COG, S3, STAC cata
 - 20,999 georeferenced thumbnail COGs, 1967–2019. The 10,101 published before #54 were rebuilt under #23 (published 2026-09-27) and again on fly 0.19.0 under #36 (published 2026-09-29), where grayscale became Gray + Alpha
 - #53, published 2026-12-04 as v1.1.0: 272 frames whose footprint turned at a flight-line end under fly 0.20+ were rebuilt on fly 0.24.2, plus `888782`, which now reaches Neexdzii Kwa. The other 9,828 were reused byte for byte and keep fly 0.19.0 as their provenance
 - #54 adds the upper Wedzin Kwa (Morice) ff04 floodplain, `morr_ff04`: 01 selects 12,554 frames, two of which fly cannot warp (`georef_failed`), so 12,552 reach the collection, 10,898 of them new: 20,999 items, published 2026-12-05 as v1.2.0. Its 81 1964 `bc4xxx` frames are withheld as `no_rotation_rule` until their rolls are measured (#60)
-- Three regions, counted by unique frame: Neexdzii Kwa watershed (9,825), three small southeast BC AOIs (276), and the Morice floodplain (12,552, of which 1,654 are also Neexdzii Kwa frames): 20,999. Once MORR is published and `06_catalogue_fetch.R` re-run, the next 01 selects for `neexdzii_kwa` every published frame in its window, so 776 MORR frames that miss the Neexdzii Kwa join its selection with basis `published` (9,825 → 10,601; the overlap 1,654 → 2,430). The total does not change. 06 was re-run under #62 on 2026-12-05: the snapshot holds all 20,999 published ids
+- Three regions, counted by unique frame: Neexdzii Kwa watershed (10,601), three small southeast BC AOIs (276), and the Morice floodplain (12,552, of which 2,430 are also Neexdzii Kwa frames): 20,999. 01 selects for `neexdzii_kwa` every published frame in its window, so since the 01 re-run under #52 (2026-12-17) 776 MORR frames that miss the Neexdzii Kwa are in its selection with basis `published` (9,825 → 10,601; the overlap 1,654 → 2,430, measured from the ledgers). The total does not change. 06 was re-run under #62 on 2026-12-05: the snapshot holds all 20,999 published ids
 - 69.5 GiB of thumbnails on S3 (`s3://stac-airphoto-bc`, 20,999 objects, measured 2026-12-05). The pre-#23 collection and item JSONs are in `backup/*20260927T003819*`, the pre-#36 ones in `backup/*20260929T063100*`, the pre-#47 (`nge:`-named) ones in `backup/*20261010T175309*`, the pre-#53 ones in `backup/*20261204T145321*`, the pre-#54 ones in `backup/*20261205T002313*`
 - Registered on pgstac via `images.a11s.one`
 - Versioned as a catalogue (v1.2.0, 2026-12-05): a tag names a **published** state, cut when a sync publishes, never by a PR merge. `NEWS.md` carries `## Unreleased` until then; `pyproject.toml`'s `version` is not the release
 - GDAL metadata tags embedded in each COG (visible in QGIS)
 - STAC item titles: `airp_id — roll_frame — date`
-- #52 (written; not yet built locally or published): every item links a provenance receipt, `receipts/<id>.json`, and mirrors its `receipt:recipe_id` (Provenance receipts, below). `stacs.toml` declares `require_receipt = true`, so until the receipts are synced `stacs register` refuses the published items
+- #52 (built locally 2026-12-17, not yet published): every item links a provenance receipt, `receipts/<id>.json`, and mirrors its `receipt:recipe_id` (Provenance receipts, below). `stacs.toml` declares `require_receipt = true`, so until the receipts are synced `stacs register` refuses the published items
 - Every item carries `file:checksum` and its build provenance (#23, #30); versioning on
   the bucket is Suspended, so a sync overwrites COGs in place — `04_s3_upload.R` backs
   up the collection and every item JSON first
@@ -373,7 +373,9 @@ of the two receipts names which `context` fields moved; `stacs verify` reads suc
 item `rebuilt`, not `changed`. A frame written before #52 has no R toolchain recorded,
 so its context leaves it out rather than guessing. Byte equality is the only result
 check: crate has no raster fingerprint yet, so a re-encode with identical pixels still
-compares `different`.
+compares `different` (crate#96; adopting it here is #69). A receipt's inputs carry no
+link to the input itself (`rel: via`) yet: that arrives with stacs's mapping v1.2.0
+(stacs#22), with no change here beyond the pin.
 
 The mapping makes `processing:datetime` (the receipt's `context.time`, spelled `…Z`)
 and `processing:software` (`{fly: <version>+<sha>}`, as before) mirrored fields.

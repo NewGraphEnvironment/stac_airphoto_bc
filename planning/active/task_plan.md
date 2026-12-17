@@ -97,7 +97,7 @@ Any `scripts/` commit after this phase means re-running 01-05 and the census (pl
   - a second 05 run writes byte-identical receipts
 
 ## Phase 6: docs and follow-ups
-- [ ] `CLAUDE.md`: Current State, the receipt in "Build properties on items", the manifest's new columns, the toolchain reading, and the publish order with `require_receipt`. Also `scripts/README.md`, and `NEWS.md` under `## Unreleased`
+- [x] `CLAUDE.md`: Current State, the receipt in "Build properties on items", the manifest's new columns, the toolchain reading, and the publish order with `require_receipt`. Also `scripts/README.md`, and `NEWS.md` under `## Unreleased`
 - [x] File the crate issue (raster content fingerprint) and a follow-up here to adopt it; note that the `via` input link arrives with stacs's mapping v1.2.0 work (the stacs issue on input links), with no change here beyond the pin
 
 ## Owed at the end (reported, done after merge)

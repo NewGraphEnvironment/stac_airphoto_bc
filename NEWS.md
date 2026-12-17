@@ -41,7 +41,11 @@ item `rebuilt` rather than `changed`.
 - #45 is answered here: the receipt records the lock and toolchain that
   `pipeline_sha` does not cover.
 
-The next build re-runs 01–05, because the scripts' commit (`pipeline_sha`) moves.
+Built in full before the publish: 01 to 05 over every AOI moved no footprint digest,
+wrote no GeoTIFF and no COG, and gave 20,999 items, each with a receipt and its own
+`recipe_id`. No item changed beyond the receipt fields, every item passes
+`stac_validate.py` and `stacs audit` with receipts required, and a second run wrote every
+receipt and item byte for byte the same.
 
 ### Also
 

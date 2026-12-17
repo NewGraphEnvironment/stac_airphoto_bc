@@ -42,3 +42,7 @@
 - Local build on m1, nothing published: 01 (every AOI, no digest moved), 02 (all reused), 03 (0 written), 05 (20,999 items and receipts), `stac_validate.py`, `stacs audit --expect 20999`, the render check, the census (0 items with any change beyond the receipt fields) and a byte-identical second 05 run. Numbers in `findings.md`
 - `data/reports/*.md` regenerated: `neexdzii_kwa` 9,825 → 10,601 selected, the others only their date
 - Next: Phase 6 docs, then the PR
+
+## Phase 6, 2026-12-17
+- CLAUDE.md: Current State says built locally, not published; the region counts are the ledgers' (Neexdzii Kwa 10,601, overlap 2,430, union 20,999, measured); the receipts section names crate#96, #69 and stacs#22. NEWS.md: the build's measurements replace "the next build re-runs 01-05"
+- Follow-ups filed earlier today: crate#96, #69, #70
