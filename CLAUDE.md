@@ -21,6 +21,7 @@ STAC pipeline for BC historical air photos — fetch, georef, COG, S3, STAC cata
 - Versioned as a catalogue (v1.2.0, 2026-12-05): a tag names a **published** state, cut when a sync publishes, never by a PR merge. `NEWS.md` carries `## Unreleased` until then; `pyproject.toml`'s `version` is not the release
 - GDAL metadata tags embedded in each COG (visible in QGIS)
 - STAC item titles: `airp_id — roll_frame — date`
+- #52 (written; not yet built locally or published): every item links a provenance receipt, `receipts/<id>.json`, and mirrors its `receipt:recipe_id` (Provenance receipts, below). `stacs.toml` declares `require_receipt = true`, so until the receipts are synced `stacs register` refuses the published items
 - Every item carries `file:checksum` and its build provenance (#23, #30); versioning on
   the bucket is Suspended, so a sync overwrites COGs in place — `04_s3_upload.R` backs
   up the collection and every item JSON first
@@ -53,7 +54,7 @@ wrote it (Reuse across a fly bump, below).
 | Fetch | `01_fetch.R` | Query BC Data Catalogue centroids, size DEM-corrected footprints, assign per-roll rotation and per-frame placement, select footprint overlap ∪ already published, write the window and the ledger, download thumbnails |
 | Georef | `02_georef.R` | Warp thumbnails to ground footprints (BC Albers 3005), handing fly the intact rolls; one year per PSOCK worker (`--workers=N`) |
 | COG | `03_cog.py` | Translate by the placement shift, tag, write each COG once (DEFLATE) via rasterio, on a process pool (`--workers N`) |
-| STAC | `05_stac_register.py` | Generate items with `file:checksum` and provenance, **merge** into the published collection, validate |
+| STAC | `05_stac_register.py` | Generate items with `file:checksum`, provenance and a provenance receipt each (#52), **merge** into the published collection, validate |
 | S3 | `04_s3_upload.R` | `stac_validate.py`, back up `collection.json` and every item JSON, then `aws s3 sync` (never `--delete`) |
 | Backfill | `06_catalogue_fetch.R` + `06_catalogue_backfill.py` + `06_catalogue_validate.py` + `06_catalogue_promote.sh` | Add the catalogue metadata to items published before #21, whose COGs are no longer on any machine here |
 
@@ -84,6 +85,9 @@ every `file:checksum` with no change to the content. `cog_rewrite-check.py` make
 of its window row, with the fly and pipeline its manifest row records, in a temp dir,
 and exits 1 unless every rewrite matches the local COG byte for byte. **Run it before any stage runs under the new lock.** The local COG is
 the reference, and once 03 has rewritten it the check compares the new env with itself.
+A run of 03 that finishes stamps the environment it wrote every COG under
+(`data/cog_env.json`), and 05 refuses to write receipts under any other, so after a lock
+bump 03 must run before 05 (#52).
 A lock-only bump does not move `pipeline_sha` (#45), so 03 will not refuse to run:
 ```bash
 uv run python scripts/cog_rewrite-check.py   # ~11 min for 10,100 frames on 8 workers (2026-10); scales with the frame count
@@ -95,8 +99,9 @@ runs under the new lock.
 
 **Reuse across a fly bump** (#53). After a fly bump, 02 keeps a GeoTIFF whose
 rotation, bearing, footprint digest and source JPG md5 are unchanged, whichever fly or
-pipeline commit wrote it. The manifest row keeps `fly_version`, `fly_sha` and
-`pipeline_sha` as the record of what wrote it. 03 tags the COG from that row and 05
+pipeline commit wrote it. The manifest row keeps `fly_version`, `fly_sha`,
+`pipeline_sha`, and since #52 `fly_commit` and the R toolchain, as the record of what
+wrote it. 03 tags the COG from that row and 05
 labels the item from it, so a reused frame keeps the provenance it was written with.
 Two rules keep a GeoTIFF from being reused. 02 regenerates it, and 03
 (`reuse_refused()`) refuses it and names 02 as the remedy:
@@ -338,7 +343,47 @@ properties disagree.
 | `airphoto:placement_source`, `airphoto:shift_x_m_3005`, `airphoto:shift_y_m_3005` | from `data-raw/placement_frame.csv`: `manual` / `correlator` / `roll_model` / `none`; metres east/north, applied to the raster after georeferencing, never to the centroids |
 | `airphoto:height_source` | fly's: `reported`, `corrected_unit_slip` (fly#54), `corrected_roll_table` (fly#60, logbook-read roll heights), `implausible`; absent where fly did not judge a height (GSD-sized digital). Open vocabulary: fly owns it |
 | `processing:software`, `processing:version` | what wrote the raster (processing extension v1.2.0, #47), from the frame's georef manifest row since #53, so a frame reused across a fly bump keeps its own. `processing:software` is `{"fly": "<fly_version>+<fly_sha>"}`, semver build metadata; `processing:version` is `pipeline_sha`, the last commit that changed the code (`scripts/`, `data-raw/`, markdown excluded), so a docs commit between a run and its publish does not relabel it; `<commit>-dirty-<hash>` when that code had uncommitted changes (`scripts/pipeline_sha.sh`, shared by R and Python). `03_cog.py` refuses windows stamped with another |
-| `processing:datetime` | the COG's mtime, which moves only when its bytes do |
+| `processing:datetime` | the COG's mtime, which moves only when its bytes do; since #52 the receipt's `context.time`, spelled `…Z` |
+| `receipt:recipe_id` | the receipt's recipe identity (#52, Provenance receipts above) |
+
+### Provenance receipts (#52)
+
+Every item links one receipt, crate's record of how its COG was made (form v1.0.0,
+register v1.0.0, mapping v1.1.0), written and mirrored by stacs (`stacs.receipt`). It sits
+at `data/stac/receipts/<id>.json` and the same key in the bucket. It is not beside the
+item, because every reader of `data/stac/*.json` takes each file there for an item. The
+item links it as asset `receipt` (role `metadata`, `application/json`, `file:checksum` of
+its bytes) and carries `receipt:recipe_id`. `scripts/airphoto_receipt.py` decides what goes
+in it:
+
+| block | holds | identity? |
+|---|---|---|
+| `recipe.code` | `fly` (full commit, `version` `<fly_version>+<fly_sha>`), `stac_airphoto_bc` (full commit, version null) | yes |
+| `recipe.inputs` | `thumbnail` (the manifest's `source_sha256`), `footprint` (its digest) | yes |
+| `recipe.config.settings` | every tag 03 writes into the COG (`frame_tags()`), less `FLY_*` and `PIPELINE_SHA` | yes |
+| `result.parts` | the COG, keyed by its href relative to the item: sha256, bytes | the result |
+| `context` | `time` (COG mtime), `toolchain` (02's R, sf, terra and their GDALs from the manifest row; 03's Python, rasterio and its GDAL from the stamp), `lockfile_sha256`, `inputs.thumbnail.href` | never |
+
+So every input the pipeline reads into the COG's bytes is in the recipe (the GDAL-set
+`AREA_OR_POINT` tag and the encoding are software's), and a rebuild whose bytes move
+under one `recipe_id` moved only by software. `stacs.receipt.compare()`
+of the two receipts names which `context` fields moved; `stacs verify` reads such an
+item `rebuilt`, not `changed`. A frame written before #52 has no R toolchain recorded,
+so its context leaves it out rather than guessing. Byte equality is the only result
+check: crate has no raster fingerprint yet, so a re-encode with identical pixels still
+compares `different`.
+
+The mapping makes `processing:datetime` (the receipt's `context.time`, spelled `…Z`)
+and `processing:software` (`{fly: <version>+<sha>}`, as before) mirrored fields.
+`processing:version` is not in the mapping and stays this repo's.
+
+Refusals: 05 refuses a row whose `source_sha256` or `footprint_digest` is not 64
+lower-case hex, a `fly_commit` that does not start with `fly_sha`, a dirty or unknown
+`pipeline_sha`, and an environment that is not the one 03 stamped. `stac_validate.py`
+refuses an item whose receipt is missing, whose bytes are not the ones the item names,
+whose mirrored fields disagree (`item_verdict` not `same`), or whose settings are not the
+COG's actual tags. Receipts are written to a staging directory beside `--out` and
+promoted with the items, after every check.
 
 `nge:` is gone from items (#47; stac_pointcloud_bc#12 set the rule for the
 family). `stac_validate.py` refuses any property or asset field whose prefix is
@@ -375,7 +420,8 @@ diagonal over the same 20,999 catalogue rows (`06_catalogue_fetch.R`).
 - `data/dem/<aoi>.tif` — MRDEM-30 cropped on its **own** grid and CRS, never reprojected, so every AOI reads the same cells for shared ground
 - `fly_fetch(overwrite = FALSE)` skips existing files on disk
 - `fly_georef(overwrite = FALSE)` reuses a GeoTIFF only when `data/raw/georef/manifest.csv` records the same rotation, bearing, footprint digest and source-JPG md5 (`source_md5`), and it was written by this fly or one a reuse check passed, and by a committed tree or this same tree (Reuse across a fly bump); otherwise `02_georef.R` deletes it first. `03_cog.py` refuses any GeoTIFF the manifest and the ledgers do not vouch for, and any orphan COG
-- The manifest also records each source JPG's sha256 (`source_sha256`, #62, lower-case hex), from the same read as its md5, for #52's receipts. It keys nothing, and no item field or COG tag comes from it. Not the floodplain GeoPackage's hash, which is the resolved AOI's `source_sha256` column and is recorded as `sha256` in `data/centroids/<aoi>.source.json`. A manifest from before #62 is refused by 02; `Rscript scripts/georef_manifest-migrate.R` fills the column from the JPGs on disk, only where a file still matches its `source_md5`, and leaves the rest blank and reported. Run it once on any clone with a data tree
+- The manifest also records each source JPG's sha256 (`source_sha256`, #62, lower-case hex), from the same read as its md5, for #52's receipts. It keys nothing, and no COG tag comes from it; it is the receipt's `recipe.inputs.thumbnail`.
+- Since #52 the manifest also records `fly_commit` (fly's full `RemoteSha`) and the R toolchain that warped the frame (`r_version`, `sf_version`, `sf_gdal`, `terra_version`, `terra_gdal`). None is a reuse key, and a reused row keeps its own. `georef_manifest-migrate.R` fills `fly_commit` for an older manifest and leaves the toolchain blank (unknown) Not the floodplain GeoPackage's hash, which is the resolved AOI's `source_sha256` column and is recorded as `sha256` in `data/centroids/<aoi>.source.json`. A manifest from before #62 is refused by 02; `Rscript scripts/georef_manifest-migrate.R` fills the column from the JPGs on disk, only where a file still matches its `source_md5`, and leaves the rest blank and reported. Run it once on any clone with a data tree
 - A source JPG that is empty, or lacks the JPEG start- or end-of-image marker (an error page, a cut-short download), is deleted by 01, which inspects every fetched file left on disk, failed transfers included, and ledgered `fetch_failed`; 02 refuses one it still meets, naming it
 - `03_cog.py` rewrites every COG but replaces the file only when the bytes differ
 
