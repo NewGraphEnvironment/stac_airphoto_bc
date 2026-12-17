@@ -85,7 +85,7 @@ Mechanism, decided here:
 
 ## Phase 5: local build (nothing published), after `/code-check branch`
 Any `scripts/` commit after this phase means re-running 01-05 and the census (plan review, finding 8).
-- [ ] `/code-check branch` before the build, its fixes committed
+- [x] `/code-check branch` before the build, its fixes committed
 - [ ] Copy `data/window/` aside. Run `Rscript scripts/01_fetch.R morr_ff04` first (the cheap probe: it needs fwapg and the live floodplain item), then every AOI on a clean committed tree. Expect `neexdzii_kwa`'s ledger to grow 9,825 → 10,601 with basis `published`, all reused, and the total to stay 20,999
 - [ ] Diff every `footprint_digest` against the copy; stop before 02 on any change (plan review, finding 9)
 - [ ] `Rscript scripts/02_georef.R` (expect 0 written, all reused), `uv run python scripts/03_cog.py` (expect 0 replaced; writes the environment stamp)
@@ -98,7 +98,7 @@ Any `scripts/` commit after this phase means re-running 01-05 and the census (pl
 
 ## Phase 6: docs and follow-ups
 - [ ] `CLAUDE.md`: Current State, the receipt in "Build properties on items", the manifest's new columns, the toolchain reading, and the publish order with `require_receipt`. Also `scripts/README.md`, and `NEWS.md` under `## Unreleased`
-- [ ] File the crate issue (raster content fingerprint) and a follow-up here to adopt it; note that the `via` input link arrives with stacs's mapping v1.2.0 work (the stacs issue on input links), with no change here beyond the pin
+- [x] File the crate issue (raster content fingerprint) and a follow-up here to adopt it; note that the `via` input link arrives with stacs's mapping v1.2.0 work (the stacs issue on input links), with no change here beyond the pin
 
 ## Owed at the end (reported, done after merge)
 - [ ] Publish: `04_s3_upload.R` (item JSONs plus 20,999 receipts; COGs unchanged), `stacs register --config stacs.toml --mode all`, `stacs verify`, `cog_render-compare.py --expect-same`, tag **v1.3.0** once the sync publishes
@@ -106,7 +106,7 @@ Any `scripts/` commit after this phase means re-running 01-05 and the census (pl
 
 ## Validation
 - [ ] Tests pass (`uv run pytest tests/ -q`, `Rscript -e 'testthat::test_file("tests/test_aoi.R")'`)
-- [ ] `/code-check branch` clean (run before Phase 5)
+- [x] `/code-check branch` clean (run before Phase 5)
 - [ ] PWF checkboxes match landed work
 - [ ] `/planning-archive` on completion
 

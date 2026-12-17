@@ -28,3 +28,12 @@
 - `require_receipt = true` in `stacs.toml`. Restore-the-bug: in a scratch copy with the line removed, `test_audit_catches_one_item_without_its_receipt_fields` and `test_require_receipt_is_declared` fail; with it, they pass
 - `uv run pytest tests/ -q`: 188 passed
 - Next: `/code-check branch`, then the Phase 5 local build
+
+## /code-check branch, 2026-12-17
+- Three rounds (`review-round1.md` to `review-round3.md`), ended by enumeration (`review-verdict.md`, reviewed e5944d5)
+  - Round 1, two findings, both fixed (d628448): the stamp did not bind 05 to the manifest 03 wrote the COGs for, so 02 then 05 without 03 gave receipts naming inputs the COG was not made from; and it was taken at the end of 03, so a `uv.lock` moved mid-run was what it named. 03 now takes it once, beside its manifest read
+  - Round 2, one finding inside round 1's fix, fixed (e5944d5): the stamp keyed on the manifest's sha256, but 02's R round trip moves `footprint_bearing` by an ulp (2,005 of 21,000 lines, reproduced), so an idle 02 run made 05 refuse. The stamp now carries a digest of the `MANIFEST_READ` columns, and a test records which columns the receipt code reads and fails on one outside the list (restore-the-bug: dropping `fly_commit` turns it red)
+  - Round 3: the mechanism (each guard computed from another artifact, time or representation than the code it guards reads), and an enumeration of the 20 guards the branch adds or changes, every one covered or failing closed
+- Follow-ups filed: crate#96 (a raster fingerprint), #69 (adopt it here), #70 (02's bearing round trip, pre-existing, harmless to reuse, which rounds to 6 places)
+- `uv run pytest tests/ -q`: 202 passed
+- Next: Phase 5, the local build
