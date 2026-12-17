@@ -2,7 +2,7 @@
 
 mode: branch
 ended: enumeration
-rounds: 3
+rounds: 5
 inside-fix: yes
-reviewed: e5944d59a44d7f2a959c9a339dc2669c516a4c5a
-set: the 20 guards, stamp fields, digests and checks the branch adds or changes (review-round3.md, Enumeration)
+reviewed: 3275524914a1e388855eb3a0cf5de0161ba09971
+set: the 20 code guards of review-round3.md and the 36 doc claims of review-round5.md, its one refuted claim cut to the two it verified and re-measured at the reviewed sha
