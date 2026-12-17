@@ -30,8 +30,8 @@ PIPE = "a" * 40
 PART = "thumbs/1968/bc5281_084_thumb.tif"
 ITEM_URL = "https://stac-airphoto-bc.s3.us-west-2.amazonaws.com/695106.json"
 BUCKET = "https://stac-airphoto-bc.s3.us-west-2.amazonaws.com"
-ENV = {"lockfile_sha256": "1" * 64, "python": "3.12.0", "rasterio": "1.5.1",
-       "rasterio_gdal": "3.12.4"}
+ENV = {"lockfile_sha256": "1" * 64, "manifest_sha256": "3" * 64, "python": "3.12.0",
+       "rasterio": "1.5.1", "rasterio_gdal": "3.12.4"}
 TAGS = {"AIRP_ID": "695106", "PHOTO_DATE": "1968-07-15", "SCALE": "1:31680",
         "FILM_ROLL": "bc5281", "FRAME_NUMBER": "84", "FOOTPRINT_BASIS": "dem",
         "ROTATION": "90", "ROTATION_SOURCE": "measured", "PLACEMENT_SOURCE": "none",
@@ -155,7 +155,7 @@ def test_a_frame_written_before_52_has_no_r_toolchain(tmp_path, cog):
     """Blank in the manifest means unknown, so nothing is guessed into the receipt."""
     blank = {k: "" for k in ar.R_TOOLCHAIN}
     written, _ = _written(tmp_path, _receipt(cog, row=_row(**blank)))
-    assert set(written["context"]["toolchain"]) == set(ENV) - {"lockfile_sha256"}
+    assert set(written["context"]["toolchain"]) == set(ENV) - set(ar.STAMP_ONLY)
 
 
 # =============================================================================
@@ -211,19 +211,41 @@ def test_an_empty_tag_is_refused(cog):
 
 def test_the_stamp_is_written_kept_and_dropped(tmp_path, monkeypatch):
     stamp = tmp_path / "cog_env.json"
-    now = {"lockfile_sha256": "1" * 64, "python": "3.12.0"}
+    now = {"lockfile_sha256": "1" * 64, "manifest_sha256": "3" * 64, "python": "3.12.0"}
     monkeypatch.setattr(ar, "cog_env", lambda: dict(now))
     with pytest.raises(SystemExit, match="No "):
         ar.require_cog_env(stamp)
-    ar.stamp_cog_env(stamp)
+    ar.stamp_cog_env(dict(now), stamp)
     assert ar.require_cog_env(stamp) == now
-    ar.drop_stale_cog_env(stamp)
+    ar.drop_stale_cog_env(dict(now), stamp)
     assert stamp.exists(), "a stamp of this environment is kept"
     now["lockfile_sha256"] = "2" * 64
-    with pytest.raises(SystemExit, match="records the COGs written under"):
+    with pytest.raises(SystemExit, match="another lockfile_sha256 than"):
         ar.require_cog_env(stamp)
-    ar.drop_stale_cog_env(stamp)
+    ar.drop_stale_cog_env(dict(now), stamp)
     assert not stamp.exists(), "a stamp of another environment is dropped"
+
+
+def test_a_manifest_rewritten_after_03_is_refused(tmp_path, monkeypatch):
+    """02 run after 03 rewrites the manifest while the COGs stay: 05 must not read a
+    receipt's inputs from it (code-check round 1, finding 1)."""
+    manifest, stamp = tmp_path / "manifest.csv", tmp_path / "cog_env.json"
+    manifest.write_text("georef_path,source_sha256\na.tif," + "1" * 64 + "\n")
+    monkeypatch.setattr(ar, "MANIFEST", manifest)
+    ar.stamp_cog_env(ar.cog_env(), stamp)
+    assert ar.require_cog_env(stamp)["manifest_sha256"] == ar.manifest_sha256()
+    manifest.write_text("georef_path,source_sha256\na.tif," + "2" * 64 + "\n")
+    with pytest.raises(SystemExit, match="another manifest_sha256 than"):
+        ar.require_cog_env(stamp)
+
+
+def test_the_stamp_is_what_03_took_before_its_first_write(tmp_path, monkeypatch):
+    """A uv.lock that moves during 03 is not what the stamp names (finding 2)."""
+    stamp = tmp_path / "cog_env.json"
+    taken = {"lockfile_sha256": "1" * 64, "manifest_sha256": "3" * 64}
+    monkeypatch.setattr(ar, "cog_env", lambda: {**taken, "lockfile_sha256": "2" * 64})
+    ar.stamp_cog_env(dict(taken), stamp)
+    assert ar.json.loads(stamp.read_text()) == taken
 
 
 # =============================================================================

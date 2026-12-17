@@ -30,9 +30,10 @@ rasterio and its GDAL for 03's write.
 
 The Python toolchain is the one 03 last wrote every COG under: 03 always runs over
 every frame, stamps that environment in `data/cog_env.json` when it finishes, and
-deletes a stamp from another environment when it starts. 05 refuses unless the stamp
-is its own environment (`require_cog_env()`), so a lock bump followed by 05 alone
-cannot name software that wrote nothing.
+deletes a stamp from another environment when it starts. The stamp also carries the
+georef manifest's sha256. 05 refuses unless the stamp is its own environment and the
+manifest it reads (`require_cog_env()`), so neither a lock bump nor a run of 02
+followed by 05 alone can give a receipt software or inputs its COG was not made by.
 
 `result` is the COG itself, its sha256 and size, with no tolerance: a COG is not a
 table, and crate has no raster fingerprint yet.
@@ -59,6 +60,10 @@ PIPELINE_REPO = "stac_airphoto_bc"
 RECEIPT_ASSET = "receipt"
 RECEIPT_DIR = "receipts"
 LOCKFILE = Path("uv.lock")
+# The georef manifest 03 vouched every COG against (`centroids.MANIFEST`), whose sha256
+# the stamp carries so 05 reads a receipt's inputs from the manifest the COGs were
+# written for, not one a later run of 02 rewrote (code-check round 1, finding 1).
+MANIFEST = Path("data/raw/georef/manifest.csv")
 # The manifest's R toolchain columns, which 02 fills (`aoi_georef_toolchain()`).
 R_TOOLCHAIN = ("r_version", "sf_version", "sf_gdal", "terra_version", "terra_gdal")
 # COG tags that name code, which `recipe.code` holds by commit.
@@ -66,6 +71,8 @@ CODE_TAGS = ("FLY_VERSION", "FLY_SHA", "PIPELINE_SHA")
 # The Python environment 03 last wrote every COG under. Outside data/stac, so no sync
 # uploads it.
 COG_ENV = Path("data/cog_env.json")
+# Stamp keys that are not software: not copied into a receipt's toolchain.
+STAMP_ONLY = ("lockfile_sha256", "manifest_sha256")
 
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _COMMIT = re.compile(r"[0-9a-f]{40}")
@@ -84,6 +91,10 @@ def lockfile_sha256(path: Path = LOCKFILE) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def manifest_sha256(path: Path | None = None) -> str:
+    return hashlib.sha256(Path(path or MANIFEST).read_bytes()).hexdigest()
+
+
 def python_toolchain() -> dict:
     """The Python side of the build: what 03's COG write runs on."""
     import rasterio
@@ -94,38 +105,46 @@ def python_toolchain() -> dict:
 
 
 def cog_env() -> dict:
-    """This process's Python environment, as 03 stamps it and 05 compares it."""
-    return {"lockfile_sha256": lockfile_sha256(), **python_toolchain()}
+    """This process's Python environment and the manifest on disk, as 03 stamps them
+    and 05 compares them. 03 takes it once, before its first write, and stamps that
+    value, so a `uv.lock` or manifest that moves during the run is not what it names
+    (code-check round 1, finding 2)."""
+    return {"lockfile_sha256": lockfile_sha256(), "manifest_sha256": manifest_sha256(),
+            **python_toolchain()}
 
 
-def stamp_cog_env(path: Path = COG_ENV) -> None:
-    """03, at the end of a run that wrote or vouched for every COG."""
+def stamp_cog_env(env: dict, path: Path = COG_ENV) -> None:
+    """03, at the end of a run that wrote or vouched for every COG under `env`."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(cog_env(), indent=2, sort_keys=True) + "\n")
+    tmp.write_text(json.dumps(env, indent=2, sort_keys=True) + "\n")
     tmp.replace(path)
 
 
-def drop_stale_cog_env(path: Path = COG_ENV) -> None:
-    """03, at the start: once it writes under another environment, the COGs on disk
-    were made by more than one, until the run finishes and stamps its own."""
+def drop_stale_cog_env(env: dict, path: Path = COG_ENV) -> None:
+    """03, at the start: once it writes under another environment or manifest, the
+    COGs on disk were made under more than one, until the run finishes and stamps."""
     path = Path(path)
-    if path.exists() and json.loads(path.read_text()) != cog_env():
+    if path.exists() and json.loads(path.read_text()) != env:
         path.unlink()
 
 
 def require_cog_env(path: Path = COG_ENV) -> dict:
-    """05: the stamp, refused unless it is this process's environment."""
+    """05: the stamp, refused unless it is this process's environment and the manifest
+    05 reads is the one 03 wrote every COG against."""
     path = Path(path)
     if not path.exists():
         raise SystemExit(f"No {path}: no run of 03_cog.py has finished under this "
-                         "environment, so nothing says which Python wrote the COGs. "
-                         "Run the rewrite check, then 03_cog.py.")
+                         "environment and manifest, so nothing says which Python wrote "
+                         "the COGs or which manifest they were written for. Run "
+                         "03_cog.py (after the rewrite check, if uv.lock moved).")
     stamp, now = json.loads(path.read_text()), cog_env()
     if stamp != now:
-        raise SystemExit(f"{path} records the COGs written under {stamp}, but this "
-                         f"process runs {now}. Run the rewrite check, then 03_cog.py.")
+        moved = sorted(k for k in set(stamp) | set(now) if stamp.get(k) != now.get(k))
+        raise SystemExit(f"{path} records the COGs written under another {', '.join(moved)} "
+                         f"than this run reads ({stamp} against {now}). Run 03_cog.py "
+                         "(after the rewrite check, if uv.lock moved).")
     return stamp
 
 
@@ -212,7 +231,7 @@ def build_receipt(*, airp_id, row: dict, tags: dict, cog_path: Path, part: str,
                              f"{lock_sha256!r}.")
 
     toolchain = {k: row[k] for k in R_TOOLCHAIN if row.get(k)}
-    toolchain.update({k: v for k, v in env.items() if k != "lockfile_sha256"})
+    toolchain.update({k: v for k, v in env.items() if k not in STAMP_ONLY})
 
     return {
         "output": {"name": OUTPUT_NAME, "scope": str(airp_id), "schema": None},

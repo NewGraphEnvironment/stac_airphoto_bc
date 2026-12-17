@@ -33,8 +33,9 @@ item `rebuilt` rather than `changed`.
   that warped each frame. `scripts/georef_manifest-migrate.R` fills `fly_commit` for an
   older manifest and leaves the toolchain blank (unknown) on frames written before.
   02 refuses PSOCK workers whose toolchain is not its own.
-- 03 stamps the Python environment it wrote every COG under (`data/cog_env.json`), and
-  05 refuses to write receipts under any other.
+- 03 stamps the Python environment it wrote every COG under and the georef manifest it
+  wrote them for (`data/cog_env.json`), and 05 refuses to write receipts under any other,
+  so a receipt never names inputs or software its COG was not made from.
 - stacs is pinned at v0.6.0. The rewrite check and a scratch 05 run were byte-identical
   under the new lock.
 - #45 is answered here: the receipt records the lock and toolchain that
