@@ -25,6 +25,8 @@ item links otherwise.
 
 import argparse
 import json
+import os
+import shutil
 import sys
 import urllib.error
 import urllib.request
@@ -51,6 +53,18 @@ from airphoto_props import (  # noqa: E402
     georef_metadata,
 )
 from stac_validate import check_item  # noqa: E402
+from stacs import receipt as stacs_receipt  # noqa: E402
+from airphoto_receipt import (  # noqa: E402
+    RECEIPT_ASSET,
+    RECEIPT_DIR,
+    ReceiptRefused,
+    apply_stac_fields,
+    build_receipt,
+    cog_tags,
+    pipeline_commit,
+    receipt_rel,
+    require_cog_env,
+)
 from centroids import (  # noqa: E402
     georef_path_for,
     load_centroids,
@@ -153,15 +167,21 @@ def load_build_meta(window_dir: Path) -> dict:
 
 
 def build_items(centroids: dict, build_by_id: dict, stac_dir: Path,
-                manifest: dict) -> list:
-    """One STAC item per thumbnail COG on disk.
+                manifest: dict) -> tuple[list, dict]:
+    """One STAC item per thumbnail COG on disk, and its receipt.
 
     `processing:software` and `processing:version` name the fly and pipeline that
     wrote the raster, from its georef manifest row (`manifest`), as 03_cog.py tags
     it: a frame 02 reused across a fly bump keeps the ones it was written with (#53).
+
+    Returns the items and, by item id, `(receipt, part)`: the receipt before
+    `stacs.receipt.write` computes its ids (#52), and the COG's href relative to the
+    item, which keys the receipt's part. main() writes the receipts and merges their
+    fields into the items.
     """
     meta_by_id = {}
     url_to_id = {}
+    id_to_url = {}
     n = len(centroids["airp_id"])
 
     for i in range(n):
@@ -172,12 +192,19 @@ def build_items(centroids: dict, build_by_id: dict, stac_dir: Path,
         if url:
             stem = url.rstrip("/").split("/")[-1].rsplit(".", 1)[0]
             url_to_id[stem] = aid
+            id_to_url[aid] = url
 
     thumb_cogs = sorted(stac_dir.glob("thumbs/**/*.tif"))
     scan_cogs = sorted(stac_dir.glob("scans/**/*.tif"))
     print(f"Found {len(thumb_cogs)} thumbnail COGs, {len(scan_cogs)} scan COGs")
 
     items = []
+    receipts = {}
+    refused = []
+    pipeline_full = {}
+    # The Python environment 03 last wrote every COG under, refused unless it is this
+    # one (#52): a receipt names the software that wrote its bytes.
+    env = require_cog_env()
     unmatched = 0
     unrecognised_georef = []
     missing_build = []
@@ -270,18 +297,29 @@ def build_items(centroids: dict, build_by_id: dict, stac_dir: Path,
             # current stages; publishing it would ship an item with no provenance.
             missing_build.append(airp_id)
             continue
+        row = manifest.get(georef_path_for(cog_path, stac_dir))
         try:
-            build = with_provenance(build, manifest.get(georef_path_for(cog_path, stac_dir)),
-                                    str(cog_path))
+            build = with_provenance(build, row, str(cog_path))
         except SystemExit as e:
             no_writer.append(str(e))
             continue
         properties.update(build_properties(build))
-        # When the raster was produced: the COG's mtime, which 03_cog.py only moves
-        # when the bytes change. Not "now" — that would rewrite every item JSON on
-        # every run and date an unchanged raster to the day it was re-registered.
-        properties["processing:datetime"] = datetime.fromtimestamp(
-            cog_path.stat().st_mtime, tz=timezone.utc).isoformat()
+        # processing:datetime is the receipt's (#52): its context.time, the COG's mtime,
+        # which 03_cog.py only moves when the bytes change. Not "now" — that would
+        # rewrite every item JSON on every run and date an unchanged raster to the day
+        # it was re-registered.
+        part = quote(str(rel))
+        thumb = assets[ASSET_THUMBNAIL].extra_fields
+        try:
+            receipt = build_receipt(
+                airp_id=airp_id, row=row, tags=cog_tags(build, cog_path.stem),
+                cog_path=cog_path, part=part,
+                part_sha256=thumb["file:checksum"][4:], part_bytes=thumb["file:size"],
+                thumb_url=id_to_url.get(airp_id),
+                pipeline_full=pipeline_commit(row["pipeline_sha"], pipeline_full), env=env)
+        except ReceiptRefused as e:
+            refused.append(str(e))
+            continue
 
         roll = meta.get("film_roll", "")
         frame = meta.get("frame_number", "")
@@ -310,6 +348,7 @@ def build_items(centroids: dict, build_by_id: dict, stac_dir: Path,
             media_type="application/json",
         ))
         items.append(item)
+        receipts[item.id] = (receipt, part)
 
     if not_selected:
         raise SystemExit(f"{len(not_selected)} COG(s) are for frames no ledger selects, e.g. "
@@ -320,6 +359,9 @@ def build_items(centroids: dict, build_by_id: dict, stac_dir: Path,
     if no_writer:
         raise SystemExit(f"{len(no_writer)} COG(s) have no usable georef manifest row, e.g. "
                          + "; ".join(no_writer[:3]))
+    if refused:
+        raise SystemExit(f"{len(refused)} COG(s) cannot carry a provenance receipt, e.g. "
+                         + "; ".join(refused[:3]))
     if unmatched:
         print(f"  WARN: {unmatched} COGs had no metadata match and were skipped")
     if unrecognised_georef:
@@ -330,7 +372,33 @@ def build_items(centroids: dict, build_by_id: dict, stac_dir: Path,
             print(f"    {aid}: {val!r}")
         if len(unrecognised_georef) > 10:
             print(f"    ... and {len(unrecognised_georef) - 10} more")
-    return items
+    return items, receipts
+
+
+def write_receipts(items: list, receipts: dict, staging: Path) -> None:
+    """Write each item's receipt into `staging` and merge its fields into the item.
+
+    The receipt's own sha256 goes on the item's `receipt` asset, and only the write can
+    compute it, so receipts are written before the checks, but to a staging directory
+    outside `--out`: main() promotes them with the items once every check has passed.
+    """
+    shutil.rmtree(staging, ignore_errors=True)
+    staging.mkdir(parents=True)
+    for item in items:
+        receipt, part = receipts[item.id]
+        path = staging / f"{item.id}.json"
+        digest = stacs_receipt.write(receipt, path)
+        fields = stacs_receipt.stac_fields(
+            stacs_receipt.read(path), assets={ASSET_THUMBNAIL: part},
+            receipt_asset=RECEIPT_ASSET, receipt_sha256=digest)
+        # The receipt keeps `processing:software` as it was: a difference would be a
+        # change to what every published item says wrote it, made by accident.
+        before = item.properties.get("processing:software")
+        if fields["properties"].get("processing:software") != before:
+            raise SystemExit(f"{item.id}: the receipt gives processing:software "
+                             f"{fields['properties'].get('processing:software')!r}, "
+                             f"the build {before!r}.")
+        apply_stac_fields(item, fields, s3_href(receipt_rel(item.id)))
 
 
 def bbox_union(a, b):
@@ -358,12 +426,17 @@ def main() -> int:
 
     centroids = load_centroids(CACHE_DIR)
     build_by_id = load_build_meta(WINDOW_DIR)
-    items = build_items(centroids, build_by_id, STAC_DIR, load_manifest())
+    manifest = load_manifest()
+    items, receipts = build_items(centroids, build_by_id, STAC_DIR, manifest)
     print(f"Generated {len(items)} STAC items from local COGs")
 
     if not items:
         print("No items built — nothing to write")
         return 1
+
+    staging = out_dir.parent / f".{out_dir.name}.receipts-staging"
+    write_receipts(items, receipts, staging)
+    print(f"Wrote {len(items)} receipts to {staging}")
 
     new_bbox = [
         min(i.bbox[0] for i in items), min(i.bbox[1] for i in items),
@@ -534,7 +607,8 @@ def main() -> int:
     # set, the closed vocabularies, COG layout — on every item about to be
     # written. stac_validate.py runs the same function again before the sync.
     for item in items:
-        for problem in check_item(item.to_dict(), STAC_DIR):
+        for problem in check_item(item.to_dict(), STAC_DIR, manifest,
+                                  receipt_path=staging / f"{item.id}.json"):
             print(f"  FAIL: {item.id} — {problem}")
             errors += 1
 
@@ -555,16 +629,24 @@ def main() -> int:
         for f in failures:
             print(f"  MERGE ASSERTION FAILED: {f}")
         collection_tmp.unlink(missing_ok=True)
+        shutil.rmtree(staging, ignore_errors=True)
         return 1
     if errors:
         print(f"VALIDATION FAILED: {errors} error(s)")
         collection_tmp.unlink(missing_ok=True)
+        shutil.rmtree(staging, ignore_errors=True)
         return 1
 
     # Only now write anything durable. Item JSONs used to be written before the
     # checks, so a failed run left a directory the next bare `04_s3_upload.R`
     # would sync — collection.json was moved behind a temp file for exactly that
-    # reason and the items were left in front of it.
+    # reason and the items were left in front of it. Receipts first, so no item is
+    # ever on disk linking a receipt that is not.
+    receipt_dir = out_dir / RECEIPT_DIR
+    receipt_dir.mkdir(exist_ok=True)
+    for item in items:
+        os.replace(staging / f"{item.id}.json", receipt_dir / f"{item.id}.json")
+    staging.rmdir()
     for item in items:
         (out_dir / f"{item.id}.json").write_text(
             json.dumps(item.to_dict(), indent=2))

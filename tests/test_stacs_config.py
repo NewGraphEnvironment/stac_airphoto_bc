@@ -107,9 +107,24 @@ def test_the_password_is_named_never_given(cfg, tmp_path):
 # The rules as stacs applies them, over items shaped like ours
 # =============================================================================
 
+def _receipt_fields(item_id):
+    """What `stacs.receipt.stac_fields` gives an item, as 05 merges it in (#52)."""
+    from stacs import receipt
+    rec = {"output": {"receipt_version": receipt.RECEIPT_VERSION},
+           "recipe": {"recipe_id": "a" * 64, "code": {"fly": {"version": "0.24.2+69b7b4c6afc3"}}},
+           "result": {"parts": {f"thumbs/1968/{item_id}_thumb.tif":
+                                {"sha256": "b" * 64, "bytes": 12}}},
+           "context": {"time": "2026-11-08T00:00:00Z"}}
+    return receipt.stac_fields(rec, assets={stac_register.ASSET_THUMBNAIL:
+                                            f"thumbs/1968/{item_id}_thumb.tif"},
+                               receipt_asset="receipt", receipt_sha256="c" * 64)
+
+
 def _item(item_id):
-    """The shape 05_stac_register.py writes, reduced to what the audit reads."""
-    return {
+    """The shape 05_stac_register.py writes, reduced to what the audit reads, with the
+    receipt fields `require_receipt` asks for."""
+    f = _receipt_fields(item_id)
+    item = {
         "type": "Feature", "stac_version": "1.1.0", "id": item_id,
         "collection": stac_register.COLLECTION_ID,
         "geometry": {"type": "Polygon", "coordinates": [[[0, 0]]]},
@@ -124,6 +139,17 @@ def _item(item_id):
         },
         "links": [],
     }
+    item["stac_extensions"] = f["stac_extensions"]
+    item["properties"].update(f["properties"])
+    item["assets"][stac_register.ASSET_THUMBNAIL].update(f["assets"][stac_register.ASSET_THUMBNAIL])
+    item["assets"]["receipt"] = {"href": f"{stac_register.S3_BASE}/receipts/{item_id}.json",
+                                 "type": "application/json", "roles": ["metadata"],
+                                 **f["assets"]["receipt"]}
+    return item
+
+
+def test_require_receipt_is_declared(cfg):
+    assert cfg["catalogue"].get("require_receipt") is True
 
 
 def _audit(tmp_path, capsys, items, *extra):
@@ -174,3 +200,14 @@ def test_a_flag_cannot_loosen_the_declared_asset_rule(tmp_path, capsys):
     rc, err = _audit(tmp_path, capsys, [bare], "--collection-id", "elsewhere")
     assert rc == 1
     assert f"lack asset '{stac_register.ASSET_THUMBNAIL}'" in err
+
+
+def test_audit_catches_one_item_without_its_receipt_fields(tmp_path, capsys):
+    """`require_receipt = true` is wired: drop it from stacs.toml and this goes green on
+    an item with no receipt, which is what it must refuse."""
+    bare = _item("m_bare")
+    del bare["assets"]["receipt"]
+    del bare["properties"]["receipt:recipe_id"]
+    rc, err = _audit(tmp_path, capsys, [_item("a_good"), bare, _item("z_good")])
+    assert rc == 1, err
+    assert "m_bare" in err

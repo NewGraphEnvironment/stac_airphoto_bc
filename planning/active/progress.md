@@ -19,3 +19,12 @@
 - Plan review finding 12: the `fly_commit` vs `prov$fly_sha` check could not fail; removed.
 - Migration on m1: 20,999 rows, `fly_commit` filled on 20,999 (`0eeb977c38931b74ad40a0e51ad714bca937dde4`, `69b7b4c6afc31dcf187b88c6d642498e9c65acfb`), the R toolchain blank on 20,999; old file at `manifest.csv.pre52`; a second run reports it current
 - `tests/test_aoi.R`: 269 assertions pass. `load_manifest()` requires `fly_commit`; `tests/test_cog.py` fixture updated, plus a refusal test
+- `georef_parallel-check.R` on the committed Phase 2 code (a58a6e2 at 04:41Z, run at 04:44Z on 2026-12-14, no R file changed since): 514 frames on 8 rolls, 8 workers, files, manifest rows and order identical, 0 differing, 2.68x (`data/logs/parallel/20261214T044432Z-georef/`)
+
+## Phases 3 and 4, 2026-12-17
+- The receipt writer (`scripts/airphoto_receipt.py`), 03's environment stamp (`data/cog_env.json`), 05 writing receipts to a staging dir and merging `stac_fields()`, and `stac_validate.py`'s receipt checks, as planned. Two departures:
+  - staging sits beside `--out` (`.<out>.receipts-staging`), not under it, so a failed run leaves nothing a bare sync would upload
+  - no separate refusal for a part key that differs from the href's quoted path: 05 builds both from one `rel` (`quote(rel)`, `s3_href(rel)`), and `item_verdict` reads a mismatch as not `same`, which `check_item` refuses
+- `require_receipt = true` in `stacs.toml`. Restore-the-bug: in a scratch copy with the line removed, `test_audit_catches_one_item_without_its_receipt_fields` and `test_require_receipt_is_declared` fail; with it, they pass
+- `uv run pytest tests/ -q`: 188 passed
+- Next: `/code-check branch`, then the Phase 5 local build

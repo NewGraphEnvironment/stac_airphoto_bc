@@ -53,35 +53,35 @@ Mechanism, decided here:
 - [x] `tests/test_aoi.R`: the reader refuses the old schema; merge keeps writer columns for reused rows and takes this run's for written ones; migrate fills `fly_commit` and refuses a wrong prefix (mocked `gh`)
 - [x] `scripts/centroids.py`: `load_manifest()` requires `fly_commit`; Python tests updated
 - [x] Run the migration on m1's manifest; report the counts (expect 20,999 `fly_commit` filled, 20,999 toolchains blank)
-- [ ] `Rscript scripts/georef_parallel-check.R` (the cluster and `want` rows changed): serial and parallel byte-identical (plan review, finding 7)
+- [x] `Rscript scripts/georef_parallel-check.R` (the cluster and `want` rows changed): serial and parallel byte-identical (plan review, finding 7)
 
 ## Phase 3: the receipt writer, in 05
-- [ ] New `scripts/airphoto_receipt.py`:
+- [x] New `scripts/airphoto_receipt.py`:
   - `build_receipt(row, build, cog_path, rel, airp_id, thumb_url, pipeline_commit, py_toolchain, lock_sha)` → dict, in the shape above
   - `pipeline_commit(sha12)` (git rev-parse; refuses dirty or unknown), `python_toolchain()`, `lockfile_sha256()`, and the settings from 03's `frame_tags()`
-- [ ] `scripts/03_cog.py`: the environment stamp (`data/cog_env.json`); 05 refuses a missing or different one
+- [x] `scripts/03_cog.py`: the environment stamp (`data/cog_env.json`); 05 refuses a missing or different one
   - refusals: blank or bad `source_sha256`; `fly_commit` not starting with `fly_sha`; a part key that differs from the href's quoted path
-- [ ] `scripts/05_stac_register.py`:
+- [x] `scripts/05_stac_register.py`:
   - write each receipt with `stacs.receipt.write` into a staging dir under `--out`
   - merge `receipt.stac_fields(receipt, assets={"thumbnail": rel}, receipt_asset="receipt", receipt_sha256=…)` into the item: extension, `receipt:recipe_id`, `processing:datetime`/`processing:software`, the thumbnail's file fields, and the `receipt` asset with href `s3_href("receipts/<id>.json")`
   - assert `processing:software` equals what `build_properties()` gives
   - promote receipts with the items only after every check
-- [ ] `scripts/airphoto_props.py`: `FIELD_PREFIXES["receipt"] = receipt.EXTENSION_URL`
-- [ ] `tests/test_receipt.py`:
+- [x] `scripts/airphoto_props.py`: `FIELD_PREFIXES["receipt"] = receipt.EXTENSION_URL`
+- [x] `tests/test_receipt.py`:
   - shape, validated by `receipt.validate`
   - each refusal
   - `item_problems(item) == []`, and `item_verdict` reads `same` for an item against its own receipt, with a negative control (a tampered checksum reads `inconsistent`) and no note saying an asset went uncompared
   - **the owner's property**: `recipe_id` moves when the source sha, footprint digest, rotation, shift, fly commit or pipeline commit moves. It does not move when only the lock, the toolchain or the time moves. `receipt.compare()` of two such receipts names only the `context.*` and `result.parts` differences
 
 ## Phase 4: validation and the declared rule
-- [ ] `scripts/stac_validate.py`, per item:
+- [x] `scripts/stac_validate.py`, per item:
   - its receipt file exists and its sha256 is the `receipt` asset's checksum
   - `receipt.item_problems` is empty
   - `stac_fields(receipt)` equals the item's mirrored fields
   - `recipe.inputs.thumbnail.sha256` equals the manifest's `source_sha256` (a guard against hand edits, not independent evidence)
   - the receipt's settings equal the tags actually in the COG, the independent check that the recipe names what the COG was made from
   - the receipt's part equals the COG on disk
-- [ ] `stacs.toml`: `require_receipt = true` under `[catalogue]`. `tests/test_stacs_config.py`: `_item()` carries the receipt fields `stac_fields` gives; a new test shows that an item without them fails `stacs audit` (restore-the-bug check: drop the key and watch it go red)
+- [x] `stacs.toml`: `require_receipt = true` under `[catalogue]`. `tests/test_stacs_config.py`: `_item()` carries the receipt fields `stac_fields` gives; a new test shows that an item without them fails `stacs audit` (restore-the-bug check: drop the key and watch it go red)
 
 ## Phase 5: local build (nothing published), after `/code-check branch`
 Any `scripts/` commit after this phase means re-running 01-05 and the census (plan review, finding 8).

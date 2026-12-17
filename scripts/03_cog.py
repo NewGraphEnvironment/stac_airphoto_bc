@@ -51,6 +51,7 @@ from rasterio.io import MemoryFile
 from rasterio.shutil import copy as rio_copy
 
 sys.path.insert(0, str(Path(__file__).parent))
+from airphoto_receipt import drop_stale_cog_env, stamp_cog_env  # noqa: E402
 from centroids import (  # noqa: E402
     PROVENANCE,
     load_centroids,
@@ -476,6 +477,11 @@ def main() -> int:
         jobs.append((src, STAC_DIR / src.relative_to(GEOREF_DIR),
                      cog_meta(meta, manifest.get(str(src)), consts, str(src))))
 
+    # The Python environment the COGs on disk were written under (#52), which 05 names
+    # in every receipt. Dropped before the first write under another one: from then on
+    # the tree holds COGs from more than one, until this run finishes and stamps its own.
+    drop_stale_cog_env()
+
     if args.check_determinism and jobs:
         src, dst, meta = jobs[0]
         dx, dy = shift_of(meta)
@@ -517,6 +523,9 @@ def main() -> int:
                          "re-run 01_fetch.R for their AOI, or remove the stale files.")
 
     print(f"{written} COGs written, {unchanged} unchanged")
+    # Every COG on disk was written or rewritten byte for byte under this environment.
+    stamp_cog_env()
+    print("Environment stamped for 05's receipts (data/cog_env.json)")
     return 0
 
 
