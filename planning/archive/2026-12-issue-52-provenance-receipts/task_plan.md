@@ -107,8 +107,8 @@ Any `scripts/` commit after this phase means re-running 01-05 and the census (pl
 ## Validation
 - [x] Tests pass (`uv run pytest tests/ -q`, `Rscript -e 'testthat::test_file("tests/test_aoi.R")'`)
 - [x] `/code-check branch` clean (run before Phase 5)
-- [ ] PWF checkboxes match landed work
-- [ ] `/planning-archive` on completion
+- [x] PWF checkboxes match landed work
+- [x] `/planning-archive` on completion
 
 How each change is proved:
 - the lock bump: the rewrite check, plus byte-identical 05 output in Phase 1
