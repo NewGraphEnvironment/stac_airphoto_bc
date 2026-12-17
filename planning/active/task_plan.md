@@ -86,12 +86,12 @@ Mechanism, decided here:
 ## Phase 5: local build (nothing published), after `/code-check branch`
 Any `scripts/` commit after this phase means re-running 01-05 and the census (plan review, finding 8).
 - [x] `/code-check branch` before the build, its fixes committed
-- [ ] Copy `data/window/` aside. Run `Rscript scripts/01_fetch.R morr_ff04` first (the cheap probe: it needs fwapg and the live floodplain item), then every AOI on a clean committed tree. Expect `neexdzii_kwa`'s ledger to grow 9,825 → 10,601 with basis `published`, all reused, and the total to stay 20,999
-- [ ] Diff every `footprint_digest` against the copy; stop before 02 on any change (plan review, finding 9)
-- [ ] `Rscript scripts/02_georef.R` (expect 0 written, all reused), `uv run python scripts/03_cog.py` (expect 0 replaced; writes the environment stamp)
-- [ ] `uv run python scripts/05_stac_register.py --require-all-published`, then `stac_validate.py`, then `uv run stacs audit --config stacs.toml --dir data/stac --expect 20999`
-- [ ] `cog_render-compare.py --expect-same`: COGs byte-identical to the bucket
-- [ ] Measure and record in findings:
+- [x] Copy `data/window/` aside. Run `Rscript scripts/01_fetch.R morr_ff04` first (the cheap probe: it needs fwapg and the live floodplain item), then every AOI on a clean committed tree. Expect `neexdzii_kwa`'s ledger to grow 9,825 → 10,601 with basis `published`, all reused, and the total to stay 20,999
+- [x] Diff every `footprint_digest` against the copy; stop before 02 on any change (plan review, finding 9)
+- [x] `Rscript scripts/02_georef.R` (expect 0 written, all reused), `uv run python scripts/03_cog.py` (expect 0 replaced; writes the environment stamp)
+- [x] `uv run python scripts/05_stac_register.py --require-all-published`, then `stac_validate.py`, then `uv run stacs audit --config stacs.toml --dir data/stac --expect 20999`
+- [x] `cog_render-compare.py --expect-same`: COGs byte-identical to the bucket
+- [x] Measure and record in findings:
   - receipts written (20,999), distinct `recipe_id`s
   - items whose diff against the pre-run copy touches anything but `stac_extensions`, `receipt:recipe_id`, `processing:datetime`'s spelling (`+00:00` → `Z`, same instant) and the `receipt` asset (expect 0)
   - a second 05 run writes byte-identical receipts
@@ -105,7 +105,7 @@ Any `scripts/` commit after this phase means re-running 01-05 and the census (pl
 - [ ] Mark #52 and #45 done by hand once the publish lands
 
 ## Validation
-- [ ] Tests pass (`uv run pytest tests/ -q`, `Rscript -e 'testthat::test_file("tests/test_aoi.R")'`)
+- [x] Tests pass (`uv run pytest tests/ -q`, `Rscript -e 'testthat::test_file("tests/test_aoi.R")'`)
 - [x] `/code-check branch` clean (run before Phase 5)
 - [ ] PWF checkboxes match landed work
 - [ ] `/planning-archive` on completion

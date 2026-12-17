@@ -67,3 +67,22 @@ The crate answer on where an input's URL goes: `context.inputs.<name>.href` (htt
 
 | Error | Resolution |
 |-------|------------|
+
+## Phase 5 local build, 2026-12-17 (m1, nothing published)
+
+Logs: `data/logs/rebuild52/` (untracked, as earlier rebuilds): `01a_*`, `01b_*`, `02_*`, `03_*`, `05_*`, `validate.log`, `audit.log`, `render.log`, `05b_scratch.log`, and the pre-run copies `window_before/`, `stac_before/`, `manifest_before.csv`.
+
+- **01**, on a clean tree at pipeline_sha e5944d5: `morr_ff04` first (17:28-20:26Z, 3 h, all of it footprinting 16,555 frames against the DEM; no thumbnail re-downloaded), then the other four (20:28-21:49Z). Every window keeps every row and every `footprint_digest`: morr 18,559, neexdzii 15,732, se_a 1,019, se_b 1,046, se_c 1,197 rows, 0 digests moved. `neexdzii_kwa` selects 10,601 (9,825 before: 776 published MORR frames join with basis `published`)
+- **02** (21:49-22:22Z): every selected frame reused (neexdzii 10,601, se_a 173, se_b 171, se_c 102, morr 12,552), 0 written; the 2 `bcd13305` frames fail to warp again (#63). The manifest is byte-identical to the pre-run copy, so this whole-collection run did not show #70's round trip
+- **03** (22:22-22:54Z): 0 written, 20,999 unchanged; stamp written with `manifest_digest`
+- **05 --require-all-published** (22:54-23:07Z): 20,999 items, 20,999 receipts, merge assertions passed; `collection.json` byte-identical to before
+- **Checks:** `stac_validate.py` 20,999 of 20,999 pass (every receipt check included); `stacs audit --expect 20999` with receipts required: OK; render check `--expect-same`: all frames drawn byte-identical to the bucket (`data/logs/render/20261217T231000Z`)
+- **Census against the pre-run items:** 20,999 items, 20,999 distinct `recipe_id`s. 0 items differ in anything but the added receipt extension, `receipt:recipe_id` and the `receipt` asset; `processing:datetime` keeps its instant on all 20,999 (only the `+00:00` → `Z` spelling moves)
+- **Determinism:** a second 05 run into a scratch directory wrote 20,999 receipts and 21,000 item and collection JSONs byte-identical to the first
+
+## Errors Encountered (Phase 5)
+
+| Error | Resolution |
+|-------|------------|
+| 01 for the four other AOIs: `fe_sendauth: no password supplied` (pointed at a local fwapg with `R_ENVIRON_USER=/dev/null` and an empty password) | fresh prefers the deprecated `PG_*_SHARE` variables over the standard ones, so unset them inside R for one run: `Rscript -e 'Sys.unsetenv(c("PG_HOST_SHARE", ...)); source("scripts/01_fetch.R")' <ids>` |
+| `diff -rq` in the determinism check printed git's usage | `diff` is a shell wrapper here; compared the bytes in Python instead |
