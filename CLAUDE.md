@@ -374,10 +374,8 @@ item `rebuilt`, not `changed`. A frame written before #52 has no R toolchain rec
 so its context leaves it out rather than guessing. Byte equality is the only result
 check: crate has no raster fingerprint yet, so a re-encode with identical pixels still
 compares `different` (crate#96; adopting it here is #69). An item carries no `via`
-link to its receipt's inputs yet (the receipt records the thumbnail's URL in
-`context.inputs`). stacs's mapping v1.2.0 adds it (stacs#22); adopting it means the pin
-and copying the links `stac_fields()` returns onto the item, since `apply_stac_fields()`
-copies only extensions, properties and assets.
+link to its receipt's inputs yet (#71); the receipt records the thumbnail's URL in
+`context.inputs`.
 
 The mapping makes `processing:datetime` (the receipt's `context.time`, spelled `…Z`)
 and `processing:software` (`{fly: <version>+<sha>}`, as before) mirrored fields.
