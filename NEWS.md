@@ -43,7 +43,7 @@ item `rebuilt` rather than `changed`.
 
 Built in full before the publish: 01 to 05 over every AOI moved no footprint digest,
 wrote no GeoTIFF and no COG, and gave 20,999 items, each with a receipt and its own
-`recipe_id`. No item changed beyond the receipt fields, every item passes
+`recipe_id`. No item changed beyond the receipt fields and the spelling of `processing:datetime`, every item passes
 `stac_validate.py` and `stacs audit` with receipts required, and a second run wrote every
 receipt and item byte for byte the same.
 

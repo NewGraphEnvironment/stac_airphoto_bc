@@ -46,3 +46,4 @@
 ## Phase 6, 2026-12-17
 - CLAUDE.md: Current State says built locally, not published; the region counts are the ledgers' (Neexdzii Kwa 10,601, overlap 2,430, union 20,999, measured); the receipts section names crate#96, #69 and stacs#22. NEWS.md: the build's measurements replace "the next build re-runs 01-05"
 - Follow-ups filed earlier today: crate#96, #69, #70
+- Code-check round 4 (`review-round4.md`), over the reports and docs since e5944d5: three claims wrong, all fixed. The `via` link needs `apply_stac_fields()` to copy links, not only the pin; 776 is how many MORR frames joined Neexdzii Kwa's selection, not how many it now holds as published (791); NEWS's "no item changed" left out the `processing:datetime` spelling
