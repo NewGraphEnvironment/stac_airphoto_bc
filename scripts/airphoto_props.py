@@ -218,6 +218,9 @@ REQUIRED_FILM_PROPERTIES = ("airphoto:rotation", "airphoto:rotation_source")
 PROJECTION_EXTENSION = "https://stac-extensions.github.io/projection/v1.1.0/schema.json"
 FILE_EXTENSION = "https://stac-extensions.github.io/file/v2.1.0/schema.json"
 PROCESSING_EXTENSION = "https://stac-extensions.github.io/processing/v1.2.0/schema.json"
+# crate's receipt fields (#52): `receipt:recipe_id`, mirrored from the receipt each item
+# links. The URL is stacs's, so the item and the receipt module name one schema.
+from stacs.receipt import EXTENSION_URL as RECEIPT_EXTENSION  # noqa: E402
 
 # Every prefix an item may carry, on a property or an asset field, and the schema
 # that declares it. A field outside this set is refused (`stac_validate.py`), so a
@@ -227,6 +230,7 @@ FIELD_PREFIXES = {
     "proj": PROJECTION_EXTENSION,
     "file": FILE_EXTENSION,
     "processing": PROCESSING_EXTENSION,
+    "receipt": RECEIPT_EXTENSION,
     "airphoto": None,
 }
 _MULTIHASH_SHA256 = "1220"

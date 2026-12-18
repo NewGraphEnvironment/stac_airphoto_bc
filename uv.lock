@@ -1004,7 +1004,7 @@ requires-dist = [
     { name = "rasterio", specifier = ">=1.4.0" },
     { name = "rio-stac", specifier = ">=0.11.0" },
     { name = "shapely" },
-    { name = "stacs", git = "https://github.com/NewGraphEnvironment/stacs?tag=v0.1.1" },
+    { name = "stacs", git = "https://github.com/NewGraphEnvironment/stacs?tag=v0.6.0" },
     { name = "tqdm" },
 ]
 
@@ -1013,9 +1013,10 @@ dev = [{ name = "pytest" }]
 
 [[package]]
 name = "stacs"
-version = "0.1.1"
-source = { git = "https://github.com/NewGraphEnvironment/stacs?tag=v0.1.1#7e66b2aabdadeb37db6776d8af31ba24cd8ec29c" }
+version = "0.6.0"
+source = { git = "https://github.com/NewGraphEnvironment/stacs?tag=v0.6.0#138f77e98de3141530118261ec48fa9cdc885eb9" }
 dependencies = [
+    { name = "jsonschema" },
     { name = "pystac", extra = ["validation"] },
     { name = "requests" },
     { name = "rfc8785" },

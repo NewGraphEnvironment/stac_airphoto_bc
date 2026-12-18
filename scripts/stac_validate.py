@@ -17,15 +17,20 @@ Per item whose thumbnail COG is on this machine:
   - COG layout: IFDs before data, by offset rather than by the ghost header's claim
   - the COG's tags against the item: `airphoto:` build fields, `FLY_VERSION`+`FLY_SHA`
     against `processing:software`'s fly entry, `PIPELINE_SHA` against `processing:version`
+  - its provenance receipt (#52): on disk under `receipts/`, the bytes the item's
+    `receipt` asset names, no problem `stacs.receipt.item_problems` finds, every mirrored
+    field the receipt's (`item_verdict` reads `same`), and its source thumbnail the one
+    the georef manifest recorded
 
 Items published before #23 are not on this machine and are not checked; the
 rebuild replaces them.
 """
 
+import hashlib
 import json
 import sys
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import quote, unquote, urlparse
 
 sys.path.insert(0, str(Path(__file__).parent))
 from airphoto_props import (  # noqa: E402
@@ -39,6 +44,7 @@ from airphoto_props import (  # noqa: E402
     cog_layout_ok,
     file_meta,
 )
+from centroids import georef_path_for, load_manifest  # noqa: E402
 
 STAC_DIR = Path("data/stac")
 
@@ -104,8 +110,71 @@ def fields_undeclared(doc: dict) -> list[str]:
     return out
 
 
-def check_item(doc: dict, stac_dir: Path = STAC_DIR) -> list[str]:
-    """Every problem with one item dict, empty when it is publishable."""
+def _item_url(doc: dict) -> str | None:
+    """The URL the item is published at, beside its collection, which `item_verdict`
+    resolves the asset hrefs against to find the parts they name."""
+    for link in doc.get("links", []):
+        if link.get("rel") == "collection" and isinstance(link.get("href"), str):
+            return f"{link['href'].rsplit('/', 1)[0]}/{quote(str(doc.get('id')))}.json"
+    return None
+
+
+def receipt_problems(doc: dict, stac_dir: Path = STAC_DIR, receipt_path: Path | None = None,
+                     manifest_row: dict | None = None) -> list[str]:
+    """The item's provenance receipt (#52) against the item and the manifest.
+
+    `receipt_path` reads the receipt from somewhere other than where its href points
+    (05 checks receipts in its staging dir, before they are promoted).
+    """
+    from stacs import receipt as stacs_receipt
+
+    out = [f"receipt: {p}" for p in stacs_receipt.item_problems(doc)]
+    asset = stacs_receipt.receipt_asset(doc)
+    if asset is None:
+        return out or ["no receipt asset"]
+    path = Path(receipt_path) if receipt_path else local_path(asset["href"], stac_dir)
+    if not path.exists():
+        return out + [f"receipt not on disk at {path}"]
+    sha = hashlib.sha256(path.read_bytes()).hexdigest()
+    if asset.get("file:checksum") != "1220" + sha:
+        out.append(f"receipt asset file:checksum {asset.get('file:checksum')!r} is not the "
+                   f"sha256 of {path} ({sha})")
+    try:
+        rec = stacs_receipt.read(path)
+    except (stacs_receipt.ReceiptError, ValueError) as e:
+        return out + [f"receipt at {path} does not read: {e}"]
+    v = stacs_receipt.item_verdict(doc, doc, rec, receipt_sha256=sha, item_url=_item_url(doc))
+    if not v.ok:
+        out.append(f"item and receipt disagree ({v.verdict}): {'; '.join(v.notes)}")
+    # The recipe's settings are the tags 03 meant to write; the COG holds the tags it
+    # did. The independent check that the receipt names what the COG was made from.
+    thumb = doc.get("assets", {}).get("thumbnail")
+    if thumb is not None and local_path(thumb["href"], stac_dir).exists():
+        import rasterio
+
+        with rasterio.open(local_path(thumb["href"], stac_dir)) as ds:
+            tags = {k: v for k, v in ds.tags().items()
+                    if k not in ("FLY_VERSION", "FLY_SHA", "PIPELINE_SHA", "AREA_OR_POINT")}
+        settings = rec.get("recipe", {}).get("config", {}).get("settings")
+        if settings != tags:
+            moved = sorted(k for k in set(tags) | set(settings or {})
+                           if tags.get(k) != (settings or {}).get(k))
+            out.append(f"receipt settings disagree with the COG's tags on {moved}")
+    if manifest_row is not None:
+        want = manifest_row.get("source_sha256")
+        got = rec.get("recipe", {}).get("inputs", {}).get("thumbnail", {}).get("sha256")
+        if got != want:
+            out.append(f"receipt's source thumbnail {got!r} is not the manifest's {want!r}")
+    return out
+
+
+def check_item(doc: dict, stac_dir: Path = STAC_DIR, manifest: dict | None = None,
+               receipt_path: Path | None = None) -> list[str]:
+    """Every problem with one item dict, empty when it is publishable.
+
+    `manifest` is the georef manifest (`load_manifest()`), which the receipt's source
+    thumbnail is checked against; without it that one check is skipped.
+    """
     problems = []
     props = doc.get("properties", {})
 
@@ -129,6 +198,10 @@ def check_item(doc: dict, stac_dir: Path = STAC_DIR) -> list[str]:
             if not cog_layout_ok(path):
                 problems.append(f"{path.name} is not a valid COG layout (IFD after data)")
             problems.extend(tags_disagree(path, props))
+            row = None if manifest is None else manifest.get(georef_path_for(path, stac_dir))
+            if manifest is not None and row is None:
+                problems.append(f"no georef manifest row for {path}")
+            problems.extend(receipt_problems(doc, stac_dir, receipt_path, row))
 
     for key in REQUIRED_BUILD_PROPERTIES:
         if key not in props:
@@ -164,9 +237,10 @@ def main() -> int:
     if not items:
         print(f"No item JSONs in {STAC_DIR} — run 05_stac_register.py first.")
         return 1
+    manifest = load_manifest()
     bad = 0
     for p in items:
-        problems = check_item(json.loads(p.read_text()), STAC_DIR)
+        problems = check_item(json.loads(p.read_text()), STAC_DIR, manifest)
         for problem in problems:
             print(f"  FAIL: {p.stem} — {problem}")
         bad += bool(problems)

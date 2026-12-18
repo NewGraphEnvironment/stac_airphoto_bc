@@ -11,6 +11,10 @@
 api = "https://images.a11s.one"
 collection_id = "stac-airphoto-bc"
 bucket_url = "https://stac-airphoto-bc.s3.us-west-2.amazonaws.com"
+# Every item carries a provenance receipt (#52): `audit` and `register` refuse one whose
+# receipt fields are missing or do not hold up. Until the receipts are synced, the
+# published items have none, so a publish syncs before it registers.
+require_receipt = true
 
 [assets]
 # Every item carries its georeferenced thumbnail COG. The scans (`visual`) and the

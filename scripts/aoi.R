@@ -550,7 +550,10 @@ aoi_georef_manifest_read <- function() {
                           footprint_digest = character(), fly_version = character(),
                           fly_sha = character(), pipeline_sha = character(),
                           source = character(), source_md5 = character(),
-                          source_sha256 = character())
+                          source_sha256 = character(), fly_commit = character(),
+                          r_version = character(), sf_version = character(),
+                          sf_gdal = character(), terra_version = character(),
+                          terra_gdal = character())
   path <- aoi_georef_manifest_path()
   if (!file.exists(path)) return(empty)
   m <- readr::read_csv(path, col_types = readr::cols(.default = "c"),
@@ -561,7 +564,8 @@ aoi_georef_manifest_read <- function() {
   if (!identical(names(m), names(empty))) {
     stop("Georef manifest at ", path, " has columns ", paste(names(m), collapse = ", "),
          "; expected ", paste(names(empty), collapse = ", "), ". A manifest from before ",
-         "fly_version (#53) or source_sha256 (#62) is brought forward by ",
+         "fly_version (#53), source_sha256 (#62) or fly_commit and the R toolchain ",
+         "(#52) is brought forward by ",
          "scripts/georef_manifest-migrate.R. ",
          "Otherwise delete it: every GeoTIFF is then regenerated on the next ",
          "02_georef.R.", call. = FALSE)
@@ -753,6 +757,10 @@ aoi_georef_jobs <- function(id, selected, window, fetch_result, ledger, dem_path
   # Every source is read and hashed before the footprints, the slow part, so a
   # broken file stops the run at once and before anything is deleted (#62).
   hashes <- aoi_source_hashes(unlist(lapply(specs, function(s) s$fr$dest)))
+  # Who writes each frame (#52): fly's full commit and the R toolchain, read once, here,
+  # where the rows are built. That the window was sized with this fly is
+  # aoi_georef_inputs()'s check.
+  writer <- aoi_georef_writer()
 
   message("  footprinting ", length(specs), " year(s)")
   fps <- aoi_georef_run(specs, cl = cl, fun = aoi_georef_footprint_job, combine = FALSE)
@@ -799,7 +807,8 @@ aoi_georef_jobs <- function(id, selected, window, fetch_result, ledger, dem_path
       pipeline_sha = prov$pipeline_sha,
       source = fr$dest,
       source_md5 = hashes$source_md5[match(fr$dest, hashes$source)],
-      source_sha256 = hashes$source_sha256[match(fr$dest, hashes$source)])
+      source_sha256 = hashes$source_sha256[match(fr$dest, hashes$source)],
+      !!!writer)
     message("  ", yr, ": ", nrow(fr), " thumbnails (", nrow(specs[[k]]$ph),
             " window frames footprinted)")
   }
@@ -923,9 +932,9 @@ aoi_georef_reuse_checked_add <- function(from, to, frames, log_dir,
 #'
 #' Each `want` row whose GeoTIFF fly reports a success replaces any row for the
 #' same path; a frame that failed gets none, so the next run regenerates it. A
-#' `reused` path (from `aoi_georef_manifest_unvouch()`) keeps the fly and pipeline
-#' its row records: fly reports success for a file it did not write, and the row
-#' records who did (#53). Its other fields are this run's `want` row, equal on every
+#' `reused` path (from `aoi_georef_manifest_unvouch()`) keeps the fly, pipeline,
+#' fly commit and R toolchain its row records: fly reports success for a file it did
+#' not write, and the row records who did (#53, #52). Its other fields are this run's `want` row, equal on every
 #' input the reuse key compares, so a moved source path is recorded afresh.
 aoi_georef_manifest_merge <- function(manifest, want, results, reused = character()) {
   if (!nrow(want)) return(manifest)
@@ -941,7 +950,9 @@ aoi_georef_manifest_merge <- function(manifest, want, results, reused = characte
   keep <- ok_rows$dest %in% reused
   if (any(keep)) {
     had <- manifest[match(ok_rows$dest[keep], manifest$dest), ]
-    for (k in c("fly_version", "fly_sha", "pipeline_sha")) ok_rows[[k]][keep] <- had[[k]]
+    for (k in c("fly_version", "fly_sha", "pipeline_sha", AOI_GEOREF_WRITER_COLS)) {
+      ok_rows[[k]][keep] <- had[[k]]
+    }
   }
   dplyr::bind_rows(manifest[!manifest$dest %in% ok_rows$dest, ], ok_rows)
 }
@@ -984,9 +995,11 @@ aoi_georef_capture <- function(job, job_fun) {
 #' Start the PSOCK workers 02_georef.R georeferences on
 #'
 #' In this working directory, with fly loaded and each GDAL cache capped, and
-#' refused unless every worker loaded the fly this process did (`expect_fly`).
+#' refused unless every worker loaded the fly this process did (`expect_fly`) and
+#' runs its R toolchain (`expect_toolchain`).
 #' Stop it with `aoi_georef_cluster_stop()` in a `finally`.
-aoi_georef_cluster <- function(workers, expect_fly = aoi_fly_id(), pidfile = NULL) {
+aoi_georef_cluster <- function(workers, expect_fly = aoi_fly_id(),
+                               expect_toolchain = aoi_georef_toolchain(), pidfile = NULL) {
   cl <- parallel::makeCluster(workers)
   ok <- FALSE
   tryCatch({
@@ -1012,6 +1025,16 @@ aoi_georef_cluster <- function(workers, expect_fly = aoi_fly_id(), pidfile = NUL
       stop("Georef workers loaded fly ", paste(got, collapse = ", "), ", not ", expect_fly,
            " as this process did.", call. = FALSE)
     }
+    # The manifest records this process's toolchain for frames the workers warp (#52).
+    # aoi_georef_toolchain() itself, since a worker has none of this file's other
+    # functions: it is sent by value, and calls only base R, sf and terra.
+    got <- unique(parallel::clusterCall(cl, aoi_georef_toolchain))
+    if (length(got) != 1L || !identical(got[[1]], expect_toolchain)) {
+      stop("Georef workers run ", paste(vapply(got, aoi_georef_toolchain_id, character(1)),
+                                        collapse = "; "),
+           ", not ", aoi_georef_toolchain_id(expect_toolchain), " as this process does.",
+           call. = FALSE)
+    }
     ok <- TRUE
   }, finally = if (!ok) aoi_georef_cluster_stop(cl))
   cl
@@ -1022,6 +1045,86 @@ aoi_fly_id <- function() {
   d <- utils::packageDescription("fly")
   paste0(d$Version, "+", if (is.null(d$RemoteSha)) "unknown" else d$RemoteSha)
 }
+
+#' The R toolchain a GeoTIFF is warped on (#52)
+#'
+#' fly warps through sf's GDAL (`sf::gdal_utils()`) and samples the DEM through
+#' terra's, and one R session can link the two at different versions (3.8.5 and
+#' 3.13.0 on the build machine, 2026-12-13). Recorded so that a receipt whose
+#' recipe is unchanged and whose bytes moved can name the software that moved.
+#' Named, every value a string, in the order the manifest stores them.
+aoi_georef_toolchain <- function() {
+  list(r_version = as.character(getRversion()),
+       sf_version = as.character(utils::packageVersion("sf")),
+       sf_gdal = unname(sf::sf_extSoftVersion()[["GDAL"]]),
+       terra_version = as.character(utils::packageVersion("terra")),
+       terra_gdal = as.character(terra::gdal()))
+}
+
+#' A toolchain as one string, for a message
+aoi_georef_toolchain_id <- function(tc = aoi_georef_toolchain()) {
+  paste(names(tc), unlist(tc), sep = "=", collapse = " ")
+}
+
+#' Who writes a GeoTIFF, beyond what the window records (#52)
+#'
+#' fly's full commit, which a receipt needs (the window keeps 12 characters), and
+#' the R toolchain. The manifest records these per row, and a GeoTIFF reused
+#' across runs keeps the row of the run that wrote it
+#' (`aoi_georef_manifest_merge()`). None of them is a reuse key: a toolchain
+#' change alone regenerates nothing, so a frame written before #52 keeps blank
+#' toolchain columns, meaning unknown.
+aoi_georef_writer <- function() {
+  sha <- utils::packageDescription("fly")$RemoteSha
+  if (is.null(sha) || !grepl("^[0-9a-f]{40}$", sha)) {
+    stop("The installed fly records no 40-character RemoteSha (got ",
+         if (is.null(sha)) "none" else sha, "), so a receipt could not name the ",
+         "commit that warped its frames. Install it from GitHub:\n",
+         "  pak::pak(\"NewGraphEnvironment/fly\")", call. = FALSE)
+  }
+  c(list(fly_commit = sha), aoi_georef_toolchain())
+}
+
+#' fly's full commit for each short `fly_sha`, for manifest rows written before #52
+#'
+#' The installed fly answers for its own commit; any other is asked of GitHub
+#' (`lookup`, a function of the short sha returning the full one). An answer that is
+#' not 40 hex characters starting with the short sha is refused, not recorded.
+#' Returns a named character vector, short -> full.
+aoi_fly_commit_resolve <- function(short, lookup = aoi_fly_commit_lookup,
+                                   installed = utils::packageDescription("fly")$RemoteSha) {
+  short <- unique(short)
+  if (anyNA(short) || any(!grepl("^[0-9a-f]{7,40}$", short))) {
+    stop("A manifest fly_sha is blank or not hex: ",
+         paste(utils::head(short[is.na(short) | !grepl("^[0-9a-f]{7,40}$", short)], 3),
+               collapse = ", "), ".", call. = FALSE)
+  }
+  full <- vapply(short, function(s) {
+    got <- if (!is.null(installed) && startsWith(installed, s)) installed else lookup(s)
+    if (length(got) != 1L || is.na(got) || !grepl("^[0-9a-f]{40}$", got) ||
+        !startsWith(got, s)) {
+      stop("fly commit ", s, " resolved to ", paste(got, collapse = " "),
+           ", not a 40-character commit that starts with it.", call. = FALSE)
+    }
+    got
+  }, character(1))
+  stats::setNames(unname(full), short)
+}
+
+#' A short fly commit's full sha, from GitHub (`gh api`)
+aoi_fly_commit_lookup <- function(short) {
+  out <- suppressWarnings(system2("gh", c("api", paste0("repos/NewGraphEnvironment/fly/commits/", short),
+                                          "--jq", ".sha"), stdout = TRUE, stderr = TRUE))
+  if (!is.null(attr(out, "status"))) {
+    stop("gh api could not resolve fly commit ", short, ": ", paste(out, collapse = " "),
+         call. = FALSE)
+  }
+  out
+}
+
+#' The manifest columns `aoi_georef_writer()` fills, and the merge keeps for a reused row
+AOI_GEOREF_WRITER_COLS <- c("fly_commit", "r_version", "sf_version", "sf_gdal",
+                            "terra_version", "terra_gdal")
 
 #' Stop a georef cluster, and kill any worker still running
 #'

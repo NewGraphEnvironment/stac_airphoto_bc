@@ -2,8 +2,52 @@
 
 ## Unreleased
 
-Nothing published changes: no item field, no COG tag, no checksum. The next build
-re-runs 01–05, because the scripts' commit (`pipeline_sha`) moves.
+### A provenance receipt for every item (#52)
+
+Every item links a provenance receipt, published beside it at `receipts/<id>.json` as
+asset `receipt`, and mirrors its `receipt:recipe_id`. The receipt is crate's (form
+v1.0.0, written through stacs v0.6.0). It records how the item's COG was made, and
+what came out:
+
+- `recipe`: what the COG is made from. That is the source thumbnail's sha256, the
+  footprint's digest (it moves with the DEM, the catalogue row and the bearing), every tag
+  03 writes into the COG (the catalogue fields, rotation, placement and shift among them),
+  and fly and this pipeline by full commit. Two items with one `recipe_id` were made the
+  same way.
+- `result`: the COG's sha256 and size.
+- `context`, recorded but never part of the identity: both toolchains, 02's (R, sf and
+  terra, and the GDAL each links) and 03's (Python, rasterio and its GDAL), and `uv.lock`'s
+  sha256.
+
+So when a rebuild's bytes move under an unchanged recipe, no data input moved, and
+comparing the two receipts names the software that did. `stacs verify` reads such an
+item `rebuilt` rather than `changed`.
+
+- No COG changes: every checksum stays. Every item JSON changes. It gains the
+  receipt extension, `receipt:recipe_id` and the `receipt` asset, and
+  `processing:datetime` is spelled with `Z` (the same instant). `processing:software`
+  and `processing:version` are unchanged.
+- `stacs.toml` declares `require_receipt = true`. Until the receipts are synced,
+  `stacs register` refuses the published items, so a publish syncs before it registers.
+- The georef manifest records fly's full commit (`fly_commit`) and the R toolchain
+  that warped each frame. `scripts/georef_manifest-migrate.R` fills `fly_commit` for an
+  older manifest and leaves the toolchain blank (unknown) on frames written before.
+  02 refuses PSOCK workers whose toolchain is not its own.
+- 03 stamps the Python environment it wrote every COG under and a digest of the georef
+  manifest values it wrote them for (`data/cog_env.json`), and 05 refuses to write receipts under any other,
+  so a receipt never names inputs or software its COG was not made from.
+- stacs is pinned at v0.6.0. The rewrite check and a scratch 05 run were byte-identical
+  under the new lock.
+- #45 is answered here: the receipt records the lock and toolchain that
+  `pipeline_sha` does not cover.
+
+Built in full before the publish: 01 to 05 over every AOI moved no footprint digest,
+wrote no GeoTIFF and no COG, and gave 20,999 items, each with a receipt and its own
+`recipe_id`. No item changed beyond the receipt fields and the spelling of `processing:datetime`, every item passes
+`stac_validate.py` and `stacs audit` with receipts required, and a second run wrote every
+receipt and item byte for byte the same.
+
+### Also
 
 - `06_catalogue_fetch.R` binds batches whose types differ, and ran over all 20,999
   published items. A batch where a column such as `ground_sample_distance` is all null
