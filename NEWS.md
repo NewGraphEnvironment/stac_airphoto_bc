@@ -1,6 +1,6 @@
 # stac_airphoto_bc
 
-## Unreleased
+## v1.3.0 (2026-12-18)
 
 ### A provenance receipt for every item (#52)
 
