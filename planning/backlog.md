@@ -1,0 +1,101 @@
+# stac_airphoto_bc backlog: move order
+
+**Verified:** 2026-12-18 against 16 open issues · **Produced by:** a read of every unbatched open
+issue body (`gh issue list --state open`) and its comments · CLAUDE.md measured at 36,183 bytes
+above the conventions marker (`head -481 CLAUDE.md | wc -c`); installed fly 0.24.2, fly's newest
+tag 0.24.3; stacs pinned at its newest tag v0.6.0, whose `register --dryrun` probes the API and
+the host; open work searched in the fly, stacs and crate repositories
+
+How to use this file: `/backlog-sweep` writes it. Take the first move in **Moves** that is not
+ticked and not **waiting**; `/planning-init <umbrella>` plans it, one phase per batch, one PR.
+A move that waits only on other moves is `open`, with them in `waits on`; `**waiting**` is for
+a blocker outside this file (the owner, another repo, a PR, a count).
+When the plan finds that a batch, or one of its members, is more than one PR's work, it carries the first piece and files each other piece as its own issue, naming the move it was split from, and places it nowhere in this file. The split may be recorded by number only in a `**Verified:**` paragraph, a pass's own prose, the move's state cell, its batch's carry line or an `## Order` table's `gate` cell, which `backlog_moves.sh unplaced` reads as provenance: the next `/backlog-sweep` reads the issue as unplaced, and folds it into a move other than the one it was split from.
+A move added by hand, outside a pass, takes a Moves row and a `### <n>. ` batch section for each of its batches, whose first line is its carry line (`- [ ] Carried by move <m>, #<umbrella>`), then a `**Touches:**` line: a `### Batch <n>:` heading is read by neither `tick` nor `lanes`, and `list` warns on it.
+`/gh-pr-merge` step 9c ticks the move on merge, and opens a move `**waiting** on PR #N` (this
+repo's PR, and no other condition) when that PR merges; `/compact-prep` names the next, skipping a
+move whose `waits on` names a move not yet ticked. A plan that defers one of its batches sets that
+section's first line to `- [ ] Not yet in a move`: the tick leaves it open and says so, and `next`
+names it once the move is done, for the next pass to place. A `NONE` from
+`backlog_moves.sh next` that names batch sections means those batches have no move yet, and a
+plain `NONE` is not the end either while an open issue is named nowhere here (`/compact-prep`
+counts them): run `/backlog-sweep` again, the backlog is not finished.
+
+## Moves
+
+| move | umbrella | batches | state | lane | waits on | model |
+|---|---|---|---|---|---|---|
+| - [ ] 1 | #73 | 1, 2: repo front matter; CLAUDE.md and the scripts README (5 issues) | open: start here | A | — | sonnet |
+| - [ ] 2 | #74 | 3: georef code before the next build (5 issues) | open | B | — | opus |
+| - [ ] 3 | #75 | 4: the Morice floodplain gaps (2 issues) | open | B | 2 | fable then opus |
+| - [ ] 4 | #76 | 5: receipt follow-ups (2 issues) | **waiting** on a stacs release that maps crate's receipt mapping v1.2.0 or carries a raster fingerprint | C | — | opus |
+
+## Order
+
+| # | tracking | batch | issues | gate | headless | why here |
+|---|---|---|---:|---|---|---|
+| 1 | #73 | repo front matter: #15, #50, #51 | 3 | the licence: MIT, as the sibling catalogues | — | one README render carries all three |
+| 2 | #73 | CLAUDE.md and the scripts README: #67, #49 | 2 | — | likely | #49's stale sentence sits in the Pipeline section #67 trims; one pass over CLAUDE.md |
+| 3 | #74 | georef code before the next build: #70, #57, #59, #64, #68 | 5 | pad roll neighbours to ±2 (moves the Neexdzii Kwa window, so a reuse check) or leave ±1 and check only | — | every member edits 02 or its helpers, so `pipeline_sha` moves once and one fly 0.24.3 reuse check covers them |
+| 4 | #75 | the Morice floodplain gaps: #60, #63 | 2 | how the five bc4xxx rolls are measured, and whether the series gets a default | — | both add withheld frames to `morr_ff04`, so one rebuild and one publish |
+| 5 | #76 | receipt follow-ups: #69, #71 | 2 | carry only the one stacs has released, if only one | — | one stacs pin bump, one rewrite check, one republish of item JSONs and receipts |
+
+### 1. Repo front matter
+
+- [ ] Carried by move 1, #73
+
+**Touches:** `README.Rmd`, `README.md`, a new `LICENSE`, `data-raw/make_hexsticker.R`, `man/figures/logo.png`, `man/figures/logo_small.png`
+
+Adds the hex sticker to the README title line from the shared template, an MIT licence and its
+README line, and replaces the sister collection's stale tile count and old name with a link. The
+sticker script lives under data-raw, so its commit moves `pipeline_sha`: the next build re-runs 01
+anyway. Members: #15, #50, #51.
+
+### 2. CLAUDE.md and the scripts README
+
+- [ ] Carried by move 1, #73
+
+**Touches:** `CLAUDE.md`, `scripts/README.md`, and a new research directory with its README and one topic file per design record
+
+Moves design records out of CLAUDE.md (36.2 KB above the marker on 2026-12-18, up from 33 KB when
+#67 was filed) into research topic files, and rewrites the dryrun sentence in both CLAUDE.md and
+the scripts README for the pinned stacs, which now probes the API and the host. Members: #67, #49.
+
+### 3. Georef code before the next build
+
+- [ ] Carried by move 2, #74
+
+**Touches:** `scripts/aoi.R`, `scripts/02_georef.R`, `scripts/test_pipeline.R`, `scripts/georef_reuse-check.R`, `scripts/README.md`, `CLAUDE.md`, `NEWS.md`, `tests/test_aoi.R`, a new `scripts/window_agree-check.py`
+
+Makes the manifest round-trip byte for byte, has the test harness warp through 02's own helpers,
+closes or records the reuse-key gaps and fixes the loose doc lines, commits the window agreement
+check, and moves to fly 0.24.3, retiring 02's cut-short handling if fly's atomic write covers it.
+fly still has open work on a killed download leaving a truncated file, so 01's JPEG marker check
+stays. Ends with a fly 0.24.3 reuse check. Members: #70, #57, #59, #64, #68.
+
+### 4. The Morice floodplain gaps
+
+- [ ] Carried by move 3, #75
+
+**Touches:** `data-raw/rotation_roll.csv`, `scripts/aoi.R`, `data/reports/morr_ff04.md`, `NEWS.md`
+
+Measures the scanning rotation of the five 1964 bc4xxx rolls so their 81 withheld frames publish,
+finds why bcd13305 frames 100 and 101 fail to warp (a fly issue if the cause is there), then
+rebuilds `morr_ff04` on move 2's code and publishes. Members: #60, #63.
+
+### 5. Receipt follow-ups
+
+- [ ] Carried by move 4, #76
+
+**Touches:** `scripts/airphoto_receipt.py`, `scripts/stac_validate.py`, `pyproject.toml`, `uv.lock`, `tests/test_stacs_config.py`, `CLAUDE.md`, `NEWS.md`
+
+Pins the stacs that implements either piece, links each item to its thumbnail, fingerprints each
+COG in its receipt, and republishes item JSONs and receipts; no COG changes. Waits on stacs and
+crate. Members: #69, #71.
+
+## Singles
+
+## Closed and transferred
+
+- #36: closed: done; every task in the body is ticked, and `scripts/03_cog.py` creates the in-memory copy with alpha set (line 180)
+- #39: closed: superseded by #42; the script it names is gone, and `stacs register --mode drift` compares bodies, documented in CLAUDE.md and `scripts/run_pipeline.sh`
