@@ -12,7 +12,8 @@ that described it at the time. The current state, and the rules a run follows, a
 ## Rebuilds and publishes
 
 - **#13**, shipped 2026-03-12: the `fly_georef(rotation = "auto")` rebuild. #23 is its successor.
-- **#23**, published 2026-09-27: the 10,101 frames published before #54 were rebuilt.
+- **#23**, published 2026-09-27: the 10,100 frames then published were rebuilt (#53 later
+  added `888782`, making 10,101).
 - **#36**, published 2026-09-29: the same frames again on fly 0.19.0, where grayscale became
   Gray + Alpha (`cog_bands.md`).
 - **#47**, published 2026-10-11 as v1.0.0: the `nge:` fields renamed. `05

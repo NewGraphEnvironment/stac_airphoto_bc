@@ -190,8 +190,8 @@ line and does all registered AOIs when given none; an unknown id aborts before a
 **A floodplain AOI** is one row of a layer in a `stac-floodplains-bc` item's
 `floodplain` asset (`morr_ff04`: the `in_wsg == TRUE` row of `all_ff04` in
 `morr_all_ff04`), read from the asset on every run, never copied here, and checked
-against the item's `file:checksum`. 01 records what each centroid cache was queried for
-in `data/centroids/<id>.source.json`, and refuses a cache whose record is missing or
+against the item's `file:checksum`. 01 records what a floodplain AOI's centroid cache was
+queried for in `data/centroids/<id>.source.json`, and refuses a cache whose record is missing or
 differs: the remedy is to delete the four caches it names (centroids, record,
 neighbours, DEM). `FORCE_REFRESH` is not a remedy: the check runs under it too, and
 setting it edits a tracked script, which dirties `pipeline_sha`. No per-AOI value goes on
