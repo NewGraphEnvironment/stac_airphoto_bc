@@ -61,29 +61,24 @@ fetch_results <- purrr::map_dfr(years, function(yr) {
     workers = 6
   )
 })
+# As 01 does: an error page or a cut-short file is deleted, so it never reaches 02.
+fetch_results <- aoi_fetch_drop_broken(fetch_results)
 message("Fetched: ", sum(fetch_results$success), "/", nrow(fetch_results))
 
 # --- 02: Georef ----------------------------------------------------------
 
 message("\n=== GEOREF ===")
-# fly_georef() is handed the WINDOW frames on the sampled rolls, so the rolls are intact
-# and the sample is placed on the bearings the ledger records (#28). Handed the
-# 3-per-year sample, nearly every frame would lose its roll neighbour.
-window <- aoi_centroids_as_sf(arrow::read_parquet(aoi_path("window", id))) |>
-  dplyr::mutate(year = as.integer(photo_year))
-georef_results <- purrr::map_dfr(years, function(yr) {
-  ids <- test_set$airp_id[test_set$year == yr]
-  fr <- dplyr::filter(fetch_results, airp_id %in% ids, success)
-  ph <- window[window$film_roll %in% test_set$film_roll[test_set$airp_id %in% fr$airp_id], ]
-  if (nrow(fr) == 0) return(tibble::tibble())
-  message("  ", yr, ": ", nrow(fr), " photos")
-  fly::fly_georef(
-    fr, ph,
-    dest_dir = file.path("data", "raw", "georef", "thumbs", yr),
-    rotation = "auto",
-    dem = aoi_dem(id)
-  )
-})
+# 02_georef.R's own helpers, serially, on the sampled frames alone: the same inputs and
+# checks, the same warp, and a manifest row for each GeoTIFF, without which 03_cog.py
+# refuses it (#57).
+aoi_georef_orphans_refuse()
+aoi_georef_partials_sweep()
+inp <- aoi_georef_inputs(id)
+sampled <- inp$fetch_result[inp$fetch_result$airp_id %in% test_set$airp_id, ]
+built <- aoi_georef_jobs(id, inp$selected, inp$window, sampled, inp$ledger,
+                         dem_path = if (is.null(inp$dem)) NULL else aoi_path("dem", id),
+                         prov = inp$prov)
+georef_results <- aoi_georef_write(built)
 message("Georeffed: ", sum(georef_results$success), "/", nrow(georef_results))
 
 # --- 03: COG -------------------------------------------------------------

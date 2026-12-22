@@ -37,36 +37,39 @@ Approved by the owner with the plan, 2026-12-22.
 
 ## Phase 2: One georef path for 02 and the harness (#57, #68, #59)
 
-- [ ] Move 02's unvouch → write → run → merge → write sequence into one function in `scripts/aoi.R`, `aoi_georef_write()`; 02 calls it, and the existing call-order tests follow it
-- [ ] `test_pipeline.R` calls `aoi_georef_inputs()`, `aoi_georef_jobs()` and `aoi_georef_write()` serially on its sample, after `aoi_georef_orphans_refuse()`, and runs `aoi_fetch_drop_broken()` on its downloads; test that it makes no `fly_georef()` call of its own
-- [ ] Sweep leftover `.*.partial.*.tif` files (and their `.aux.xml`) from the georef tree at 02's start, after the orphan-worker refusal; test that whole GeoTIFFs survive
-- [ ] fly floor 0.24.3 in `aoi_require_fly()`, with an injectable version; test the refusing branch
-- [ ] `aoi_georef_jobs()` refuses frames whose ledger rotation is not the window's; test
-- [ ] A test pinning `aoi_georef_job()`'s `fly_georef()` call, whose failure names the remedy (run the reuse check, or delete the GeoTIFFs)
-- [ ] Rewrite the unvouch comments with the reason that still holds; keep 01's JPEG marker check
+- [x] Move 02's unvouch → write → run → merge → write sequence into one function in `scripts/aoi.R`, `aoi_georef_write()`; 02 calls it, and the existing call-order tests follow it
+- [x] `test_pipeline.R` calls `aoi_georef_inputs()`, `aoi_georef_jobs()` and `aoi_georef_write()` serially on its sample, after `aoi_georef_orphans_refuse()`, and runs `aoi_fetch_drop_broken()` on its downloads; test that it makes no `fly_georef()` call of its own
+- [x] Sweep leftover `.*.partial.*.tif` files (and their `.aux.xml`) from the georef tree at 02's start, after the orphan-worker refusal; test that whole GeoTIFFs survive
+- [x] fly floor 0.24.3 in `aoi_require_fly()`, with an injectable version; test the refusing branch
+- [x] `aoi_georef_jobs()` refuses frames whose ledger rotation is not the window's; test
+- [x] A test pinning `aoi_georef_job()`'s `fly_georef()` call, whose failure names the remedy (run the reuse check, or delete the GeoTIFFs)
+- [x] Rewrite the unvouch comments with the reason that still holds; keep 01's JPEG marker check
 
 ## Phase 3: Window agreement and ±2 padding (#64)
 
 - [ ] Move 01's neighbour selection into `aoi_roll_neighbours(window, roll_rows, reach = 2)` in `scripts/aoi.R`. Test with a turn at a window's edge: the bearing equals the whole roll's at reach 2 and differs at reach 1
 - [ ] `scripts/window_agree-check.py`: 03's own `load_windows()` and `run_constants()`, then `footprint_digest` and `footprint_bearing` over every frame two windows share, naming each disagreement; `--snapshot DIR` also compares every row's digest with an earlier copy of the windows. Exits 1 on any difference
 - [ ] Tests in a new `tests/test_window_agree.py`: agreement passes; a digest, bearing, provenance or snapshot difference fails and names the frame; a padded neighbour is not compared
-- [ ] 02 runs it before any work; test the call order
+- [ ] 02 and `test_pipeline.R` run it before any work, through one helper; test the call order
+- [ ] It also reports how many GeoTIFFs' manifest footprints are not their window's: 18,399 published frames sit in one window only, which the shared comparison cannot see (plan review)
 
-## Phase 4: Docs (#59, #68)
+## Phase 4: Docs and code-check (#59, #68)
 
+- [ ] `scripts/README.md`'s per-AOI examples and `run_pipeline.sh`'s "no fly version is named" say what the check and the floor changed (plan review)
 - [ ] `georef_reuse-check.R` header and inline comment, and `scripts/README.md`: a pass records one pair per fly that wrote a frame it judged unchanged
 - [ ] `scripts/README.md`: new row for the agreement check, updated `test_pipeline.R` row, ±2
 - [ ] `CLAUDE.md`: fly floor, the check inside 02, ±2, partial files, what the reuse key covers
 - [ ] `research/build_checks.md` (each reuse-key gap: closed or recorded, and why), `research/parallel_build.md` (why rows are still dropped), `research/rotation_placement.md` (±2 and its measurement)
 - [ ] `NEWS.md` under `## Unreleased`
+- [ ] `/code-check branch`, before Phase 5, so the proof runs on the reviewed code; a later `scripts/` change repeats the Phase 5 steps it affects (plan review)
 
 ## Phase 5: fly 0.24.3, the reuse check and a dry run
 
-- [ ] Install fly 0.24.3 (`pak::pak("NewGraphEnvironment/fly@v0.24.3")`), after checking that no running R job on this Mac uses fly
+- [x] (done in Phase 2, which the floor needs) Install fly 0.24.3 (`pak::pak("NewGraphEnvironment/fly@v0.24.3")`), after checking that no running R job on this Mac uses fly
 - [ ] On committed code, in the live tree: `georef_reuse-check.R --n=30000`, every selected frame, so pairs for both writers (fly 0.19.0 and 0.24.2) are recorded. This writes `reuse_checked.csv`, which the next build reads
 - [ ] Capture that run's warnings and say what the "50 or more warnings" are (#59)
-- [ ] Dry run of 01 → 02 → 03 → 05 for all five AOIs in a scratch worktree on an APFS clone of `data/` (`cp -cRp`; mtimes matter to 01's cache check). Expected: 02 writes 0 GeoTIFFs and leaves the manifest byte-identical, 03 writes 0 COGs, item JSONs and receipts are unchanged, and the snapshot check shows 0 moved frames. Never 04
-- [ ] In the clone, kill 02 mid-warp, then re-run it: partials swept, the frame regenerated
+- [ ] Dry run of 01 → 02 → 03 → 05 for all five AOIs in a scratch worktree on an APFS clone of `data/`'s contents (`cp -cRp`; mtimes matter to 01's cache check), taken after the live reuse check passes. Expected: 02 writes 0 GeoTIFFs (it retries the two `georef_failed` frames) and leaves the manifest byte-identical, 03 writes 0 COGs, item JSONs and receipts are unchanged, and the snapshot check shows 0 moved frames. Never 04
+- [ ] In the clone, delete a set of GeoTIFFs, kill 02 and its workers (SIGKILL) mid-warp: no manifest row is left for them. Re-run it: partials swept, the frames regenerated with the live tree's pixels
 - [ ] Record results in `research/build_checks.md`; remove the clone and the worktree
 
 If a frame does move, or the reuse check fails, I report it before the PR rather than adjusting the expectation. The last builds took about 44 min for 01, 32 for 02, 23 for 03 and 8 for 05, and the last full reuse check took 27 min for 9,828 frames, so this phase is about three hours of machine time.
@@ -85,6 +88,6 @@ If a frame does move, or the reuse check fails, I report it before the PR rather
 - `Rscript tests/test_aoi.R` and `uv run pytest tests/ -q` pass
 - Each new guard is shown to fail against the code it replaces
 - `georef_parallel-check.R` still gives identical output, serial and parallel
-- `test_pipeline.R`'s georef section is run in the clone, stopped before its upload
+- `test_pipeline.R`'s georef section is run in the clone, from a copy cut off before its COG section, so it cannot reach the upload
 - Phase 5's reuse check and dry run
 - `/code-check branch` before the PR

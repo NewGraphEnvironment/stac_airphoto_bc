@@ -40,9 +40,17 @@
 #' the call itself by `aoi_check_footprint_cols()`. A formal is not evidence a
 #' column comes back.
 #'
-#' `fns` is injectable so the refusing branch is reachable in tests without a
-#' second fly installed.
-aoi_require_fly <- function(fns = NULL) {
+#' One floor is a version, `AOI_FLY_FLOOR`, because what it guards shows in no
+#' argument or column: from 0.24.3 `fly_georef()` warps to a temporary file and
+#' renames it into place, so a killed warp leaves no unfinished GeoTIFF at its final
+#' name (fly#114, #68). It names the release that carried one fix, so it does not go
+#' stale as fly moves on.
+#'
+#' `fns` and `version` are injectable so the refusing branches are reachable in tests
+#' without a second fly installed.
+AOI_FLY_FLOOR <- "0.24.3"
+
+aoi_require_fly <- function(fns = NULL, version = utils::packageVersion("fly")) {
   if (is.null(fns)) {
     fns <- list(
       fly_filter    = names(formals(fly::fly_filter)),
@@ -83,6 +91,13 @@ aoi_require_fly <- function(fns = NULL) {
       "  remotes::install_github(\"NewGraphEnvironment/fly\")",
       call. = FALSE
     )
+  }
+
+  if (package_version(as.character(version)) < AOI_FLY_FLOOR) {
+    stop("fly ", version, " is installed; this pipeline needs ", AOI_FLY_FLOOR,
+         " or later, whose fly_georef() never leaves an unfinished GeoTIFF at its ",
+         "final name:\n  pak::pak(\"NewGraphEnvironment/fly@v", AOI_FLY_FLOOR, "\")",
+         call. = FALSE)
   }
 
   invisible(TRUE)
@@ -591,7 +606,7 @@ aoi_georef_manifest_write <- function(manifest) {
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   manifest$airp_id <- as.character(manifest$airp_id)
   tmp <- paste0(path, ".tmp")
-  readr::write_csv(manifest[order(manifest$dest), ], tmp, na = "")
+  readr::write_csv(manifest[order(manifest$dest, method = "radix"), ], tmp, na = "")
   if (!file.rename(tmp, path)) stop("Could not write ", path, call. = FALSE)
   invisible(manifest)
 }
@@ -791,6 +806,18 @@ aoi_georef_jobs <- function(id, selected, window, fetch_result, ledger, dem_path
            call. = FALSE)
     }
 
+    # The manifest records the ledger's rotation; fly warps on the window's, and 03
+    # vouches against it (#59). 01 writes both, so a difference means one is stale.
+    win_rot <- as.integer(window$rotation[match(fr$airp_id, window$airp_id)])
+    turned <- !((is.na(led$rotation) & is.na(win_rot)) |
+                  (!is.na(led$rotation) & !is.na(win_rot) & led$rotation == win_rot))
+    if (check && any(turned)) {
+      stop(sum(turned), " frame(s) in ", yr, " have one rotation in the ledger and ",
+           "another in the window (e.g. airp_id ",
+           paste(utils::head(fr$airp_id[turned], 5), collapse = ", "), "). ",
+           "Re-run 01_fetch.R ", id, ", which writes both.", call. = FALSE)
+    }
+
     dest <- file.path(specs[[k]]$dest_dir, sub("\\.[^.]+$", ".tif", basename(fr$dest)))
     # The footprint ring itself, digested, so a change of size or position that
     # leaves the bearing alone — a rebuilt DEM, a refreshed catalogue row — still
@@ -847,12 +874,14 @@ aoi_georef_jobs <- function(id, selected, window, fetch_result, ledger, dem_path
 #' Returns `manifest` and `reused`, the paths in `want` kept on disk, whose fly and
 #' pipeline `aoi_georef_manifest_merge()` keeps from their rows.
 #'
-#' Then every row for a path in `want` now absent is dropped. Those are
-#' the paths this run writes, and fly writes each one in place, so a run cut short leaves a
-#' file that opens and reads as all zeros; with no row, the next run regenerates it
-#' and 03 refuses it, however the run ended (an error, a kill, an interrupt). A
-#' master killed outright leaves its workers writing; `aoi_georef_orphans_refuse()`
-#' keeps the next run from starting until they are gone.
+#' Then every row for a path in `want` now absent is dropped. Those are the paths this
+#' run writes. fly renames each GeoTIFF into place once it is whole (0.24.3, #68), so a
+#' run cut short leaves no unfinished file, but it can leave whole ones it never
+#' recorded. An old row for such a path would vouch for it under the fly and commit
+#' that wrote the file before it. With no row, the next run regenerates it and 03
+#' refuses it, however the run ended (an error, a kill, an interrupt). A master killed
+#' outright leaves its workers writing; `aoi_georef_orphans_refuse()` keeps the next
+#' run from starting until they are gone.
 #' Write the result before warping; rows return through
 #' `aoi_georef_manifest_merge()` only for frames written.
 aoi_georef_manifest_unvouch <- function(manifest, want,
@@ -966,6 +995,50 @@ aoi_georef_manifest_merge <- function(manifest, want, results, reused = characte
     }
   }
   dplyr::bind_rows(manifest[!manifest$dest %in% ok_rows$dest, ], ok_rows)
+}
+
+#' Write an AOI's GeoTIFFs and record them: the whole of what 02 does to the tree
+#'
+#' `built` is `aoi_georef_jobs()`'s. Stale GeoTIFFs are deleted, and no row is left
+#' for any path this run writes, saved before the first warp
+#' (`aoi_georef_manifest_unvouch()`); then the warps; then a row for each frame
+#' written. One function, called by 02_georef.R and test_pipeline.R, so the harness
+#' cannot drift from the stage it tests (#57). Returns fly's results.
+aoi_georef_write <- function(built, cl = NULL, fun = aoi_georef_job) {
+  want <- built$want
+  uv <- aoi_georef_manifest_unvouch(aoi_georef_manifest_read(), want)
+  aoi_georef_manifest_write(uv$manifest)
+
+  # Reused: kept on disk with the row that records which fly and commit wrote it
+  # (#53). A frame another AOI wrote earlier in this run counts as reused here.
+  message("  georeferencing ", nrow(want), " thumbnails in ", length(built$jobs),
+          " year(s): ", length(uv$reused), " reused, ", nrow(want) - length(uv$reused),
+          " to write")
+  results <- aoi_georef_run(built$jobs, cl = cl, fun = fun)
+  aoi_georef_manifest_write(
+    aoi_georef_manifest_merge(uv$manifest, want, results, reused = uv$reused))
+  results
+}
+
+#' Delete the unfinished warps an earlier run left in the georef tree (#68)
+#'
+#' fly 0.24.3 warps each frame to a hidden `.<name>.partial.<random>.tif` beside its
+#' GeoTIFF. A process ended by a signal leaves it behind, `aoi_georef_kill()`'s SIGTERM
+#' to the workers of an aborted run included. 03's `**/*.tif` matches
+#' hidden files, so one would fail that run, after every COG was written. Call after
+#' `aoi_georef_orphans_refuse()`: a worker still running is still using its own.
+aoi_georef_partials_sweep <- function(root = file.path("data", "raw", "georef", "thumbs")) {
+  left <- list.files(root, pattern = "^\\..+\\.partial\\.[^.]+\\.tif(\\.aux\\.xml)?$",
+                     recursive = TRUE, all.files = TRUE, full.names = TRUE)
+  if (!length(left)) return(invisible(character()))
+  message("Deleting ", length(left), " unfinished warp(s) an earlier run left")
+  unlink(left)
+  kept <- left[file.exists(left)]
+  if (length(kept)) {
+    stop("Could not delete ", length(kept), " unfinished warp(s), e.g. ",
+         paste(utils::head(kept, 3), collapse = ", "), ".", call. = FALSE)
+  }
+  invisible(left)
 }
 
 #' One year's footprints, in whichever process runs it (the DEM opened from its

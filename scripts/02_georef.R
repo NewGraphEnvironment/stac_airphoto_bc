@@ -35,6 +35,7 @@ message("Georeferencing on ", workers, " worker(s)")
 # One cluster for the whole run, stopped in `finally`: on.exit() at a script's top
 # level never fires, and a PSOCK worker outlives a master that dies.
 aoi_georef_orphans_refuse()
+aoi_georef_partials_sweep()
 cl <- if (workers > 1) aoi_georef_cluster(workers, pidfile = aoi_georef_pidfile()) else NULL
 tryCatch({
 for (id in ids) {
@@ -48,8 +49,6 @@ for (id in ids) {
   fetch_result <- inp$fetch_result
   message(nrow(fetch_result), " of this AOI's thumbnails on disk")
 
-  manifest <- aoi_georef_manifest_read()
-
   # --- Georeference -------------------------------------------------------
   # Output: data/raw/georef/thumbs/{year}/*.tif (BC Albers 3005), global and
   # year-partitioned so an overlapping AOI reuses rather than duplicates. Every
@@ -58,24 +57,7 @@ for (id in ids) {
   built <- aoi_georef_jobs(id, selected, window, fetch_result, ledger,
                            dem_path = if (is.null(inp$dem)) NULL else aoi_path("dem", id),
                            prov = prov, cl = cl)
-  want <- built$want
-
-  # Stale GeoTIFFs deleted, and no row left for any path this run writes, saved
-  # before the first warp: a file cut short by any ending of this run is then
-  # vouched for by nothing (aoi_georef_manifest_unvouch()).
-  uv <- aoi_georef_manifest_unvouch(manifest, want)
-  manifest <- uv$manifest
-  aoi_georef_manifest_write(manifest)
-
-  # Reused: kept on disk with the row that records which fly and commit wrote it
-  # (#53). A frame another AOI wrote earlier in this run counts as reused here.
-  message("  georeferencing ", nrow(want), " thumbnails in ", length(built$jobs),
-          " year(s): ", length(uv$reused), " reused, ", nrow(want) - length(uv$reused),
-          " to write")
-  georef_results <- aoi_georef_run(built$jobs, cl = cl)
-  manifest <- aoi_georef_manifest_merge(manifest, want, georef_results, reused = uv$reused)
-
-  aoi_georef_manifest_write(manifest)
+  georef_results <- aoi_georef_write(built, cl = cl)
 
   readr::write_csv(georef_results, aoi_path("georef_log", id))
 
