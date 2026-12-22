@@ -525,11 +525,12 @@ ok("test_pipeline.R georeferences through 02's helpers, and warps nothing itself
    tryCatch({
      ex <- parse("scripts/test_pipeline.R", keep.source = TRUE)
      pd <- utils::getParseData(ex)
-     steps <- vapply(c("aoi_windows_agree", "aoi_georef_orphans_refuse", "aoi_georef_partials_sweep",
+     # The windows first: the fetch downloads thumbnails and deletes broken ones.
+     steps <- vapply(c("aoi_windows_agree", "fly_fetch", "aoi_fetch_drop_broken",
+                       "aoi_georef_orphans_refuse", "aoi_georef_partials_sweep",
                        "aoi_georef_inputs", "aoi_georef_jobs", "aoi_georef_write"),
                      function(fn) call_line(pd, fn), numeric(1))
      all(is.finite(steps)) && !is.unsorted(steps, strictly = TRUE) &&
-       is.finite(call_line(pd, "aoi_fetch_drop_broken")) &&
        !"fly_georef" %in% unlist(lapply(ex, all.names))
    }, error = function(e) FALSE))
 ok("02_georef.R checks the windows agree, then sweeps unfinished warps once no earlier worker runs",

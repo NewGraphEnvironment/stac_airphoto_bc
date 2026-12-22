@@ -4,9 +4,9 @@ Usage:
     uv run python scripts/window_agree-check.py
     uv run python scripts/window_agree-check.py --snapshot data/_pre74/window
 
-02_georef.R and test_pipeline.R run this before any work (`aoi_windows_agree()`),
-because 02 deletes and rewrites a published GeoTIFF whose footprint moved, and
-03_cog.py's refusal of windows that disagree comes after that.
+02_georef.R and test_pipeline.R run this first (`aoi_windows_agree()`), because 02
+deletes and rewrites a published GeoTIFF whose footprint moved, and 03_cog.py's refusal
+of windows that disagree comes after that.
 
 Refuses, exit 1:
   provenance  windows built with different flies or commits, or by other code than is
@@ -15,10 +15,12 @@ Refuses, exit 1:
               other field 03 compares. Every one is listed for the first two; the rest is
               03's own `load_windows()`, which stops at the first.
   snapshot    with --snapshot DIR, a copy of data/window taken before 01 ran: a frame
-              whose footprint or bearing is not the copy's, or that is in only one.
+              whose footprint, bearing or any value 03 tags its COG with (rotation and
+              placement shift among them; not the fly or the commit) is not the copy's,
+              or that is in only one.
 
 Reports, exit 0: how many GeoTIFFs' manifest rows record another footprint than their
-window does. 02 will regenerate those. A rebuild moves frames on purpose, so this is
+window does. 02 will regenerate those its ledgers select. A rebuild moves frames on purpose, so this is
 for a person to read, not a refusal.
 
 A roll neighbour padded in from outside a window (`in_window` false) is not compared
@@ -41,17 +43,17 @@ COLUMNS = ["airp_id", "in_window", "footprint_digest", "footprint_bearing",
 SHOW = 20
 
 
-def read_windows(window_dir: Path) -> dict:
+def read_windows(window_dir: Path, columns: list[str]) -> dict:
     """AOI id -> {airp_id: row} of the frames in its window, padding left out."""
     paths = centroid_cache_paths(window_dir)
     if not paths:
         raise SystemExit(f"No windows in {window_dir} — run 01_fetch.R first.")
     out = {}
     for p in paths:
-        missing = [c for c in COLUMNS if c not in pq.read_schema(p).names]
+        missing = [c for c in columns if c not in pq.read_schema(p).names]
         if missing:
-            raise SystemExit(f"{p} carries no {', '.join(missing)} column — re-run 01_fetch.R.")
-        rows = pq.read_table(p, columns=COLUMNS).to_pylist()
+            raise SystemExit(f"{p} carries no {', '.join(missing)} column: an older 01_fetch.R wrote it.")
+        rows = pq.read_table(p, columns=columns).to_pylist()
         out[p.stem] = {str(r["airp_id"]): r for r in rows if r["in_window"]}
     return out
 
@@ -61,13 +63,14 @@ def bearing(row: dict) -> float | None:
     return None if b is None or b != b else round(b, 6)
 
 
-def differs(a: dict, b: dict) -> list[str]:
+def differs(a: dict, b: dict, tags=(), fmt=str) -> list[str]:
     """What two rows of one frame disagree on, spelled out."""
     out = []
     if a["footprint_digest"] != b["footprint_digest"]:
         out.append(f"footprint {str(a['footprint_digest'])[:12]} vs {str(b['footprint_digest'])[:12]}")
     if bearing(a) != bearing(b):
         out.append(f"bearing {a['footprint_bearing']} vs {b['footprint_bearing']}")
+    out += [f"{k} {fmt(a[k])} vs {fmt(b[k])}" for k in tags if fmt(a[k]) != fmt(b[k])]
     return out
 
 
@@ -86,7 +89,7 @@ def shared_disagreements(windows: dict) -> tuple[int, list[str]]:
     return n, lines
 
 
-def snapshot_differences(windows: dict, before: dict) -> tuple[int, list[str]]:
+def snapshot_differences(windows: dict, before: dict, tags, fmt) -> tuple[int, list[str]]:
     """(frames compared, one line per frame that is not as the snapshot has it).
 
     An AOI the snapshot lacks is new, so there is nothing to compare it with; one
@@ -100,7 +103,7 @@ def snapshot_differences(windows: dict, before: dict) -> tuple[int, list[str]]:
             if k not in now or k not in was:
                 lines.append(f"{k}: {aoi} has it only in the {'windows' if k in now else 'snapshot'}")
                 continue
-            why = differs(was[k], now[k])
+            why = differs(was[k], now[k], tags, fmt)
             if why:
                 lines.append(f"{k}: {aoi} moved from the snapshot: {'; '.join(why)}")
     return n, lines
@@ -130,7 +133,9 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     cog = _module()
 
-    windows = read_windows(cog.WINDOW_DIR)
+    tags = [k for k in (*cog.CATALOGUE_TAGS, *cog.PROVENANCE_TAGS) if k not in cog.RUN_CONSTANT]
+    columns = list(dict.fromkeys([*COLUMNS, *tags]))
+    windows = read_windows(cog.WINDOW_DIR, columns)
     # Provenance first: load_windows() compares it too, on shared frames, and would name
     # stale catalogue caches as the remedy.
     cog.run_constants({(aoi, k): r for aoi, rows in windows.items() for k, r in rows.items()})
@@ -144,14 +149,14 @@ def main(argv: list[str] | None = None) -> int:
     print(f"{len(windows)} windows agree on all {n} frame(s) shared between two of them")
 
     if args.snapshot is not None:
-        n, lines = snapshot_differences(windows, read_windows(args.snapshot))
+        n, lines = snapshot_differences(windows, read_windows(args.snapshot, columns), tags, cog.fmt)
         refuse(lines, f"frame(s) are not as {args.snapshot} has them.")
         print(f"All {n} frames are as {args.snapshot} has them")
 
     if Path(MANIFEST).exists():
         moved = moved_from_manifest(windows, load_manifest(MANIFEST))
         print(f"{len(moved)} GeoTIFF(s) were written on another footprint than their window "
-              "records, and 02_georef.R will regenerate them"
+              "records. 02_georef.R will regenerate those its ledgers select"
               + (f" (e.g. airp_id {', '.join(moved[:5])})" if moved else ""))
     return 0
 

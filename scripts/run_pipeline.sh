@@ -14,8 +14,8 @@
 # holds the one version floor.
 #
 # Named AOIs only work while every AOI's window is from the code checked out: 02 stops
-# on windows built by other code (scripts/window_agree-check.py). After a commit to
-# scripts/ or data-raw/, run it for all of them.
+# on windows built by other code (scripts/window_agree-check.py). After a commit
+# that changes code in scripts/ or data-raw/, run it for all of them.
 #
 # Item generation (05_stac_register.py) runs BEFORE the S3 sync. It used to run
 # after, which meant the item JSONs and collection.json a run produced were never

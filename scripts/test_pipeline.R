@@ -49,6 +49,10 @@ message(
 
 years <- sort(unique(test_set$year))
 
+# As 02 does, before anything is downloaded or deleted: 02's own refusal of windows that
+# disagree or were built on other code.
+aoi_windows_agree()
+
 # --- 01: Fetch ------------------------------------------------------------
 
 message("\n=== FETCH ===")
@@ -71,7 +75,6 @@ message("\n=== GEOREF ===")
 # 02_georef.R's own helpers, serially, on the sampled frames alone: the same inputs and
 # checks, the same warp, and a manifest row for each GeoTIFF, without which 03_cog.py
 # refuses it (#57).
-aoi_windows_agree()
 aoi_georef_orphans_refuse()
 aoi_georef_partials_sweep()
 inp <- aoi_georef_inputs(id)

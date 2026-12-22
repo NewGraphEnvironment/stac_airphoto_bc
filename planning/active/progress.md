@@ -13,3 +13,4 @@
 - Phase 3: `aoi_roll_neighbours()` at ±2, `window_agree-check.py`, called by 02 and the harness through `aoi_windows_agree()`
 - Phase 4: docs. Next: `/code-check branch`, then Phase 5
 - 2026-12-22: `/code-check branch` round 1 and the full fly 0.24.3 reuse check started together on 15e2b36; neither has reported. The reuse check runs a copy of the script with `options(warn = 1)`, so its log shows each warning
+- Code-check round 1: 6 findings, all fixed. `--snapshot` now compares rotation, shift and every other COG tag value, not only footprint and bearing; `test_pipeline.R` checks the windows before it downloads; four doc statements corrected

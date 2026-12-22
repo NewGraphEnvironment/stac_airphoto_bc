@@ -119,8 +119,8 @@ COG in place, writes the rest of the run, then lists every refused GeoTIFF and e
 Delete those GeoTIFFs and re-run 02, which regenerates them under the current fly.
 Frames that were not reused are still written, so after a `uv.lock` bump a refusing
 run has already replaced part of the local COG reference: run the rewrite check before 03. A change to 02's own `fly_georef()` call is not
-gated: a test pins the call, and fails until the GeoTIFFs are deleted or the reuse check is
-run (#59). What else the key leaves out, and why: `research/build_checks.md`. The procedure
+gated: a test pins the call and fails when it changes, and its message says to run the reuse
+check or delete the GeoTIFFs before updating the test, which nothing enforces (#59). What else the key leaves out, and why: `research/build_checks.md`. The procedure
 for a fly bump:
 ```bash
 Rscript -e 'pak::pak("NewGraphEnvironment/fly@vX.Y.Z")'
@@ -136,10 +136,11 @@ fly pair withdrawn, and 02 then regenerates those frames. Output goes to
 **The windows must agree before 02 deletes anything** (#64). 02 and `test_pipeline.R` run
 `scripts/window_agree-check.py` first, and stop if a frame in two AOIs' windows has two
 footprints or bearings, or if the windows were not all built by one fly on the code now
-checked out. So **after any commit under `scripts/` or `data-raw/`, 01 must run for every
-AOI before 02 will run for one.** It also reports how many GeoTIFFs 02 will regenerate
-because their footprint moved. Before a rebuild meant to move nothing, copy `data/window`
-and pass `--snapshot <copy>` between 01 and 02: it exits 1 on any frame that moved.
+checked out. So **after any commit that changes code under `scripts/` or `data-raw/` (markdown does not
+count), 01 must run for every AOI before 02 will run for one.** It also reports how many
+GeoTIFFs were written on another footprint than their window now records. Before a rebuild
+meant to move nothing, copy `data/window` and pass `--snapshot <copy>` between 01 and 02:
+it exits 1 on any frame whose footprint, bearing or COG tag values changed.
 
 **02 and 03 run in parallel** (#55). Default workers: cores less two, and no more
 than half the RAM at a per-worker budget set from measured peaks (`aoi_georef_worker_budget()`,
