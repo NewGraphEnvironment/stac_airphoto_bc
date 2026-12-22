@@ -65,7 +65,7 @@ the scripts README for the pinned stacs, which now probes the API and the host. 
 
 - [ ] Carried by move 2, #74
 
-**Touches:** `scripts/aoi.R`, `scripts/02_georef.R`, `scripts/test_pipeline.R`, `scripts/georef_reuse-check.R`, `scripts/README.md`, `CLAUDE.md`, `NEWS.md`, `tests/test_aoi.R`, a new `scripts/window_agree-check.py`
+**Touches:** `scripts/aoi.R`, `scripts/02_georef.R`, `scripts/test_pipeline.R`, `scripts/georef_reuse-check.R`, `scripts/README.md`, `CLAUDE.md`, `research/parallel_build.md`, `research/build_checks.md`, `NEWS.md`, `tests/test_aoi.R`, a new `scripts/window_agree-check.py`
 
 Makes the manifest round-trip byte for byte, has the test harness warp through 02's own helpers,
 closes or records the reuse-key gaps and fixes the loose doc lines, commits the window agreement
@@ -77,7 +77,7 @@ stays. Ends with a fly 0.24.3 reuse check. Members: #70, #57, #59, #64, #68.
 
 - [ ] Carried by move 3, #75
 
-**Touches:** `data-raw/rotation_roll.csv`, `scripts/aoi.R`, `data/reports/morr_ff04.md`, `NEWS.md`
+**Touches:** `data-raw/rotation_roll.csv`, `scripts/aoi.R`, `data/reports/morr_ff04.md`, `research/rotation_placement.md`, `research/collection_history.md`, `NEWS.md`
 
 Measures the scanning rotation of the five 1964 bc4xxx rolls so their 81 withheld frames publish,
 finds why bcd13305 frames 100 and 101 fail to warp (a fly issue if the cause is there), then
@@ -87,7 +87,7 @@ rebuilds `morr_ff04` on move 2's code and publishes. Members: #60, #63.
 
 - [ ] Carried by move 4, #76
 
-**Touches:** `scripts/airphoto_receipt.py`, `scripts/stac_validate.py`, `pyproject.toml`, `uv.lock`, `tests/test_stacs_config.py`, `CLAUDE.md`, `NEWS.md`
+**Touches:** `scripts/airphoto_receipt.py`, `scripts/stac_validate.py`, `pyproject.toml`, `uv.lock`, `tests/test_stacs_config.py`, `CLAUDE.md`, `research/provenance_receipts.md`, `NEWS.md`
 
 Pins the stacs that implements either piece, links each item to its thumbnail, fingerprints each
 COG in its receipt, and republishes item JSONs and receipts; no COG changes. Waits on stacs and

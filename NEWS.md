@@ -1,5 +1,12 @@
 # stac_airphoto_bc
 
+## Unreleased
+
+- The code is MIT-licensed (`LICENSE`), like the other `stac_*` catalogues (#50). The licence does not
+  cover the photographs or the published catalogue.
+- The README carries the catalogue hex sticker, `stac` / icon / `airphoto bc` (#15), and names
+  `stac_elevation_bc`, which `stac_dem_bc` was renamed to, without a tile count (#51).
+
 ## v1.3.0 (2026-12-18)
 
 ### A provenance receipt for every item (#52)
