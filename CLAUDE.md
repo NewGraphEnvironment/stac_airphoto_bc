@@ -196,7 +196,7 @@ differs: the remedy is to delete the four caches it names (centroids, record,
 neighbours, DEM). `FORCE_REFRESH` is not a remedy: the check runs under it too, and
 setting it edits a tracked script, which dirties `pipeline_sha`. No per-AOI value goes on
 an item or COG: on a frame two AOIs share, 03's `load_windows()` refuses a COG tag the
-windows disagree on, and 05 takes the item's values from the first window row it reads. The window,
+windows disagree on, and 05 keeps the first window row it reads. The window,
 the record and the reasoning: `research/floodplain_aoi.md`.
 
 Per-AOI: centroid cache, AOI polygon, selected set, ledger, logs, report.

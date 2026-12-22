@@ -53,7 +53,7 @@ What I measured on 2026-12-21, against origin/main `a5c174a`:
 
 ## Folded from the Plan review and code-check round 1
 
-- [x] Four rules the move had taken out of CLAUDE.md are back as clauses: `load_windows()` refuses a per-AOI value on a shared frame; 02's workers set `GDAL_CACHEMAX=128` and load the parent's fly; 03's workers go through `scripts/cog_worker.py`; `processing:version` is not in the receipt mapping. Also restored: `bc5xxx` 1975-76 rolls take 90 (round 1)
+- [x] Four rules the move had taken out of CLAUDE.md are back as clauses: no per-AOI value goes on an item or COG (rounds 3 and 4 narrowed it: 03's `load_windows()` refuses a COG tag two windows disagree on, and 05 keeps the first window row it reads, the base text's own words); 02's workers set `GDAL_CACHEMAX=128` and load the parent's fly; 03's workers go through `scripts/cog_worker.py`; `processing:version` is not in the receipt mapping. Also restored: `bc5xxx` 1975-76 rolls take 90 (round 1)
 - [x] The `--dryrun` sentences name the stacs `pyproject.toml` pins, not a typed version
 - [x] The sister line uses stac_elevation_bc's own DSM wording; README.md and index.html re-rendered
 - [x] `planning/backlog.md`: moves 2, 3 and 4 name the research files that now hold their text; #69 and #71 carry a box to revise `research/provenance_receipts.md`
