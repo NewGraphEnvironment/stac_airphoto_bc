@@ -32,6 +32,8 @@ workers <- wa$workers
 ids <- aoi_ids(wa$args)
 message("Georeferencing on ", workers, " worker(s)")
 
+aoi_windows_agree()
+
 # One cluster for the whole run, stopped in `finally`: on.exit() at a script's top
 # level never fires, and a PSOCK worker outlives a master that dies.
 aoi_georef_orphans_refuse()

@@ -661,6 +661,41 @@ aoi_workers_arg <- function(args = commandArgs(trailingOnly = TRUE)) {
   list(workers = as.integer(raw), args = args[!flag])
 }
 
+#' The frames a window is padded with, so each bearing is the whole roll's
+#'
+#' Of `roll_rows` (every catalogue frame on the window's rolls), those within `reach`
+#' frame numbers of a window frame and not in the window. `fly_bearing()` takes a
+#' heading from the next frame or the previous one, and since fly 0.20 decides whether
+#' a frame ends its flight line from the step before that, so it reads from i-2 to
+#' i+1. At reach 1 a frame at a window's edge could be turned differently in two AOIs'
+#' windows; at 2 it cannot (#64).
+aoi_roll_neighbours <- function(window, roll_rows, reach = 2L) {
+  key <- function(roll, frame) paste(roll, suppressWarnings(as.numeric(frame)))
+  frame <- suppressWarnings(as.numeric(window$frame_number))
+  steps <- setdiff(seq(-reach, reach), 0)
+  wanted <- unlist(lapply(steps, function(d) key(window$film_roll, frame + d)))
+  roll_rows[key(roll_rows$film_roll, roll_rows$frame_number) %in% wanted &
+              !roll_rows$airp_id %in% window$airp_id, ]
+}
+
+#' Refuse to georeference while two AOIs' windows disagree on a frame they share (#64)
+#'
+#' Runs `scripts/window_agree-check.py`, which applies 03's own refusals: 02 deletes a
+#' published GeoTIFF whose footprint moved, before 03 can refuse the window that moved
+#' it. Windows built at another commit than this one, or at more than one, are refused
+#' too, so 01 must have run for every AOI since the code last changed.
+aoi_windows_agree <- function(run = function() {
+                                system2("uv", c("run", "--locked", "python",
+                                                "scripts/window_agree-check.py"))
+                              }) {
+  status <- run()
+  if (!identical(as.integer(status), 0L)) {
+    stop("The windows cannot be georeferenced from: scripts/window_agree-check.py exited ",
+         status, " (its reason is above). Nothing was deleted or warped.", call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
 #' What 02_georef.R georeferences an AOI from, read and checked before any work
 #'
 #' The selected set and the whole fetch window 01_fetch.R wrote, the ledger,

@@ -71,6 +71,7 @@ message("\n=== GEOREF ===")
 # 02_georef.R's own helpers, serially, on the sampled frames alone: the same inputs and
 # checks, the same warp, and a manifest row for each GeoTIFF, without which 03_cog.py
 # refuses it (#57).
+aoi_windows_agree()
 aoi_georef_orphans_refuse()
 aoi_georef_partials_sweep()
 inp <- aoi_georef_inputs(id)

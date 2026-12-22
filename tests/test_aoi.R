@@ -525,17 +525,18 @@ ok("test_pipeline.R georeferences through 02's helpers, and warps nothing itself
    tryCatch({
      ex <- parse("scripts/test_pipeline.R", keep.source = TRUE)
      pd <- utils::getParseData(ex)
-     steps <- vapply(c("aoi_georef_orphans_refuse", "aoi_georef_partials_sweep",
+     steps <- vapply(c("aoi_windows_agree", "aoi_georef_orphans_refuse", "aoi_georef_partials_sweep",
                        "aoi_georef_inputs", "aoi_georef_jobs", "aoi_georef_write"),
                      function(fn) call_line(pd, fn), numeric(1))
      all(is.finite(steps)) && !is.unsorted(steps, strictly = TRUE) &&
        is.finite(call_line(pd, "aoi_fetch_drop_broken")) &&
        !"fly_georef" %in% unlist(lapply(ex, all.names))
    }, error = function(e) FALSE))
-ok("02_georef.R sweeps unfinished warps once no earlier worker is running, before its own start",
+ok("02_georef.R checks the windows agree, then sweeps unfinished warps once no earlier worker runs",
    tryCatch({
      pd <- utils::getParseData(parse("scripts/02_georef.R", keep.source = TRUE))
-     at <- vapply(c("aoi_georef_orphans_refuse", "aoi_georef_partials_sweep", "aoi_georef_cluster"),
+     at <- vapply(c("aoi_windows_agree", "aoi_georef_orphans_refuse",
+                    "aoi_georef_partials_sweep", "aoi_georef_cluster"),
                   function(fn) call_line(pd, fn), numeric(1))
      all(is.finite(at)) && !is.unsorted(at, strictly = TRUE)
    }, error = function(e) FALSE))
@@ -1047,6 +1048,45 @@ ok("a stale GeoTIFF that survives its delete is refused, naming it",
    !is.na(msg) && grepl("Could not delete 1 stale", msg, fixed = TRUE) &&
      grepl("stale.tif", msg, fixed = TRUE))
 unlink(uv, recursive = TRUE)
+
+message("\n# aoi_windows_agree(), aoi_roll_neighbours() (#64)\n")
+
+ok("windows that agree let the run go on", is.na(refusal(aoi_windows_agree(function() 0L))))
+ok("a check that refuses, or cannot run, stops it",
+   all(vapply(c(1L, 2L, 127L), function(st)
+     !is.na(refusal(aoi_windows_agree(function() st))), logical(1))))
+
+# The step out of frame 4 is 1.8 times the step into it, so fly asks whether 4 ends its
+# line: does 2 -> 3 (north) continue into 3 -> 4 (east)? It does not, so 4 looks
+# forward. With frame 2 missing fly cannot ask, and 4 looks back instead.
+nb_xy <- cbind(1200000 + c(0, 2000, 2000, 3000, 3000, 2000),
+               1000000 + c(0, -1000, 0, 0, 1800, 1800))
+nb_roll <- function(xy) {
+  sf::st_sf(airp_id = seq_len(nrow(xy)), film_roll = "bc1", frame_number = seq_len(nrow(xy)),
+            geometry = sf::st_sfc(lapply(seq_len(nrow(xy)), function(i) sf::st_point(xy[i, ])),
+                                  crs = 3005))
+}
+nb_bearing <- function(roll, in_window, reach) {
+  w <- roll[roll$airp_id %in% in_window, ]
+  got <- rbind(w, aoi_roll_neighbours(w, roll, reach = reach))
+  b <- fly::fly_bearing(got)
+  b$bearing[match(in_window, b$airp_id)]
+}
+nb <- nb_roll(nb_xy)
+nb_whole <- fly::fly_bearing(nb)$bearing
+ok("a frame at a window's edge is turned as in its whole roll",
+   isTRUE(all.equal(nb_bearing(nb, 4L, 2L), nb_whole[4])) &&
+     isTRUE(all.equal(nb_bearing(nb, 4:6, 2L), nb_whole[4:6])))
+ok("  ... which one neighbour either side does not give",
+   !isTRUE(all.equal(nb_bearing(nb, 4L, 1L), nb_whole[4])))
+ok("  ... and the padding is 2 by default, never a frame already in the window or on another roll",
+   {
+     other <- nb; other$film_roll <- "bc2"; other$airp_id <- other$airp_id + 100L
+     got <- aoi_roll_neighbours(nb[3:4, ], rbind(nb, other))
+     setequal(got$airp_id, c(1L, 2L, 5L, 6L))
+   })
+ok("01_fetch.R pads through it",
+   "aoi_roll_neighbours" %in% unlist(lapply(parse("scripts/01_fetch.R"), all.names)))
 
 message("\n# aoi_georef_write() (#57), aoi_georef_partials_sweep() (#68)\n")
 

@@ -47,11 +47,11 @@ Approved by the owner with the plan, 2026-12-22.
 
 ## Phase 3: Window agreement and ±2 padding (#64)
 
-- [ ] Move 01's neighbour selection into `aoi_roll_neighbours(window, roll_rows, reach = 2)` in `scripts/aoi.R`. Test with a turn at a window's edge: the bearing equals the whole roll's at reach 2 and differs at reach 1
-- [ ] `scripts/window_agree-check.py`: 03's own `load_windows()` and `run_constants()`, then `footprint_digest` and `footprint_bearing` over every frame two windows share, naming each disagreement; `--snapshot DIR` also compares every row's digest with an earlier copy of the windows. Exits 1 on any difference
-- [ ] Tests in a new `tests/test_window_agree.py`: agreement passes; a digest, bearing, provenance or snapshot difference fails and names the frame; a padded neighbour is not compared
-- [ ] 02 and `test_pipeline.R` run it before any work, through one helper; test the call order
-- [ ] It also reports how many GeoTIFFs' manifest footprints are not their window's: 18,399 published frames sit in one window only, which the shared comparison cannot see (plan review)
+- [x] Move 01's neighbour selection into `aoi_roll_neighbours(window, roll_rows, reach = 2)` in `scripts/aoi.R`. Test with a turn at a window's edge: the bearing equals the whole roll's at reach 2 and differs at reach 1
+- [x] `scripts/window_agree-check.py`: 03's own `load_windows()` and `run_constants()`, then `footprint_digest` and `footprint_bearing` over every frame two windows share, naming each disagreement; `--snapshot DIR` also compares every row's digest with an earlier copy of the windows. Exits 1 on any difference
+- [x] Tests in a new `tests/test_window_agree.py`: agreement passes; a digest, bearing, provenance or snapshot difference fails and names the frame; a padded neighbour is not compared
+- [x] 02 and `test_pipeline.R` run it before any work, through one helper; test the call order
+- [x] It also reports how many GeoTIFFs' manifest footprints are not their window's: 18,399 published frames sit in one window only, which the shared comparison cannot see (plan review)
 
 ## Phase 4: Docs and code-check (#59, #68)
 

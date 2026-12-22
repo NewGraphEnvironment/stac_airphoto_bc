@@ -99,8 +99,9 @@ for (id in ids) {
   # the edge of the spatial window therefore got a heading that depended on which
   # AOI's window it was in: measured on se_a and se_b, 74 of 669 shared frames had
   # bearings up to ~2 degrees apart, so the same photograph would be georeferenced
-  # two ways (fly 0.15.0, 2026-09-26). Padding every window frame with its +/-1
-  # neighbours from the catalogue makes the heading depend on the catalogue alone.
+  # two ways (fly 0.15.0, 2026-09-26). Padding every window frame with its roll
+  # neighbours from the catalogue makes the heading depend on the catalogue alone
+  # (aoi_roll_neighbours(), which says how far).
   # The neighbours are sized and handed to fly_georef() but never selected, and the
   # ledger does not count them (`in_window`).
 
@@ -136,11 +137,7 @@ for (id in ids) {
   }
 
   roll_rows <- arrow::read_parquet(nbr_cache)
-  frame_key <- function(r, f) paste(r, suppressWarnings(as.numeric(f)))
-  wanted <- c(frame_key(window$film_roll, as.numeric(window$frame_number) + 1),
-              frame_key(window$film_roll, as.numeric(window$frame_number) - 1))
-  nbr <- roll_rows[frame_key(roll_rows$film_roll, roll_rows$frame_number) %in% wanted &
-                     !roll_rows$airp_id %in% window$airp_id, ]
+  nbr <- aoi_roll_neighbours(window, roll_rows)
   window$in_window <- TRUE
   if (nrow(nbr)) {
     nbr <- aoi_centroids_as_sf(nbr)
