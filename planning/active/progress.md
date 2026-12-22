@@ -16,3 +16,7 @@
 - Code-check round 1: 6 findings, all fixed. `--snapshot` now compares rotation, shift and every other COG tag value, not only footprint and bearing; `test_pipeline.R` checks the windows before it downloads; four doc statements corrected
 - Code-check round 2: 3 findings, all fixed; one was inside round 1's fix (`--snapshot` missed the `FILENAME` tag), so the comparison is rebuilt on 03's own `frame_tags()` and round 3 is an enumeration
 - Code-check round 3, an enumeration of 37 claims and 17 guards: 5 findings, all text, all fixed (two by cutting the clause, since those sentences had been reworded twice). No code changed
+- Phase 5, on a15d8a0: the full reuse check passed on every selected frame, and the dry run of 01, 02, 03 and 05 moved nothing. Numbers in `research/build_checks.md`; log `data/logs/reuse/20261222T160002Z/`. The live `reuse_checked.csv` holds both pairs into fly 0.24.3
+- Deviation from the plan: the clone was taken while the reuse check was still running, not after it. The finished `reuse_checked.csv` was copied into the clone before 02 ran there, and the check writes nothing else that a stage reads
+- Filed #78: 22 published frames keep their black collar because fly's border mask declined on them
+- Next: the kill test, `test_pipeline.R`'s georef section and `georef_parallel-check.R`, then the verdict file and `/planning-archive`

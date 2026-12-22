@@ -45,3 +45,33 @@ refusal, because a rebuild moves frames on purpose. `--snapshot` is the refusal,
 rebuild that is meant to move nothing: it compares each frame's footprint, bearing and COG tags,
 from 03's own `frame_tags()` less the fly and the commit. A replaced source JPG is in no window, so neither sees one; 02
 does, by its md5.
+
+## The fly 0.24.3 check and dry run of 2026-12-22
+
+**Reuse check** (`--n=30000`, so every selected frame; 62 minutes). 20,999 GeoTIFFs came out
+byte-identical and none differed in its tags. No footprint, bearing, height source or basis
+changed in any of the five windows. The two selected frames with no GeoTIFF are #63's. It
+recorded two pairs into 0.24.3: from 0.19.0 (9,828 frames) and from 0.24.2 (11,171).
+
+**Its "50 or more warnings"** (#59) are 270 messages, all from fly:
+
+| messages | about |
+|---|---|
+| 224 | sizing: 147 on frames outside the DEM, 39 on frames less than 95% covered by it, 22 on a flying height that cannot be reconciled, 10 on feet-to-metres slips, 4 on frames with no way to size, 1 on a missing bearing, 1 on a missing footprint |
+| 44 | the frame-border mask declining, two messages for each of 22 frames, which keep their black collar (#78) |
+| 2 | #63's two frames, skipped rather than stretched |
+
+R prints only a count past 50, so read them with `options(warn = 1)`.
+
+**Dry run** of 01, 02, 03 and 05 for every AOI, on a copy-on-write clone of `data/`:
+
+| stage | result |
+|---|---|
+| 01 | the same frames selected and ledgered. Ledger doubles moved by at most 2.9e-15 relative, once, from the exact parse (#70) |
+| `--snapshot` | 0 of 35,220 window frames moved |
+| 02 | 0 GeoTIFFs written; the manifest byte-identical |
+| 03 | 0 COGs written, 20,999 unchanged |
+| 05 | 0 of 20,999 items, 0 receipts and not the collection differ |
+
+01 alone reorders the era rows and columns of the reports in `data/reports/`; 02 puts them
+back, so after both only the date differs.
