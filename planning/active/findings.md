@@ -42,3 +42,10 @@ When the plan finds that a batch, or one of its members, is more than one PR's w
 - On a machine without Helvetica, the template's `Helvetica` is not found, and showtext falls back to `sans` (warnings only); both PNGs read cleanly at either size.
 - `title:` → `pagetitle:` plus a body `# ` heading: README.md loses the setext title and gains the heading with the `<img>`; index.html keeps `<title>stac_airphoto_bc</title>`, and the sticker is embedded as a data URI with `align="right" height="139"`.
 - The local `data/stac/collection.json` has `license: proprietary`, so the README licence line says what MIT does not cover. Whether the catalogue should carry a licence like the siblings' CC BY is not in this move.
+
+## CLAUDE.md budget (Phase 2)
+
+- The shared drift check warns above 30,000 bytes (`ABOVE_WARN=30000`, `awk 'NR < m'` up to the marker). Measured 36,183 before, 28,168 after.
+- A first pass (Current State history, parallel mechanics, floodplain mechanics, receipt blocks, COG bands) left 29,515: under the line with no headroom. The second pass moved check internals, PAT-B detail and the rotation rationale, to 28,047, then 28,168 once the fly export line got its parameters back.
+- The move was done by a one-off script, each block asserted to occur once, the removed text written verbatim into `research/`; `collection_history.md` was then rewritten by hand into chronological order, keeping every figure.
+- stacs v0.6.0 README: `--dryrun` "writes nothing, and it still reaches the host, and for `register` the API too"; `all` and `ids` stop before fetching any item body. Nothing here runs `--dryrun` (no CI, no script, no test), so #49's offline check is empty.

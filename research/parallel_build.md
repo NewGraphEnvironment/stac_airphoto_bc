@@ -1,0 +1,39 @@
+# How 02 and 03 run in parallel
+
+**Verified:** as of the dates in the text; moved unchanged from `CLAUDE.md` on 2026-12-21 · **Issues:** #55, #67 ·
+**Produced by:** `scripts/02_georef.R`, `scripts/03_cog.py`, `scripts/cog_worker.py`; the speed-ups by the parity checks, 2026-12-04
+
+How the georeferencing and COG stages divide their work, handle a failed worker, and keep a cut-short run from vouching for a half-written file, with the measured speed-up. `CLAUDE.md` keeps the defaults, the refusal and the parity-check commands (Pipeline).
+
+## How 02 and 03 run in parallel (#55)
+
+**02 and 03 run in parallel** (#55). Default workers: cores less two, and no more
+than half the RAM at a per-worker budget set from measured peaks (`aoi_georef_worker_budget()`,
+`WORKER_BUDGET_BYTES`). `1` runs serially in process.
+- **02** runs one job per year on PSOCK workers, never forks, and never splits a year.
+  `fly_georef()` footprints its whole window before warping, and a footprint is mostly
+  DEM sampling (fly#113): 25-65 s against ~0.15 s per warp, so a split re-pays it.
+  Within an AOI, every year's footprints (the drift and digest check) run on the
+  workers before any of its frames is warped. Each worker sets `GDAL_CACHEMAX=128` before loading sf, and must load the
+  parent's fly.
+- **Failures.** Workers return their messages and warnings to the parent. A job that
+  errors, a result missing a frame, or a dead worker aborts the run by name. Worker PIDs
+  are killed when the cluster stops, and on a worker death before the error unwinds. A
+  frame fly cannot warp is still `georef_failed`, as when serial.
+- **Nothing being written is vouched for.** fly writes each GeoTIFF in place, so a run
+  cut short leaves a file that reads as all zeros. Before an AOI's first warp, 02 saves
+  the manifest without rows for every path that AOI is about to write
+  (`aoi_georef_manifest_unvouch()`). Rows come back only for frames fly reports
+  written, so after an error, a worker's death or Ctrl-C the next run regenerates such
+  a file and 03 refuses it. A master killed outright never stops its workers, so 02
+  records their PIDs in `data/raw/georef/workers.pid` and refuses to start while any
+  is still running (`aoi_georef_orphans_refuse()`).
+- **03** writes from a `ProcessPoolExecutor`, each worker writing its own files, through
+  `scripts/cog_worker.py` (03 cannot be imported by name). At most 2 × workers frames are
+  in flight, so a dead worker's message names the frames it might have been writing.
+
+## Measured speed-up
+
+Measured 2026-12-04 on the 10-core build machine, under load: 02 4.1x (530/530
+identical), 03 4.18x (500/500), by the parity checks (`georef_parallel-check.R`,
+`cog_parallel-check.py`), whose output is under `data/logs/parallel/<stamp>-{georef,cog}/`.

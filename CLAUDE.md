@@ -12,16 +12,21 @@ STAC pipeline for BC historical air photos — fetch, georef, COG, S3, STAC cata
 
 ## Current State
 
-- 20,999 georeferenced thumbnail COGs, 1967–2019. The 10,101 published before #54 were rebuilt under #23 (published 2026-09-27) and again on fly 0.19.0 under #36 (published 2026-09-29), where grayscale became Gray + Alpha
-- #53, published 2026-12-04 as v1.1.0: 272 frames whose footprint turned at a flight-line end under fly 0.20+ were rebuilt on fly 0.24.2, plus `888782`, which now reaches Neexdzii Kwa. The other 9,828 were reused byte for byte and keep fly 0.19.0 as their provenance
-- #54 adds the upper Wedzin Kwa (Morice) ff04 floodplain, `morr_ff04`: 01 selects 12,554 frames, two of which fly cannot warp (`georef_failed`), so 12,552 reach the collection, 10,898 of them new: 20,999 items, published 2026-12-05 as v1.2.0. Its 81 1964 `bc4xxx` frames are withheld as `no_rotation_rule` until their rolls are measured (#60)
-- Three regions, counted by unique frame: Neexdzii Kwa watershed (10,601), three small southeast BC AOIs (276), and the Morice floodplain (12,552, of which 2,430 are also Neexdzii Kwa frames): 20,999. 01 selects for `neexdzii_kwa` every published frame in its window, so in the 01 re-run under #52 (2026-12-17) 776 MORR frames that miss the Neexdzii Kwa joined its selection with basis `published` (9,825 → 10,601; the overlap 1,654 → 2,430, measured from the ledgers). The total does not change. 06 was re-run under #62 on 2026-12-05: the snapshot holds all 20,999 published ids
-- 69.5 GiB of thumbnails on S3 (`s3://stac-airphoto-bc`, 20,999 objects, measured 2026-12-05). The pre-#23 collection and item JSONs are in `backup/*20260927T003819*`, the pre-#36 ones in `backup/*20260929T063100*`, the pre-#47 (`nge:`-named) ones in `backup/*20261010T175309*`, the pre-#53 ones in `backup/*20261204T145321*`, the pre-#54 ones in `backup/*20261205T002313*`, the pre-#52 ones in `backup/*20261217T212422*`
+- 20,999 georeferenced thumbnail COGs, 1967–2019, in three regions counted by unique
+  frame: the Neexdzii Kwa watershed (10,601), three small southeast BC AOIs (276), and
+  the upper Wedzin Kwa (Morice) ff04 floodplain, `morr_ff04` (12,552, of which 2,430 are
+  also Neexdzii Kwa frames). 01 selects for `neexdzii_kwa` every published frame in its
+  window (basis `published`), so its selection holds MORR frames that miss the watershed
+- The 81 `morr_ff04` frames on 1964 `bc4xxx` rolls are withheld as `no_rotation_rule`
+  until their rolls are measured (#60)
+- 69.5 GiB of thumbnails on S3 (`s3://stac-airphoto-bc`, 20,999 objects, measured
+  2026-12-05). The collection and item JSONs from before each republish are under
+  `backup/`; `research/collection_history.md` lists the stamps and what each rebuild did
 - Registered on pgstac via `images.a11s.one`
-- Versioned as a catalogue (v1.3.0, 2026-12-18): a tag names a **published** state, cut when a sync publishes, never by a PR merge. `NEWS.md` carries `## Unreleased` until then; `pyproject.toml`'s `version` is not the release
+- Versioned as a catalogue: a tag names a **published** state, cut when a sync publishes, never by a PR merge. `NEWS.md` carries `## Unreleased` until then; `pyproject.toml`'s `version` is not the release
 - GDAL metadata tags embedded in each COG (visible in QGIS)
 - STAC item titles: `airp_id — roll_frame — date`
-- #52, published 2026-12-18 as v1.3.0: every item links a provenance receipt, `receipts/<id>.json`, and mirrors its `receipt:recipe_id` (Provenance receipts, below). `stacs.toml` declares `require_receipt = true`, so `stacs register` refuses an item without one
+- Every item links a provenance receipt, `receipts/<id>.json`, and mirrors its `receipt:recipe_id` (Provenance receipts, below). `stacs.toml` declares `require_receipt = true`, so `stacs register` refuses an item without one
 - Every item carries `file:checksum` and its build provenance (#23, #30); versioning on
   the bucket is Suspended, so a sync overwrites COGs in place — `04_s3_upload.R` backs
   up the collection and every item JSON first
@@ -37,15 +42,15 @@ reaches `fly_filter()`, `fly_footprint()` and `fly_georef()` — and
 (fly#54's `flying_height` check). Every item records the fly version and SHA
 that wrote its raster (`processing:software` `{"fly": "<version>+<sha>"}`, #47). Since #53
 that can differ from item to item: a frame reused across a fly bump keeps the fly that
-wrote it (Reuse across a fly bump, below).
+wrote it (Reuse across a fly bump, below). Design records, measurements and history
+moved out of this file are indexed in `research/README.md`.
 
 ### fly package provides
 
-- `fly::fly_fetch()` — downloads thumbnails/flight logs (parallel via `workers` param)
-- `fly::fly_georef()` — warps images to estimated ground footprints as GeoTIFFs (BC Albers 3005), with `rotation` param for flight line bearing correction
-- `fly::fly_footprint()` — estimates ground coverage rectangles from centroids + scale
-- `fly::fly_select()` — greedy set-cover photo selection with `component_ensure` param
-- `fly::fly_filter()` — spatial filtering by footprint or centroid
+`fly_fetch()` (thumbnails, flight logs; `workers`), `fly_footprint()` (ground rectangles from
+centroid and scale), `fly_filter()` (by footprint or centroid), `fly_select()` (greedy set
+cover; `component_ensure`) and `fly_georef()` (warp to the footprint, BC Albers 3005, with a
+`rotation` column).
 
 ### Pipeline
 
@@ -72,11 +77,7 @@ It is a **spot check, not a census**: two frames per band shape, seeded so a re-
 draws the same ones, plus any ids named. A sync that changes other frames shows
 nothing here, so name the frames the change was about. The whole-collection check
 is still `stac_validate.py`, plus the spot check of checksums in `04_s3_upload.R`.
-For each frame it drew, it compares the bytes (sha256) and counts differing pixels
-at full resolution and at every overview level. A frame not yet published is
-reported, not fatal. Output goes to `data/logs/render/<stamp>/` (PNGs plus
-`summary.csv`); the only things read are the item JSONs, the local COGs and the
-bucket.
+Output goes to `data/logs/render/<stamp>/`.
 
 **Rewrite check, right after any change to the Python environment** (#44). The COG
 bytes are written by the GDAL inside rasterio's wheel, so a `uv.lock` bump can change
@@ -127,39 +128,17 @@ Rscript scripts/georef_reuse-check.R --n=30000   # before 01: what moves; --n ab
 Rscript scripts/01_fetch.R                       # every AOI
 Rscript scripts/02_georef.R && uv run python scripts/03_cog.py && uv run python scripts/05_stac_register.py --require-all-published
 ```
-The check re-sizes every window under the installed fly and lists what moved (against
-the window, so run it before 01). Then it re-warps frames into a temp dir and compares
-each with its GeoTIFF on disk; its verdict is keyed on the manifest's footprint
-digest, so it does not depend on the order. It withdraws every pair into the
-installed fly when it starts. On a pass it records a pair for each fly that wrote a
-frame it judged unchanged, so a sampled run can leave a pair withdrawn, and 02 then
-regenerates those frames. Output goes
-to `data/logs/reuse/<stamp>/`.
+The check compares against the window, so run it before 01. A sampled run can leave a
+fly pair withdrawn, and 02 then regenerates those frames. Output goes to
+`data/logs/reuse/<stamp>/`; how it decides: `research/build_checks.md`.
 
 **02 and 03 run in parallel** (#55). Default workers: cores less two, and no more
 than half the RAM at a per-worker budget set from measured peaks (`aoi_georef_worker_budget()`,
-`WORKER_BUDGET_BYTES`). `1` runs serially in process.
-- **02** runs one job per year on PSOCK workers, never forks, and never splits a year.
-  `fly_georef()` footprints its whole window before warping, and a footprint is mostly
-  DEM sampling (fly#113): 25-65 s against ~0.15 s per warp, so a split re-pays it.
-  Within an AOI, every year's footprints (the drift and digest check) run on the
-  workers before any of its frames is warped. Each worker sets `GDAL_CACHEMAX=128` before loading sf, and must load the
-  parent's fly.
-- **Failures.** Workers return their messages and warnings to the parent. A job that
-  errors, a result missing a frame, or a dead worker aborts the run by name. Worker PIDs
-  are killed when the cluster stops, and on a worker death before the error unwinds. A
-  frame fly cannot warp is still `georef_failed`, as when serial.
-- **Nothing being written is vouched for.** fly writes each GeoTIFF in place, so a run
-  cut short leaves a file that reads as all zeros. Before an AOI's first warp, 02 saves
-  the manifest without rows for every path that AOI is about to write
-  (`aoi_georef_manifest_unvouch()`). Rows come back only for frames fly reports
-  written, so after an error, a worker's death or Ctrl-C the next run regenerates such
-  a file and 03 refuses it. A master killed outright never stops its workers, so 02
-  records their PIDs in `data/raw/georef/workers.pid` and refuses to start while any
-  is still running (`aoi_georef_orphans_refuse()`).
-- **03** writes from a `ProcessPoolExecutor`, each worker writing its own files, through
-  `scripts/cog_worker.py` (03 cannot be imported by name). At most 2 × workers frames are
-  in flight, so a dead worker's message names the frames it might have been writing.
+`WORKER_BUDGET_BYTES`). `1` runs serially in process. 02 runs one job per year on PSOCK
+workers and never splits a year. A run cut short (an error, a dead worker, Ctrl-C) leaves
+what it was writing unvouched, so the next run regenerates it and 03 refuses it; 02
+refuses to start while a worker from an earlier run is alive (`data/raw/georef/workers.pid`).
+How the workers, failures and vouching work: `research/parallel_build.md`.
 
 **Parity check, after any change to either stage's parallel path.** Each check runs
 serial and parallel on a seeded sample into temp dirs and exits 1 unless the outputs are
@@ -169,8 +148,7 @@ windows carry another fly or pipeline SHA:
 Rscript scripts/georef_parallel-check.R [--n=500] [--workers=N] [--seed=55]  # whole rolls: GeoTIFFs, results, manifest rows
 uv run python scripts/cog_parallel-check.py [--n 500] [--workers N] [--seed 55]
 ```
-Output goes to `data/logs/parallel/<stamp>-{georef,cog}/`. Measured 2026-12-04 on the 10-core
-build machine, under load: 02 4.1x (530/530 identical), 03 4.18x (500/500).
+Output goes to `data/logs/parallel/<stamp>-{georef,cog}/`.
 
 Run end-to-end: `bash scripts/run_pipeline.sh [aoi_id ...]`
 
@@ -193,8 +171,10 @@ the API lacks or serves with a different body (a digest over canonical JSON), wi
 collection, so it does refresh items a rebuild rewrote, and is the cheaper choice when a
 run touched few.
 `verify` compares every body in both directions and, unlike `register`, fails on
-orphans: ids still registered but no longer published. `--dryrun` on `--mode all` reads
-only `collection.json` and probes neither the API nor the host.
+orphans: ids still registered but no longer published. `--dryrun` writes nothing, but still
+asks the API for one item and runs `ssh <host> true`, and exits 1 if either does not answer
+(stacs v0.6.0); under `--mode all` it then stops before fetching any item body, and it never
+runs the load script on the host.
 Not the infrastructure repo's `stac_register-pypgstac.sh`: it DELETEs the collection before reloading, and
 `pgstac.items.collection` cascades, so a failure between the two leaves the API empty
 (2026-08-29).
@@ -206,26 +186,14 @@ Not the infrastructure repo's `stac_register-pypgstac.sh`: it DELETEs the collec
 line and does all registered AOIs when given none; an unknown id aborts before any work.
 
 **A floodplain AOI** is one row of a layer in a `stac-floodplains-bc` item's
-`floodplain` asset: for `morr_ff04`, the `in_wsg == TRUE` row of `all_ff04` in
-`morr_all_ff04`, the MORR group's own ff04 floodplain (473.4 km²). It is read from
-the asset on every run, never copied here, and its bytes must match the item's
-`file:checksum`. Three things differ from the other types:
-- **The window.** `st_buffer()` on its 115,132-vertex outline does not finish, so 01
-  queries the WFS with the outline's bounding box widened by 8 km
-  (`aoi_fetch_query_shape()`) and keeps the rows within 8 km of the outline
-  simplified at 30 m (`aoi_window_keep()`). Candidacy still intersects footprints
-  with the full outline. The DEM is cropped around the bounding box for the same reason.
-- **The source record.** `data/centroids/<id>.source.json` records what the centroid
-  cache was queried for: item, asset, layer, `in_wsg`, sha256, href and both
-  distances. 01 resolves every AOI before the first fetch and refuses a cache whose
-  record is missing or differs in any field. The remedy is to delete the four caches
-  it names (centroids, record, neighbours, DEM). `FORCE_REFRESH` is not a remedy here:
-  the check runs under it too, and setting it edits a tracked script, which dirties
-  `pipeline_sha`.
-  The report names the source in a "Floodplain:" line.
-- **Provenance.** The sha256 is kept in that record and in the tracked report, not on
-  items or COGs: a per-AOI value on a frame two AOIs share would make
-  `load_windows()` refuse, and 05 keeps the first window row it reads.
+`floodplain` asset (`morr_ff04`: the `in_wsg == TRUE` row of `all_ff04` in
+`morr_all_ff04`), read from the asset on every run, never copied here, and checked
+against the item's `file:checksum`. 01 records what each centroid cache was queried for
+in `data/centroids/<id>.source.json`, and refuses a cache whose record is missing or
+differs: the remedy is to delete the four caches it names (centroids, record,
+neighbours, DEM). `FORCE_REFRESH` is not a remedy: the check runs under it too, and
+setting it edits a tracked script, which dirties `pipeline_sha`. The window, the record
+and why the floodplain's sha256 is not on items: `research/floodplain_aoi.md`.
 
 Per-AOI: centroid cache, AOI polygon, selected set, ledger, logs, report.
 Global and year-partitioned: `data/raw/`, `data/stac/`, and S3. Two overlapping
@@ -254,34 +222,23 @@ Each COG carries GDAL tags (visible in QGIS Layer Properties → Information):
 and since #23 `FOOTPRINT_BASIS`, `HEIGHT_SOURCE`, `ROTATION`, `ROTATION_SOURCE`,
 `PLACEMENT_SOURCE`, `SHIFT_X_M_3005`, `SHIFT_Y_M_3005`, `FLY_VERSION`, `FLY_SHA`, `PIPELINE_SHA`.
 
-Set by `03_cog.py` on an in-memory copy before the one COG write (#30). Tagging a
-finished COG in place (`r+`, `IGNORE_COG_LAYOUT_BREAK`) moves the IFD to the end
-and flips the ghost header's `KNOWN_INCOMPATIBLE_EDITION` to `YES`; that is what
-the old `03_cog_tag.py` did. No run timestamp is tagged: the write is
+Set by `03_cog.py` on an in-memory copy before the one COG write (#30), never on a
+finished COG (why: `research/cog_bands.md`). No run timestamp is tagged: the write is
 deterministic, so an unchanged frame keeps its bytes and its checksum.
 
 ### COG bands (#36)
 
-Every COG ends in an alpha band and carries no NoData: grayscale is 2 bands,
-Gray + Alpha, and RGB is 4, RGBA. Alpha 0 is fill. That is fly 0.19.0's output
-contract (fly#56). Before it, grayscale was 1 band with `NoData=0`, and GDAL
-rewrote genuine black inside the frame as 1. `03_cog.py` refuses any GeoTIFF
-whose image bands are not all masked by its last band, an alpha. It checks the
-mask a reader sees, not the colorinterp: a NoData beside the alpha wins over it,
-and an alpha in a 3- or 5-band dataset masks nothing. So an older fly cannot
-republish the old shape. It creates the
-in-memory copy with `ALPHA=YES`, because rasterio otherwise writes a 2-band
-dataset's alpha colorinterp as undefined and `check_same_raster()` refuses the
-frame. At every overview level the alpha stays 0/255 and is the mask a reader
-sees (`tests/test_cog.py`). GDAL keeps it binary whatever `overview_resampling`
-says (measured on 3.12.4); `nearest` is for the image bands.
+Every COG ends in an alpha band and carries no NoData: grayscale is Gray + Alpha, RGB is
+RGBA, and alpha 0 is fill. `03_cog.py` refuses any GeoTIFF whose image bands are not all
+masked by its last band, an alpha, so an older fly cannot republish the old shape. Why,
+and how the mask is checked: `research/cog_bands.md`.
 
 ### Source data
 
 - BC Data Catalogue centroid layer: **29 columns**, all of them cached — `01_fetch.R` collects the whole row with no `select()`
 - Column semantics are documented by the source: `bcdata::bcdc_describe_feature()` returns per-column comments, which is where the GSD unit and the tile casing came from
 - ~97% of photos have thumbnail URLs (openmaps.gov.bc.ca/thumbs/ JPGs, ~1250x1250)
-- Grayscale (1 band) or RGB (3 bands) by roll, not by year: of the local JPGs, 22 before 1986 are RGB and 985 from 1986 on are grey (2026-09-28). Georeferenced, each gains an alpha band (COG bands, above)
+- Grayscale (1 band) or RGB (3 bands) by roll, not by year. Georeferenced, each gains an alpha band (COG bands, above)
 
 ### Directory conventions
 
@@ -341,7 +298,7 @@ properties disagree.
 
 | property | note |
 |---|---|
-| `airphoto:rotation`, `airphoto:rotation_source` | film only. `measured` / `reviewed` / `disputed` (`bc81050`, `bcc668`) from `data-raw/rotation_roll.csv`; `assumed_by_series` from `aoi_rotation_default()` — `bc5xxx` ≤1974 → 0, `bc5xxx` 1975-76 → 90 and review each, `bc` + a digit 6-9 + three or more digits, `bcb` and `bcc` → 90; any other roll (`bc4xxx`, a later `bc5xxx`, an unseen series) has none, and a frame on it is withheld as `no_rotation_rule` unless already published (#54) |
+| `airphoto:rotation`, `airphoto:rotation_source` | film only. `measured` / `reviewed` / `disputed` (`bc81050`, `bcc668`) from `data-raw/rotation_roll.csv`; `assumed_by_series` from `aoi_rotation_default()` (the series rule: `research/rotation_placement.md`); a roll with no rule has none, and a frame on it is withheld as `no_rotation_rule` unless already published (#54) |
 | `airphoto:placement_source`, `airphoto:shift_x_m_3005`, `airphoto:shift_y_m_3005` | from `data-raw/placement_frame.csv`: `manual` / `correlator` / `roll_model` / `none`; metres east/north, applied to the raster after georeferencing, never to the centroids |
 | `airphoto:height_source` | fly's: `reported`, `corrected_unit_slip` (fly#54), `corrected_roll_table` (fly#60, logbook-read roll heights), `implausible`; absent where fly did not judge a height (GSD-sized digital). Open vocabulary: fly owns it |
 | `processing:software`, `processing:version` | what wrote the raster (processing extension v1.2.0, #47), from the frame's georef manifest row since #53, so a frame reused across a fly bump keeps its own. `processing:software` is `{"fly": "<fly_version>+<fly_sha>"}`, semver build metadata; `processing:version` is `pipeline_sha`, the last commit that changed the code (`scripts/`, `data-raw/`, markdown excluded), so a docs commit between a run and its publish does not relabel it; `<commit>-dirty-<hash>` when that code had uncommitted changes (`scripts/pipeline_sha.sh`, shared by R and Python). `03_cog.py` refuses windows stamped with another |
@@ -350,36 +307,16 @@ properties disagree.
 
 ### Provenance receipts (#52)
 
-Every item links one receipt, crate's record of how its COG was made (form v1.0.0,
-register v1.0.0, mapping v1.1.0), written and mirrored by stacs (`stacs.receipt`). It sits
-at `data/stac/receipts/<id>.json` and the same key in the bucket. It is not beside the
-item, because every reader of `data/stac/*.json` takes each file there for an item. The
-item links it as asset `receipt` (role `metadata`, `application/json`, `file:checksum` of
-its bytes) and carries `receipt:recipe_id`. `scripts/airphoto_receipt.py` decides what goes
-in it:
-
-| block | holds | identity? |
-|---|---|---|
-| `recipe.code` | `fly` (full commit, `version` `<fly_version>+<fly_sha>`), `stac_airphoto_bc` (full commit, version null) | yes |
-| `recipe.inputs` | `thumbnail` (the manifest's `source_sha256`), `footprint` (its digest) | yes |
-| `recipe.config.settings` | every tag 03 writes into the COG (`frame_tags()`), less `FLY_*` and `PIPELINE_SHA` | yes |
-| `result.parts` | the COG, keyed by its href relative to the item: sha256, bytes | the result |
-| `context` | `time` (COG mtime), `toolchain` (02's R, sf, terra and their GDALs from the manifest row; 03's Python, rasterio and its GDAL from the stamp), `lockfile_sha256`, `inputs.thumbnail.href` | never |
-
-So every input the pipeline reads into the COG's bytes is in the recipe (the GDAL-set
-`AREA_OR_POINT` tag and the encoding are software's), and a rebuild whose bytes move
-under one `recipe_id` moved only by software. `stacs.receipt.compare()`
-of the two receipts names which `context` fields moved; `stacs verify` reads such an
-item `rebuilt`, not `changed`. A frame written before #52 has no R toolchain recorded,
-so its context leaves it out rather than guessing. Byte equality is the only result
-check: crate has no raster fingerprint yet, so a re-encode with identical pixels still
-compares `different` (crate#96; adopting it here is #69). An item carries no `via`
-link to its receipt's inputs yet (#71); the receipt records the thumbnail's URL in
-`context.inputs`.
-
-The mapping makes `processing:datetime` (the receipt's `context.time`, spelled `…Z`)
-and `processing:software` (`{fly: <version>+<sha>}`, as before) mirrored fields.
-`processing:version` is not in the mapping and stays this repo's.
+Every item links one receipt, crate's record of how its COG was made, written and
+mirrored by stacs (`stacs.receipt`). It sits at `data/stac/receipts/<id>.json` and the
+same key in the bucket, not beside the item, because every reader of `data/stac/*.json`
+takes each file there for an item. The item links it as asset `receipt` (role
+`metadata`, `application/json`, `file:checksum` of its bytes) and carries
+`receipt:recipe_id`. `scripts/airphoto_receipt.py` decides what goes in it. Every input
+the pipeline reads into the COG's bytes is in the recipe, so a rebuild whose bytes move
+under one `recipe_id` moved only by software, and `stacs verify` reads such an item
+`rebuilt`, not `changed`. What each block holds, and what it does not yet record:
+`research/provenance_receipts.md`.
 
 Refusals: 05 refuses a row whose `source_sha256` or `footprint_digest` is not 64
 lower-case hex, a `fly_commit` that does not start with `fly_sha`, a dirty or unknown
@@ -396,10 +333,8 @@ in `stac_extensions`. `airphoto:` has no crate schema: this catalogue alone writ
 it. The COG tags keep their names (`FLY_VERSION`, `FLY_SHA`, `PIPELINE_SHA`), so
 the rename moves no checksum.
 
-Published 2026-10-11 as v1.0.0: `05 --require-all-published`, `04_s3_upload.R`
-(item JSON only; the render check found the COGs byte-identical), `stacs register
---mode all`, `stacs verify` in sync, and 0 of 10,100 API items with an `nge:` key.
-A change to item field names publishes the same way. 05 merges collection links,
+A change to item field names publishes as the `nge:` rename did (v1.0.0,
+`research/collection_history.md`). 05 merges collection links,
 not item bodies, so a run that rebuilds only some items leaves the rest in their
 old shape on S3; `--require-all-published` refuses that.
 
@@ -408,40 +343,29 @@ asset, file extension v2.1.0. The measured tables are imported from a private
 orthophoto catalogue repo by `data-raw/tables_import-georef_validate.R`, which stamps
 the source commit on line 1 of each CSV.
 
-Measured over all 20,999 published items (local item JSONs, v1.2.0), 2026-12-05:
-`georef_metadata` true on 3,991, `patb_georef` 3,991, `camera_calibration` 3,518,
-`flight_log` 16,517. `georef_metadata_ind` and `patb_georef_url` are perfectly
-diagonal over the same 20,999 catalogue rows (`06_catalogue_fetch.R`).
-
 ### Caching strategy
 
 - `data/centroids/<aoi>.parquet` — cached BC Data Catalogue query, one per AOI (gitignored). To re-query one AOI, delete its centroid and neighbour caches. `FORCE_REFRESH = TRUE` re-queries every AOI the run names and dirties the tree, so pass it only with explicit ids, and then re-run 01 for those ids on a clean tree before 03: their windows carry the dirty `pipeline_sha`, and 03 refuses windows stamped with another
 - `data/centroids/<aoi>.source.json` — a floodplain AOI's source record (The AOI is a parameter, above)
 - `data/catalogue/published.parquet` — catalogue rows for every **published** item id, for the backfill; keyed to the live `collection.json`, so re-fetch it rather than reusing an old one
 - `data/catalogue/published.parquet` is also the **published-id snapshot** `01_fetch.R` selects the union on (`aoi_published_ids()`)
-- `data/neighbours/<aoi>.parquet` — every catalogue frame on the window's rolls, cached; the window is padded with each frame's ±1 roll neighbours (`in_window = FALSE`) so `fly_bearing()` — which takes a heading from the next frame, else the previous — gives a frame the same bearing whichever AOI's window it sits in (74 of 669 frames shared by se_a/se_b differed without it)
+- `data/neighbours/<aoi>.parquet` — every catalogue frame on the window's rolls, cached; the window is padded with each frame's ±1 roll neighbours (`in_window = FALSE`) so `fly_bearing()` — which takes a heading from the next frame, else the previous — gives a frame the same bearing whichever AOI's window it sits in
 - `data/window/<aoi>.parquet` — the whole fetch window as `01_fetch.R` sized it, neighbours included; `02_georef.R`, `03_cog.py` and `05_stac_register.py` read it
 - `data/dem/<aoi>.tif` — MRDEM-30 cropped on its **own** grid and CRS, never reprojected, so every AOI reads the same cells for shared ground
 - `fly_fetch(overwrite = FALSE)` skips existing files on disk
 - `fly_georef(overwrite = FALSE)` reuses a GeoTIFF only when `data/raw/georef/manifest.csv` records the same rotation, bearing, footprint digest and source-JPG md5 (`source_md5`), and it was written by this fly or one a reuse check passed, and by a committed tree or this same tree (Reuse across a fly bump); otherwise `02_georef.R` deletes it first. `03_cog.py` refuses any GeoTIFF the manifest and the ledgers do not vouch for, and any orphan COG
-- The manifest also records each source JPG's sha256 (`source_sha256`, #62, lower-case hex), from the same read as its md5, for #52's receipts. It keys nothing, and no COG tag comes from it; it is the receipt's `recipe.inputs.thumbnail`.
-- Since #52 the manifest also records `fly_commit` (fly's full `RemoteSha`) and the R toolchain that warped the frame (`r_version`, `sf_version`, `sf_gdal`, `terra_version`, `terra_gdal`). None is a reuse key, and a reused row keeps its own. `georef_manifest-migrate.R` fills `fly_commit` for an older manifest and leaves the toolchain blank (unknown) Not the floodplain GeoPackage's hash, which is the resolved AOI's `source_sha256` column and is recorded as `sha256` in `data/centroids/<aoi>.source.json`. A manifest from before #62 is refused by 02; `Rscript scripts/georef_manifest-migrate.R` fills the column from the JPGs on disk, only where a file still matches its `source_md5`, and leaves the rest blank and reported. Run it once on any clone with a data tree
+- The manifest also records each source JPG's sha256 (`source_sha256`, #62, lower-case hex), from the same read as its md5, for #52's receipts. It keys nothing, and no COG tag comes from it; it is the receipt's `recipe.inputs.thumbnail`. Not the floodplain GeoPackage's hash, which is the resolved AOI's `source_sha256` column and is recorded as `sha256` in `data/centroids/<aoi>.source.json`. A manifest from before #62 is refused by 02; `Rscript scripts/georef_manifest-migrate.R` fills the column from the JPGs on disk, only where a file still matches its `source_md5`, and leaves the rest blank and reported. Run it once on any clone with a data tree
+- Since #52 the manifest also records `fly_commit` (fly's full `RemoteSha`) and the R toolchain that warped the frame (`r_version`, `sf_version`, `sf_gdal`, `terra_version`, `terra_gdal`). None is a reuse key, and a reused row keeps its own. `georef_manifest-migrate.R` fills `fly_commit` for an older manifest and leaves the toolchain blank (unknown)
 - A source JPG that is empty, or lacks the JPEG start- or end-of-image marker (an error page, a cut-short download), is deleted by 01, which inspects every fetched file left on disk, failed transfers included, and ledgered `fetch_failed`; 02 refuses one it still meets, naming it
 - `03_cog.py` rewrites every COG but replaces the file only when the bytes differ
 
 ### Known issues
 
-- The `fly_georef(rotation = "auto")` rebuild (#13) shipped 2026-03-12; #23 is
-  its successor
-- Frames whose footprint reaches the AOI but have no thumbnail URL in the catalogue (`no_thumbnail_url`, ledgers, 2026-12-05): Neexdzii Kwa 249, `morr_ff04` 503, `se_a`/`se_b`/`se_c` 9/7/3
-- **PAT-B files are linked, not parsed** (#21). They arrive in four spellings —
-  `.ori`, `.ORI`, `.zip`, `.csv`, `.OR` — keyed three different ways (by
-  `airp_id`, by `roll_frame`, and by an internal photo number we have no join
-  for), and they are **shared bundles**: 3,991 items point at **14** distinct
-  files (2026-12-05, all 20,999 items), so an asset href does not identify which record inside the file is this
-  frame. #23 did not read them: it sizes with fly and a DEM, which the private
-  validation checked against these solutions (width within 0-2%). Reading the
-  exterior orientation directly is still open.
+- Frames whose footprint reaches the AOI but have no thumbnail URL in the catalogue are ledgered `no_thumbnail_url` and not published (counts per AOI: `research/collection_history.md`)
+- **PAT-B files are linked, not parsed** (#21): they come in several spellings and keys,
+  and are shared bundles, so an asset href does not identify which record inside the
+  file is this frame. Reading the exterior orientation directly is still open
+  (`research/catalogue_metadata.md`).
 - **`HEAD` is not a liveness probe for `openmaps.gov.bc.ca`.** It answers 404 for
   URLs a ranged `GET` serves 206 for, including flight logs `fly::fly_fetch()`
   downloads successfully. A HEAD-based check would report every metadata asset
@@ -454,21 +378,12 @@ diagonal over the same 20,999 catalogue rows (`06_catalogue_fetch.R`).
   nobody declared. `01_fetch.R` aborts on any `dem_shortfall_m > 0` among selected
   frames, since the cached DEM is otherwise reused as-is.
 - **Rotation is a per-roll constant, supplied as a column, and that deliberately
-  disarms fly's refusal.** fly 0.9+ rotates each footprint onto its flight line
-  and refuses a film frame without its roll's rotation, because the corner
-  mapping records how the negative was scanned. A user `rotation` column is the
-  highest-precedence input, so a wrong value writes a valid GeoTIFF turned a
-  quarter or half turn with `success = TRUE`. That is why the value is measured or
-  series-assumed per roll, labelled, and never derived per frame; and why a frame
-  with **no bearing** (an axis-aligned ring, where the value would assume the
-  aircraft flew north) is withheld as `no_bearing` rather than written.
-- **Assumed rotations are a series rule, and one bin has no reliable default.**
-  `bc5xxx` rolls flown 1975-76 take 90 and every one is listed in the AOI report
-  for review by eye; their three measured neighbours disagree (two at 90, one at
-  180, `bc5688`). A wrong default is 90° or 180° off and visible, not subtly wrong.
-- **Roll-model placements are carried past what was measured.** Of the 211
-  `roll_model` frames on three rolls, 135 lie outside the measured area, where
-  the roll's shift is extrapolated along the roll untested.
+  disarms fly's refusal**: a wrong value writes a valid GeoTIFF turned a quarter or half
+  turn with `success = TRUE`. So it is measured or series-assumed per roll, labelled, never
+  derived per frame, and a frame with **no bearing** is withheld as `no_bearing`. `bc5xxx`
+  rolls flown 1975-76 have no reliable default, and every one is listed in the AOI report
+  for review by eye. `roll_model` placements are extrapolated past what was measured.
+  The reasoning and the counts: `research/rotation_placement.md`.
 - **`scripts/run_pipeline.sh` and `scripts/test_pipeline.R` both end in the S3
   upload.** Run the stages individually when the result must not be published.
 - **Check the cold path when measuring georeferencing.** A re-run over a

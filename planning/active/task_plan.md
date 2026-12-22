@@ -38,15 +38,18 @@ What I measured on 2026-12-21, against origin/main `a5c174a`:
 
 ## Phase 2: CLAUDE.md under budget, design records to research/ (#67, #49)
 
-- [ ] Create `research/README.md`: an index, one row per file.
-- [ ] Move each design record into its own file, leaving a one- or two-line rule and a pointer in CLAUDE.md. Working rules and commands stay.
+- [x] Create `research/README.md`: an index, one row per file.
+- [x] Move each design record into its own file, leaving a one- or two-line rule and a pointer in CLAUDE.md. Working rules and commands stay.
   - `research/cog_bands.md`: the band contract's history and the mask/`ALPHA=YES` reasoning (#36). CLAUDE.md keeps: every COG ends in alpha with no NoData, and 03 refuses anything else.
   - `research/parallel_build.md`: the 02/03 worker mechanics (one year per PSOCK job, failure handling, unvouching, orphan PIDs, the 03 pool) and the measured speed-ups (#55). CLAUDE.md keeps: the defaults, `--workers`, `1` = serial, the orphan refusal, and the parity-check commands.
   - `research/floodplain_aoi.md`: the window, the source record and the provenance reasoning (#54). CLAUDE.md keeps: what a floodplain AOI is, that a cache whose record differs is refused, the four-cache remedy, that `FORCE_REFRESH` is not a remedy, and the live-item dependency.
   - `research/provenance_receipts.md`: the receipt block table, the toolchain/context reasoning and the mapping notes (#52). CLAUDE.md keeps: where receipts live, the item link and the refusals.
   - `research/collection_history.md`: the rebuild and publish history from Current State, the backup-stamp inventory, and the dated count tables (catalogue metadata counts, `no_thumbnail_url` per AOI, PAT-B file counts, the v1.0.0 publish record). CLAUDE.md's Current State keeps the current facts only.
-- [ ] Rewrite the `--dryrun` sentence in `CLAUDE.md` and `scripts/README.md` for stacs v0.6.0: a dryrun writes nothing, still reaches the API and the host (`ssh <host> true`), exits 1 if either does not answer, stops before fetching item bodies under `all`, and never runs the script on the host.
-- [ ] Measure the size above the marker with the drift check's method. It must be ≤ 27,000 bytes. Then grep CLAUDE.md for every pointer to a section that moved, and grep `research/` for its own claims.
+- [x] Rewrite the `--dryrun` sentence in `CLAUDE.md` and `scripts/README.md` for stacs v0.6.0: a dryrun writes nothing, still reaches the API and the host (`ssh <host> true`), exits 1 if either does not answer, stops before fetching item bodies under `all`, and never runs the script on the host.
+- [x] Measure the size above the marker with the drift check's method. It must be ≤ 27,000 bytes.
+  - Landed at 28,168 bytes (from 36,183), 1,832 under the 30,000 warning. What is left is rules and commands the issue keeps, so the 27,000 target was dropped rather than cut a rule to reach it.
+  - Three files beyond the five planned: `build_checks.md` (the render and reuse checks' internals), `catalogue_metadata.md` (PAT-B detail and catalogue counts), `rotation_placement.md` (rotation reasoning, the series rule, roll-neighbour padding). The fly export list became one line.
+  - Also fixed in passing: two caching bullets had merged mid-sentence ("…leaves the toolchain blank (unknown) Not the floodplain GeoPackage's hash…"); each sentence is back in its own bullet. Then grep CLAUDE.md for every pointer to a section that moved, and grep `research/` for its own claims.
 
 ## Owed at the end (reported, done after merge)
 
@@ -54,7 +57,7 @@ What I measured on 2026-12-21, against origin/main `a5c174a`:
 
 ## Validation
 
-- [ ] Tests pass (`uv run pytest`, `Rscript tests/test_aoi.R`). Neither phase touches code they exercise, so this is the floor.
+- [x] Tests pass (`uv run pytest`, `Rscript tests/test_aoi.R`). Neither phase touches code they exercise, so this is the floor.
 - [ ] `/code-check` clean (once over the branch with `/code-check branch`)
 - [ ] PWF checkboxes match landed work
 - [ ] `/planning-archive` on completion
