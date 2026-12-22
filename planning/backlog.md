@@ -25,7 +25,7 @@ counts them): run `/backlog-sweep` again, the backlog is not finished.
 
 | move | umbrella | batches | state | lane | waits on | model |
 |---|---|---|---|---|---|---|
-| - [ ] 1 | #73 | 1, 2: repo front matter; CLAUDE.md and the scripts README (5 issues) | open: start here | A | — | sonnet |
+| - [x] 1 | #73 | 1, 2: repo front matter; CLAUDE.md and the scripts README (5 issues) | done: https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/77 | A | — | sonnet |
 | - [ ] 2 | #74 | 3: georef code before the next build (5 issues) | open | B | — | opus |
 | - [ ] 3 | #75 | 4: the Morice floodplain gaps (2 issues) | open | B | 2 | fable then opus |
 | - [ ] 4 | #76 | 5: receipt follow-ups (2 issues) | **waiting** on a stacs release that maps crate's receipt mapping v1.2.0 or carries a raster fingerprint | C | — | opus |
@@ -42,7 +42,7 @@ counts them): run `/backlog-sweep` again, the backlog is not finished.
 
 ### 1. Repo front matter
 
-- [ ] Carried by move 1, #73
+- [x] Carried by move 1, #73 (merged in https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/77)
 
 **Touches:** `README.Rmd`, `README.md`, a new `LICENSE`, `data-raw/make_hexsticker.R`, `man/figures/logo.png`, `man/figures/logo_small.png`
 
@@ -53,7 +53,7 @@ anyway. Members: #15, #50, #51.
 
 ### 2. CLAUDE.md and the scripts README
 
-- [ ] Carried by move 1, #73
+- [x] Carried by move 1, #73 (merged in https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/77)
 
 **Touches:** `CLAUDE.md`, `scripts/README.md`, and a new research directory with its README and one topic file per design record
 
