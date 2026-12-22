@@ -42,4 +42,4 @@ Settled facts are in `research/build_checks.md`, `research/parallel_build.md` an
 - No neighbour cache holds a duplicate roll and frame key today. One that did could make a bearing depend on row order (from the plan review).
 - `Rscript` exits 143 on SIGTERM without running `on.exit`, so an ordinary aborted 02 leaves fly's temporary files too, not only a hard kill.
 - A window file left behind by a retired AOI stops 02, as it already stopped 03.
-- Still owed: what the "50 or more warnings" at the end of the reuse check are. Phase 5's run prints them as they happen.
+- The reuse check's "50 or more warnings" are 270, all fly's: counted by kind in `research/build_checks.md`.

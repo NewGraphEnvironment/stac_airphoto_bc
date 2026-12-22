@@ -83,7 +83,7 @@ If a frame does move, or the reuse check fails, I report it before the PR rather
 - [x] Tests pass
 - [x] `/code-check` clean (once over the branch with `/code-check branch`)
 - [x] PWF checkboxes match landed work
-- [ ] `/planning-archive` on completion
+- [x] `/planning-archive` on completion
 
 - `Rscript tests/test_aoi.R` and `uv run pytest tests/ -q` pass
 - Each new guard is shown to fail against the code it replaces
