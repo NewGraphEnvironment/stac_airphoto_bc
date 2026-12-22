@@ -29,11 +29,11 @@ Approved by the owner with the plan, 2026-12-22.
 
 ## Phase 1: Manifest and ledger round-trip (#70, #64's ledger finding)
 
-- [ ] Before building: the backlog's members re-check for batch 3, as /planning-init step 4 gives it
-- [ ] Failing tests first in `tests/test_aoi.R`: read then write leaves the manifest's bytes unchanged, on values `as.numeric()` is known to move (`141.29505710937119`); the same for a ledger
-- [ ] `aoi_dbl()` in `scripts/aoi.R` (arrow's exact parse), used by `aoi_georef_manifest_read()` and for the ledger's numeric columns in `aoi_georef_inputs()`
-- [ ] `aoi_georef_manifest_merge()` keeps a reused row's recorded `footprint_bearing`, so a bearing that moved by less than the key's 6 places does not rewrite the row; test
-- [ ] Correct the comments that explain the old float round trip (`scripts/airphoto_receipt.py`, `CLAUDE.md`). The `MANIFEST_READ` digest stays as it is
+- [x] Before building: the backlog's members re-check for batch 3, as /planning-init step 4 gives it
+- [x] Failing tests first in `tests/test_aoi.R`: read then write leaves the manifest's bytes unchanged, on values `as.numeric()` is known to move (`141.29505710937119`); the same for a ledger
+- [x] `aoi_dbl()` in `scripts/aoi.R` (arrow's exact parse), used by `aoi_georef_manifest_read()` and for the ledger's numeric columns in `aoi_georef_inputs()`
+- [x] `aoi_georef_manifest_merge()` keeps a reused row's recorded `footprint_bearing`, so a bearing that moved by less than the key's 6 places does not rewrite the row; test
+- [x] Correct the comments that explain the old float round trip (`scripts/airphoto_receipt.py`, `CLAUDE.md`). The `MANIFEST_READ` digest stays as it is
 
 ## Phase 2: One georef path for 02 and the harness (#57, #68, #59)
 

@@ -69,9 +69,8 @@ MANIFEST = Path("data/raw/georef/manifest.csv")
 R_TOOLCHAIN = ("r_version", "sf_version", "sf_gdal", "terra_version", "terra_gdal")
 # Every manifest column a receipt is built from (`build_receipt()`, and 05's
 # `with_provenance()`), and so every one the stamp's manifest digest covers. Not the
-# file's bytes: 02 re-reads and re-writes the manifest, and its float columns
-# (`footprint_bearing`) do not round-trip through R, so an idle 02 run moves bytes no
-# receipt reads (code-check round 2).
+# file's bytes: a column no receipt reads (`source`, `source_md5`) can change without
+# any receipt changing. An idle 02 run leaves the bytes as they were since #70.
 MANIFEST_READ = ("source_sha256", "footprint_digest", "fly_version", "fly_sha",
                  "fly_commit", "pipeline_sha", *R_TOOLCHAIN)
 # COG tags that name code, which `recipe.code` holds by commit.

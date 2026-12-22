@@ -544,6 +544,17 @@ aoi_georef_manifest_add_sha256 <- function(manifest) {
                                  why = why[!fill]))
 }
 
+#' Text to doubles, exactly
+#'
+#' The double each decimal was written from. R's own parse (`as.numeric()`, and
+#' readr's) reads some 17-digit decimals as the double beside it, so a table read
+#' and written back changed on rows nobody touched: 2,005 of the georef manifest's
+#' 20,999 (#70). arrow's parse is correctly rounded. Text that is no number aborts
+#' rather than becoming NA.
+aoi_dbl <- function(x) {
+  as.vector(arrow::Array$create(as.character(x), type = arrow::utf8())$cast(arrow::float64()))
+}
+
 aoi_georef_manifest_read <- function() {
   empty <- tibble::tibble(dest = character(), airp_id = character(),
                           rotation = integer(), footprint_bearing = double(),
@@ -571,7 +582,7 @@ aoi_georef_manifest_read <- function() {
          "02_georef.R.", call. = FALSE)
   }
   m$rotation <- as.integer(m$rotation)
-  m$footprint_bearing <- as.numeric(m$footprint_bearing)
+  m$footprint_bearing <- aoi_dbl(m$footprint_bearing)
   m
 }
 
@@ -687,10 +698,7 @@ aoi_georef_inputs <- function(id, require_fly = TRUE) {
   # refusal tells the operator to re-run 01_fetch.R, and it used to arrive after
   # fly_georef() had already written every GeoTIFF for the AOI.
 
-  # aoi_id as character: an AOI id that looks numeric would otherwise be guessed
-  # as a double, fail aoi_ledger_check_id(), and be written back reformatted.
-  ledger <- readr::read_csv(aoi_path("ledger", id), show_col_types = FALSE,
-                            col_types = readr::cols(aoi_id = "c"))
+  ledger <- aoi_ledger_read(id)
   aoi_ledger_check_cols(ledger, id)
   aoi_ledger_check_id(ledger, id)
 
@@ -934,7 +942,9 @@ aoi_georef_reuse_checked_add <- function(from, to, frames, log_dir,
 #' same path; a frame that failed gets none, so the next run regenerates it. A
 #' `reused` path (from `aoi_georef_manifest_unvouch()`) keeps the fly, pipeline,
 #' fly commit and R toolchain its row records: fly reports success for a file it did
-#' not write, and the row records who did (#53, #52). Its other fields are this run's `want` row, equal on every
+#' not write, and the row records who did (#53, #52). It keeps its bearing too, which
+#' the reuse key compares only to 6 places, so a run that writes no GeoTIFF leaves the
+#' manifest as it was (#70). Its other fields are this run's `want` row, equal on every
 #' input the reuse key compares, so a moved source path is recorded afresh.
 aoi_georef_manifest_merge <- function(manifest, want, results, reused = character()) {
   if (!nrow(want)) return(manifest)
@@ -950,7 +960,8 @@ aoi_georef_manifest_merge <- function(manifest, want, results, reused = characte
   keep <- ok_rows$dest %in% reused
   if (any(keep)) {
     had <- manifest[match(ok_rows$dest[keep], manifest$dest), ]
-    for (k in c("fly_version", "fly_sha", "pipeline_sha", AOI_GEOREF_WRITER_COLS)) {
+    for (k in c("footprint_bearing", "fly_version", "fly_sha", "pipeline_sha",
+                AOI_GEOREF_WRITER_COLS)) {
       ok_rows[[k]][keep] <- had[[k]]
     }
   }
@@ -1928,6 +1939,25 @@ aoi_ledger_check_id <- function(ledger, id) {
     )
   }
   invisible(ledger)
+}
+
+#' An AOI's ledger, read so that writing it back unchanged changes nothing
+#'
+#' 02 reads the ledger 01 wrote and writes it back with its failures folded in, so
+#' its doubles are parsed exactly (`aoi_dbl()`): otherwise a rebuild's ledger differs
+#' in the last digit on rows nothing touched (#64). `aoi_id` is read as character: an
+#' id that looks numeric would otherwise be guessed as a double, fail
+#' `aoi_ledger_check_id()`, and be written back reformatted.
+aoi_ledger_read <- function(id) {
+  path <- aoi_path("ledger", id)
+  ledger <- readr::read_csv(path, show_col_types = FALSE,
+                            col_types = readr::cols(aoi_id = "c"))
+  text <- readr::read_csv(path, show_col_types = FALSE,
+                          col_types = readr::cols(.default = "c"))
+  for (k in names(ledger)[vapply(ledger, is.double, logical(1))]) {
+    ledger[[k]] <- aoi_dbl(text[[k]])
+  }
+  ledger
 }
 
 #' Write the ledger, asserting it accounts for every candidate

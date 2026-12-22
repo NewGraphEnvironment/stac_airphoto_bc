@@ -88,7 +88,7 @@ and exits 1 unless every rewrite matches the local COG byte for byte. **Run it b
 the reference, and once 03 has rewritten it the check compares the new env with itself.
 A run of 03 that finishes stamps the environment it wrote every COG under, and a
 digest of every georef manifest value a receipt reads (`MANIFEST_READ`, not the file's
-bytes, which 02's float round trip moves), both taken before its first write
+bytes, which hold columns no receipt reads), both taken before its first write
 (`data/cog_env.json`). 05 refuses to write receipts under any other, so after a lock
 bump, or a run of 02 that changed one of those values, 03 must run before 05 (#52).
 A lock-only bump does not move `pipeline_sha` (#45), so 03 will not refuse to run:

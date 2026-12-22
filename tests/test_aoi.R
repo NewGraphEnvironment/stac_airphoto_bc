@@ -499,7 +499,7 @@ ok("aoi_georef_inputs() calls aoi_ledger_check_id() on the read",
                            grepl("^aoi_", pd$text) & pd$col1 == 1], Inf)
      pd <- pd[pd$line1 > def & pd$line1 < nxt, ]
      at <- call_line(pd, "aoi_ledger_check_id")
-     read <- call_line(pd, "read_csv")
+     read <- call_line(pd, "aoi_ledger_read")
      all(is.finite(c(def, at, read))) && read < at
    }, error = function(e) FALSE))
 ok("02_georef.R reads its inputs before any work",
@@ -906,6 +906,12 @@ ra3 <- aoi_georef_manifest_merge(old_r3, want_r3, res_r, reused = "t/1970/a.tif"
 ra3 <- ra3[ra3$dest == "t/1970/a.tif", ]
 ok("  ... and its source_sha256 is this run's hash, not the old row's (#62)",
    identical(ra3$source_sha256, "fresh") && identical(ra3$fly_sha, "oldfly"))
+old_rb <- old_r; old_rb$footprint_bearing <- 141.29505710937119
+want_rb <- want_r; want_rb$footprint_bearing <- 141.29505710937119 + 1e-9
+rab <- aoi_georef_manifest_merge(old_rb, want_rb, res_r, reused = "t/1970/a.tif")
+ok("  ... and it keeps the bearing its row records, which the key holds to 6 places (#70)",
+   identical(rab$footprint_bearing[rab$dest == "t/1970/a.tif"], old_rb$footprint_bearing[old_rb$dest == "t/1970/a.tif"]) &&
+     identical(rab$footprint_bearing[rab$dest == "t/1970/b.tif"], want_rb$footprint_bearing[want_rb$dest == "t/1970/b.tif"]))
 old_r4 <- with_writer(old_r, NA_character_); old_r4$fly_commit <- strrep("a", 40)
 want_r4 <- with_writer(want_r, "new")
 mr4 <- aoi_georef_manifest_merge(old_r4, want_r4, res_r, reused = "t/1970/a.tif")
@@ -1055,6 +1061,54 @@ msg <- refusal(read_in(c(sub(",source_sha256", "", hdr62, fixed = TRUE),
 ok("a manifest from before source_sha256 is refused, naming the migration",
    !is.na(msg) && grepl("source_sha256", msg, fixed = TRUE) &&
      grepl("georef_manifest-migrate.R", msg, fixed = TRUE))
+# The round trip (#70). R's as.numeric() reads some 17-digit decimals as the double
+# beside the one that wrote them, so a run that wrote no GeoTIFF moved ~2,000 lines.
+lossy <- c("141.29505710937119", "186.47411557318543", "359.2281211004497", "12.5", "0")
+rt <- c(hdr, paste0("t/", letters[seq_along(lossy)], ".tif,1,90,", lossy,
+                    ",d,0.19.0,0eeb977c3893,e16dd5307f57,s.jpg,m,h", wr_blank),
+        paste0("t/z.tif,1,,,d,0.19.0,0eeb977c3893,e16dd5307f57,s.jpg,m,h", wr_blank))
+ok("the fixture holds a value as.numeric() does not round-trip",
+   any(vapply(lossy, function(v) {
+     tf <- tempfile(); on.exit(unlink(tf))
+     readr::write_csv(data.frame(x = as.numeric(v)), tf)
+     !identical(readLines(tf)[2], v)
+   }, logical(1))))
+m <- read_in(rt)
+ok("the manifest's bearings read as doubles", is.double(m$footprint_bearing) &&
+     is.na(m$footprint_bearing[6]) && identical(m$footprint_bearing[4], 12.5))
+ok("reading and writing the manifest with no change leaves its bytes as they were (#70)",
+   tryCatch({
+     old_wd <- setwd(mr_dir)
+     p <- aoi_georef_manifest_path()
+     was <- readBin(p, "raw", file.size(p))
+     aoi_georef_manifest_write(aoi_georef_manifest_read())
+     identical(readBin(p, "raw", file.size(p)), was)
+   }, finally = setwd(old_wd)))
+
+message("\n# aoi_ledger_read(): the ledger round trip (#64)\n")
+led_dir <- file.path(mr_dir, "data", "select"); dir.create(led_dir)
+led_csv <- file.path(led_dir, "se_a.csv")
+led0 <- as.data.frame(stats::setNames(rep(list(NA), length(aoi_ledger_cols())), aoi_ledger_cols()))
+led0 <- led0[rep(1, length(lossy)), ]
+led0$aoi_id <- "se_a"; led0$airp_id <- seq_along(lossy); led0$film_roll <- "bc1"
+led0$footprint_bearing <- "BEARING"
+readr::write_csv(led0, led_csv)
+txt <- readLines(led_csv)
+for (i in seq_along(lossy)) txt[i + 1] <- sub("BEARING", lossy[i], txt[i + 1], fixed = TRUE)
+writeLines(txt, led_csv)
+ok("reading and writing a ledger with no change leaves its bytes as they were",
+   tryCatch({
+     old_wd <- setwd(mr_dir)
+     l <- aoi_ledger_read("se_a")
+     out <- tempfile()
+     readr::write_csv(l, out)
+     is.double(l$footprint_bearing) && identical(readLines(out), txt)
+   }, error = function(e) stop(e), finally = setwd(old_wd)))
+ok("aoi_dbl() keeps NA and gives a double for nothing at all",
+   identical(aoi_dbl(c(NA_character_, "1.5")), c(NA, 1.5)) &&
+     identical(aoi_dbl(character()), numeric()) && identical(aoi_dbl(NA_character_), NA_real_))
+ok("  ... and refuses text that is no number, rather than reading it as NA",
+   !is.na(refusal(aoi_dbl("12.5x"))))
 unlink(mr_dir, recursive = TRUE)
 
 message("\n# aoi_source_hashes() (#62)\n")
