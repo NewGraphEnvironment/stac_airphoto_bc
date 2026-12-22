@@ -67,8 +67,8 @@ What I measured on 2026-12-21, against origin/main `a5c174a`:
 
 - [x] Tests pass (`uv run pytest`, `Rscript tests/test_aoi.R`). Neither phase touches code they exercise, so this is the floor.
 - [x] `research/` holds no `{{` or `{%` (Pages builds the repo root with Jekyll), and the shared research check reads every file OK
-- [ ] `/code-check` clean (once over the branch with `/code-check branch`)
-- [ ] PWF checkboxes match landed work
+- [x] `/code-check` clean (once over the branch with `/code-check branch`)
+- [x] PWF checkboxes match landed work
 - [ ] `/planning-archive` on completion
 
 How each change is proved:

@@ -17,3 +17,10 @@
 - Completed: CLAUDE.md 36,183 → 28,168 bytes above the marker (the drift check's awk count), below the marker byte-identical (`cmp`); `research/README.md` and eight topic files, each with its provenance line; `--dryrun` reworded for stacs v0.6.0 in CLAUDE.md and `scripts/README.md`. A diff check found every removed line in `research/` or the new CLAUDE.md, except lines reworded or split on purpose, each read by hand.
 - Tests: `uv run pytest` 202 passed; `Rscript tests/test_aoi.R` all assertions passed.
 - Next: Plan review findings, `/code-check branch`, archive, PR
+
+## Review, 2026-12-21
+
+- Plan review (background, beside Phase 1): 10 findings, folded or declined in `review-plan.md`; four rules the move had taken out of CLAUDE.md went back.
+- `/code-check branch`: five rounds, ended by enumeration (`review-verdict.md`). Round 1: private refs in planning text (rewritten out of the unpushed commits) and a dropped "take 90". Round 2: the source record's floodplain scope, and #23's count (10,100). Round 3, 101 sentences enumerated: 7 wrong (the backup list's completeness, the 05 half of the shared-frame rule, a research header). Round 4, 49 rows: the 05 half again, put back in the base text's words. Round 5, 19 rows: 0 wrong.
+- CLAUDE.md lands at 28,612 bytes above the marker.
+- Next: `/planning-archive`, then `/gh-pr-push`
