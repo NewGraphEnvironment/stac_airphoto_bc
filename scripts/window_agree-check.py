@@ -16,8 +16,8 @@ Refuses, exit 1:
               first 20 frames named; the rest is 03's own `load_windows()`, which stops
               at the first.
   snapshot    with --snapshot DIR, a copy of data/window taken before 01 ran: a frame
-              whose footprint, bearing or COG tags are not the copy's, or that is in only
-              one. The tags are 03's own `frame_tags()`, less the fly and the commit.
+              whose footprint, bearing or COG tags are not the copy's. The tags are 03's
+              own `frame_tags()`, less the fly and the commit.
 
 Reports, exit 0: how many GeoTIFFs' manifest rows record another footprint than their
 window does. 02 will regenerate those its ledgers select. A rebuild moves frames on purpose, so this is

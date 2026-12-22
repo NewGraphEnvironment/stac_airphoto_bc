@@ -17,7 +17,7 @@
 # and compares, per frame, fly's result (success and output path), the GeoTIFF's md5,
 # and the manifest row 02 would record. Nothing under data/ is written but the logs.
 #
-# Skips the fly-match and the bearing/footprint checks (`require_fly = FALSE`,
+# Skips the fly-match and the bearing/footprint/rotation checks (`require_fly = FALSE`,
 # `check = FALSE`): this compares serial with parallel under one fly, so a window
 # sized by another fly does not bear on it. 02_georef.R itself refuses such a tree.
 #

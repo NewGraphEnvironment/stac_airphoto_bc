@@ -61,7 +61,7 @@ Approved by the owner with the plan, 2026-12-22.
 - [x] `CLAUDE.md`: fly floor, the check inside 02, ±2, partial files, what the reuse key covers
 - [x] `research/build_checks.md` (each reuse-key gap: closed or recorded, and why), `research/parallel_build.md` (why rows are still dropped), `research/rotation_placement.md` (±2 and its measurement)
 - [x] `NEWS.md` under `## Unreleased`
-- [ ] `/code-check branch`, before Phase 5, so the proof runs on the reviewed code; a later `scripts/` change repeats the Phase 5 steps it affects (plan review)
+- [x] `/code-check branch`, before Phase 5, so the proof runs on the reviewed code; a later `scripts/` change repeats the Phase 5 steps it affects (plan review)
 
 ## Phase 5: fly 0.24.3, the reuse check and a dry run
 

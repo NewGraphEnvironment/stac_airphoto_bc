@@ -42,7 +42,7 @@
 # whose digest, bearing or height source moved), warps.csv (one row per sampled
 # frame) and summary.csv.
 #
-# Skips 02's fly-match and bearing/footprint checks (`require_fly = FALSE`,
+# Skips 02's fly-match and bearing/footprint/rotation checks (`require_fly = FALSE`,
 # `check = FALSE`): the windows were sized by the fly being replaced, which is the
 # comparison being made.
 

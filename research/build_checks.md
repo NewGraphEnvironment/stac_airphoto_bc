@@ -40,7 +40,7 @@ from a fly pair the reuse check passed. #59 listed what that leaves out:
 
 It compares the frames two windows share: 3,752 on 2026-12-22, all in agreement. 18,399 of
 the 20,999 published frames are in one window only, so it also reads the manifest and
-reports every GeoTIFF whose window now records another footprint. That is a report and not a
+counts the GeoTIFFs whose window now records another footprint. That is a report and not a
 refusal, because a rebuild moves frames on purpose. `--snapshot` is the refusal, for a
 rebuild that is meant to move nothing: it compares each frame's footprint, bearing and COG tags,
 from 03's own `frame_tags()` less the fly and the commit. A replaced source JPG is in no window, so neither sees one; 02

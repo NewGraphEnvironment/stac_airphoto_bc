@@ -701,9 +701,10 @@ aoi_windows_agree <- function(run = function() {
 #' The selected set and the whole fetch window 01_fetch.R wrote, the ledger,
 #' the cached DEM, this run's provenance, and the selected thumbnails on disk
 #' (`fetch_result`, in fly_fetch()'s shape). Shared with
-#' scripts/georef_parallel-check.R so the check reads exactly what the stage does.
-#' `require_fly = FALSE` is for that check alone: it compares serial with parallel
-#' under one fly, so a window sized by another fly does not bear on it.
+#' scripts/georef_parallel-check.R and scripts/georef_reuse-check.R so they read
+#' exactly what the stage does. Both pass `require_fly = FALSE`: the first compares
+#' serial with parallel under one fly, the second one fly with another, so a window
+#' sized by another fly does not bear on either.
 aoi_georef_inputs <- function(id, require_fly = TRUE) {
   sel_path <- aoi_path("selected", id)
   if (!file.exists(sel_path)) {
@@ -784,8 +785,8 @@ aoi_georef_inputs <- function(id, require_fly = TRUE) {
 #' Returns `jobs` (one per year: `year`, `fr`, `ph`, `dest_dir`, `dem_path`) and
 #' `want`, the manifest row each frame gets if it is written. Writes nothing:
 #' `dest_root` is where the GeoTIFFs would go, so a check can point it at a temp
-#' dir. `check = FALSE` skips the bearing and footprint checks, for
-#' scripts/georef_parallel-check.R alone (see `aoi_georef_inputs()`).
+#' dir. `check = FALSE` skips the bearing, footprint and rotation checks, for the two
+#' check scripts (see `aoi_georef_inputs()`).
 aoi_georef_jobs <- function(id, selected, window, fetch_result, ledger, dem_path,
                             prov, cl = NULL,
                             dest_root = file.path("data", "raw", "georef", "thumbs"),
@@ -911,8 +912,8 @@ aoi_georef_jobs <- function(id, selected, window, fetch_result, ledger, dem_path
 #'
 #' Then every row for a path in `want` now absent is dropped. Those are the paths this
 #' run writes. fly renames each GeoTIFF into place once it is whole (0.24.3, #68), so a
-#' run cut short leaves no unfinished file, but it can leave whole ones it never
-#' recorded. An old row for such a path would vouch for it under the fly and commit
+#' run cut short leaves nothing unfinished at a GeoTIFF's own name, but it can leave
+#' whole files it never recorded. An old row for such a path would vouch for it under the fly and commit
 #' that wrote the file before it. With no row, the next run regenerates it and 03
 #' refuses it, however the run ended (an error, a kill, an interrupt). A master killed
 #' outright leaves its workers writing; `aoi_georef_orphans_refuse()` keeps the next
@@ -1276,7 +1277,7 @@ aoi_georef_live_workers <- function(pids) {
 #'
 #' A master killed outright (SIGKILL, an out-of-memory kill) never reaches its
 #' `finally`, and its workers keep warping. A run started meanwhile would count a
-#' file one of them creates as written and vouch for it, cut short or not. The
+#' file one of them creates as written and vouch for it. The
 #' PID file is removed once its workers are known gone.
 aoi_georef_orphans_refuse <- function(pidfile = aoi_georef_pidfile()) {
   if (!file.exists(pidfile)) return(invisible(TRUE))
@@ -1287,7 +1288,7 @@ aoi_georef_orphans_refuse <- function(pidfile = aoi_georef_pidfile()) {
          " by an earlier 02 run, are running as R PSOCK workers. If they are that ",
          "run's (`ps -o lstart=,command= -p <pid>`), wait for them to exit or kill ",
          "them; if another R session now holds those PIDs, delete ", pidfile,
-         ". Then run 02 again.", call. = FALSE)
+         ". Then run this again.", call. = FALSE)
   }
   unlink(pidfile)
   invisible(TRUE)
