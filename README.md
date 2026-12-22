@@ -1,7 +1,7 @@
-stac_airphoto_bc
-================
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
+
+# stac_airphoto_bc <img src="man/figures/logo.png" align="right" height="139" alt="stac_airphoto_bc hex sticker" />
 
 ![status](https://img.shields.io/badge/status-functional-green)
 ![photos](https://img.shields.io/badge/photos-20999-blue)
@@ -25,8 +25,8 @@ handles airphoto footprint estimation, spatial filtering, thumbnail
 downloading, and georeferencing. Sister collections on the same
 endpoint:
 
-- [`stac_dem_bc`](https://github.com/NewGraphEnvironment/stac_dem_bc) —
-  LidarBC digital elevation models (~58k GeoTIFFs)
+- [`stac_elevation_bc`](https://github.com/NewGraphEnvironment/stac_elevation_bc)
+  — LidarBC elevation tiles (DEMs, and DSMs where a flight has them)
 - [`stac_uav_bc`](https://github.com/NewGraphEnvironment/stac_uav_bc) —
   UAV imagery organized by region / watershed-group / year
 
@@ -217,8 +217,13 @@ for the current backlog.
 
 - [`fly`](https://github.com/NewGraphEnvironment/fly) – R package for
   airphoto footprints, filtering, fetching, and georeferencing
-- [`stac_dem_bc`](https://github.com/NewGraphEnvironment/stac_dem_bc) –
-  British Columbia LidarBC DEM collection
+- [`stac_elevation_bc`](https://github.com/NewGraphEnvironment/stac_elevation_bc)
+  – British Columbia LidarBC elevation collection
 - [`stac_uav_bc`](https://github.com/NewGraphEnvironment/stac_uav_bc) –
   UAV imagery collection
 - [images.a11s.one](https://images.a11s.one) – STAC API endpoint
+
+## License
+
+The code is [MIT](LICENSE). It does not cover the photographs or the
+published catalogue.

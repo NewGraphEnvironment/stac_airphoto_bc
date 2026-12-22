@@ -36,3 +36,9 @@ When the plan finds that a batch, or one of its members, is more than one PR's w
 
 | Error | Resolution |
 |-------|------------|
+
+## Sticker render (Phase 1)
+
+- On a machine without Helvetica, the template's `Helvetica` is not found, and showtext falls back to `sans` (warnings only); both PNGs read cleanly at either size.
+- `title:` → `pagetitle:` plus a body `# ` heading: README.md loses the setext title and gains the heading with the `<img>`; index.html keeps `<title>stac_airphoto_bc</title>`, and the sticker is embedded as a data URI with `align="right" height="139"`.
+- The local `data/stac/collection.json` has `license: proprietary`, so the README licence line says what MIT does not cover. Whether the catalogue should carry a licence like the siblings' CC BY is not in this move.

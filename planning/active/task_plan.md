@@ -26,15 +26,15 @@ What I measured on 2026-12-21, against origin/main `a5c174a`:
 
 ## Phase 1: Repo front matter (#15, #50, #51)
 
-- [ ] Copy the shared sticker template over `data-raw/make_hexsticker.R` whole, and run `Rscript data-raw/make_hexsticker.R` from the repo root. It should read `airphoto` from the remote. Then look at both PNGs (`man/figures/logo.png`, `logo_small.png`).
-- [ ] Add a `LICENSE`: MIT, "Copyright (c) 2026 New Graph Environment Ltd.", with the sibling's text.
-- [ ] Edit `README.Rmd`:
+- [x] Copy the shared sticker template over `data-raw/make_hexsticker.R` whole, and run `Rscript data-raw/make_hexsticker.R` from the repo root. It should read `airphoto` from the remote. Then look at both PNGs (`man/figures/logo.png`, `logo_small.png`).
+- [x] Add a `LICENSE`: MIT, "Copyright (c) 2026 New Graph Environment Ltd.", with the sibling's text.
+- [x] Edit `README.Rmd`:
   - YAML `title:` becomes `pagetitle:`.
   - Add the title line `# stac_airphoto_bc <img src="man/figures/logo.png" align="right" height="139" alt="stac_airphoto_bc hex sticker" />` after the generated-file comment.
   - Both `stac_dem_bc` lines become `stac_elevation_bc`, described as "LidarBC elevation tiles (DEMs, and DSMs where a flight has them)", with no count.
   - Add a `## License` section at the end: "The code is [MIT](LICENSE). It does not cover the photographs or the published catalogue."
-- [ ] Re-render both outputs with the file's own `build` chunk, with `update_query = FALSE` so there is no query and the cached `data/stac_result.rds` is used. That writes `README.md` and `index.html`. Check that the rendered heading carries the `<img>` and that `index.html` still has its `<title>`.
-- [ ] Add a NEWS `## Unreleased` bullet for the licence, sticker and sister line.
+- [x] Re-render both outputs with the file's own `build` chunk, with `update_query = FALSE` so there is no query and the cached `data/stac_result.rds` is used. That writes `README.md` and `index.html`. Check that the rendered heading carries the `<img>` and that `index.html` still has its `<title>`.
+- [x] Add a NEWS `## Unreleased` bullet for the licence, sticker and sister line.
 
 ## Phase 2: CLAUDE.md under budget, design records to research/ (#67, #49)
 
