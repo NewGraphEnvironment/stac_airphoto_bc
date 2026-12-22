@@ -1,6 +1,6 @@
 # How the render and reuse checks decide
 
-**Verified:** as of the dates in the text; moved unchanged from `CLAUDE.md` on 2026-12-21 · **Issues:** #40, #53, #67 ·
+**Verified:** as of the dates in the text; moved from `CLAUDE.md` on 2026-12-21 · **Issues:** #40, #53, #67 ·
 **Produced by:** `scripts/cog_render-compare.py`, `scripts/georef_reuse-check.R`
 
 What the render check compares and how the reuse check reaches its verdict. When to run each, and the commands, are in `CLAUDE.md` (Pipeline).

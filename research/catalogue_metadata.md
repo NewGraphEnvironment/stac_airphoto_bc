@@ -1,6 +1,6 @@
 # What the BC Data Catalogue's metadata holds for the published frames
 
-**Verified:** as of the dates in the text; moved unchanged from `CLAUDE.md` on 2026-12-21 · **Issues:** #21, #23, #62, #67 ·
+**Verified:** as of the dates in the text; moved from `CLAUDE.md` on 2026-12-21 · **Issues:** #21, #23, #62, #67 ·
 **Produced by:** the local item JSONs (v1.2.0) and `scripts/06_catalogue_fetch.R`, 2026-12-05
 
 Counts of the catalogue metadata the items carry, and why the PAT-B files are linked rather than read. Which properties and assets an item carries is in `CLAUDE.md` (Catalogue metadata on items).

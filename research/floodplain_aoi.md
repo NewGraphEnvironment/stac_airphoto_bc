@@ -1,6 +1,6 @@
 # How a floodplain AOI is fetched and recorded
 
-**Verified:** as of the dates in the text; moved unchanged from `CLAUDE.md` on 2026-12-21 · **Issues:** #54, #67 ·
+**Verified:** as of the dates in the text; moved from `CLAUDE.md` on 2026-12-21 · **Issues:** #54, #67 ·
 **Produced by:** `scripts/aoi.R` (`aoi_fetch_query_shape()`, `aoi_window_keep()`), `scripts/01_fetch.R`
 
 The three ways a floodplain AOI such as `morr_ff04` differs from a watershed or a bounding box: its window, its source record, and where its provenance is kept. `CLAUDE.md` keeps the refusal and its remedy (The AOI is a parameter).

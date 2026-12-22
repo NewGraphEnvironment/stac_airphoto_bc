@@ -20,8 +20,8 @@ STAC pipeline for BC historical air photos — fetch, georef, COG, S3, STAC cata
 - The 81 `morr_ff04` frames on 1964 `bc4xxx` rolls are withheld as `no_rotation_rule`
   until their rolls are measured (#60)
 - 69.5 GiB of thumbnails on S3 (`s3://stac-airphoto-bc`, 20,999 objects, measured
-  2026-12-05). The collection and item JSONs from before each republish are under
-  `backup/`; `research/collection_history.md` lists the stamps and what each rebuild did
+  2026-12-05). Backups of `collection.json`, and from #23 on of every item JSON, are under
+  `backup/`; `research/collection_history.md` lists them and what each rebuild did
 - Registered on pgstac via `images.a11s.one`
 - Versioned as a catalogue: a tag names a **published** state, cut when a sync publishes, never by a PR merge. `NEWS.md` carries `## Unreleased` until then; `pyproject.toml`'s `version` is not the release
 - GDAL metadata tags embedded in each COG (visible in QGIS)
@@ -195,7 +195,8 @@ queried for in `data/centroids/<id>.source.json`, and refuses a cache whose reco
 differs: the remedy is to delete the four caches it names (centroids, record,
 neighbours, DEM). `FORCE_REFRESH` is not a remedy: the check runs under it too, and
 setting it edits a tracked script, which dirties `pipeline_sha`. No per-AOI value goes on
-an item or COG: on a frame two AOIs share, `load_windows()` would refuse it. The window,
+an item or COG: on a frame two AOIs share, 03's `load_windows()` refuses a COG tag the
+windows disagree on, and 05 takes the item's values from the first window row it reads. The window,
 the record and the reasoning: `research/floodplain_aoi.md`.
 
 Per-AOI: centroid cache, AOI polygon, selected set, ledger, logs, report.

@@ -12,7 +12,7 @@ Naming: `<topic>.md`, revised in place; git is the version record.
 | [`build_checks.md`](build_checks.md) | What the render check compares and how the reuse check decides |
 | [`catalogue_metadata.md`](catalogue_metadata.md) | Catalogue metadata counts over the published items, and why PAT-B files are linked, not parsed |
 | [`cog_bands.md`](cog_bands.md) | The alpha band contract, how 03 checks the mask, and why tags are set before the write |
-| [`collection_history.md`](collection_history.md) | Each rebuild and publish, the backups they left, and dated counts |
+| [`collection_history.md`](collection_history.md) | Each rebuild, publish and re-run, the backups in the bucket, and dated counts |
 | [`floodplain_aoi.md`](floodplain_aoi.md) | A floodplain AOI's window, source record and provenance |
 | [`parallel_build.md`](parallel_build.md) | How 02 and 03 split work, handle failures and vouch for files; measured speed-up |
 | [`provenance_receipts.md`](provenance_receipts.md) | What each block of a receipt holds, and what it does not yet record |

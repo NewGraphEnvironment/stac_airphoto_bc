@@ -1,15 +1,15 @@
 # What the collection was built from, and how it got here
 
-**Verified:** as of the dates each line gives; moved from `CLAUDE.md` on 2026-12-21, figures
-unchanged · **Issues:** #13, #23, #36, #47, #52, #53, #54, #62, #67 ·
+**Verified:** as of the dates each line gives; moved from `CLAUDE.md` on 2026-12-21, with
+#23's count corrected to 10,100 and the three earlier backups added from a bucket listing · **Issues:** #13, #23, #36, #47, #52, #53, #54, #62, #67 ·
 **Produced by:** the ledgers (`data/select/<aoi>.csv`), the local item JSONs and the bucket,
 each read on the date its line names
 
-The collection's rebuilds and publishes in order, the backups each one left, and the counts
-that described it at the time. The current state, and the rules a run follows, are in
+The collection's rebuilds, publishes and re-runs in order, the backups in the bucket, and the
+counts that described it at the time. The current state, and the rules a run follows, are in
 `CLAUDE.md`.
 
-## Rebuilds and publishes
+## Rebuilds, publishes and re-runs
 
 - **#13**, shipped 2026-03-12: the `fly_georef(rotation = "auto")` rebuild. #23 is its successor.
 - **#23**, published 2026-09-27: the 10,100 frames then published were rebuilt (#53 later
@@ -36,7 +36,11 @@ that described it at the time. The current state, and the rules a run follows, a
 
 ## Backups
 
-The collection and item JSONs from before each republish, in the bucket under `backup/`:
+`04_s3_upload.R` backs up `collection.json` before each sync, and from #23 on every item
+JSON as well, in the bucket under `backup/`. The #13 rebuild predates that code and left
+none. Three collection-only backups come first: `collection-20260829T192735.json`,
+`collection-20260829T194243.json` and `collection-20260907T104358.json`. From #23 on, the
+collection and item JSONs from before each republish:
 
 | before | stamp |
 |---|---|

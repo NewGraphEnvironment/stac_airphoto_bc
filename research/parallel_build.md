@@ -1,6 +1,6 @@
 # How 02 and 03 run in parallel
 
-**Verified:** as of the dates in the text; moved unchanged from `CLAUDE.md` on 2026-12-21 · **Issues:** #55, #67 ·
+**Verified:** as of the dates in the text; moved from `CLAUDE.md` on 2026-12-21 · **Issues:** #55, #67 ·
 **Produced by:** `scripts/02_georef.R`, `scripts/03_cog.py`, `scripts/cog_worker.py`; the speed-ups by the parity checks, 2026-12-04
 
 How the georeferencing and COG stages divide their work, handle a failed worker, and keep a cut-short run from vouching for a half-written file, with the measured speed-up. `CLAUDE.md` keeps the defaults, the refusal and the parity-check commands (Pipeline).

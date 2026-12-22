@@ -1,6 +1,6 @@
 # What a provenance receipt holds
 
-**Verified:** as of the dates in the text; moved unchanged from `CLAUDE.md` on 2026-12-21 · **Issues:** #52, #67, #69, #71 ·
+**Verified:** as of the dates in the text; moved from `CLAUDE.md` on 2026-12-21 · **Issues:** #52, #67, #69, #71 ·
 **Produced by:** `scripts/airphoto_receipt.py`, written through stacs v0.6.0
 
 The blocks of each item's receipt, which of them make its identity, and what it does not yet record. `CLAUDE.md` keeps where receipts live and what refuses one (Provenance receipts).

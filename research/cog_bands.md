@@ -1,6 +1,6 @@
 # The COG's bands, and why its tags are set before the write
 
-**Verified:** as of the dates in the text; moved unchanged from `CLAUDE.md` on 2026-12-21 · **Issues:** #30, #36, #67 ·
+**Verified:** as of the dates in the text; moved from `CLAUDE.md` on 2026-12-21 · **Issues:** #30, #36, #67 ·
 **Produced by:** `scripts/03_cog.py`, `tests/test_cog.py`; the overview behaviour measured on GDAL 3.12.4
 
 Why every COG ends in an alpha band, how `03_cog.py` checks the mask, and why the tags go on an in-memory copy. `CLAUDE.md` keeps the rule (COG bands).
