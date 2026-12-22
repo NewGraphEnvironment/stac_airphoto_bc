@@ -75,3 +75,14 @@ R prints only a count past 50, so read them with `options(warn = 1)`.
 
 01 alone reorders the era rows and columns of the reports in `data/reports/`; 02 puts them
 back, so after both only the date differs.
+
+**Killed run**, on the clone. `se_a`'s 173 GeoTIFFs were deleted and 02, with its four workers,
+was killed (SIGKILL) while a warp was being written. That left 5 whole GeoTIFFs, one 3 MB
+partial file, and no manifest row for any of the 173. The re-run deleted the partial,
+regenerated the 5 with the rest, and all 173 matched the published build's files byte for
+byte. No other AOI's row moved.
+
+**Test harness**, on the clone, cut off before its COG stage: 42 sampled frames written, each
+with a manifest row, all byte-identical to 02's.
+
+**Serial against parallel** (`georef_parallel-check.R`): 511 of 511 files identical.

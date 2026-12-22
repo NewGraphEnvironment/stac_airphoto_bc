@@ -19,4 +19,7 @@
 - Phase 5, on a15d8a0: the full reuse check passed on every selected frame, and the dry run of 01, 02, 03 and 05 moved nothing. Numbers in `research/build_checks.md`; log `data/logs/reuse/20261222T160002Z/`. The live `reuse_checked.csv` holds both pairs into fly 0.24.3
 - Deviation from the plan: the clone was taken while the reuse check was still running, not after it. The finished `reuse_checked.csv` was copied into the clone before 02 ran there, and the check writes nothing else that a stage reads
 - Filed #78: 22 published frames keep their black collar because fly's border mask declined on them
-- Next: the kill test, `test_pipeline.R`'s georef section and `georef_parallel-check.R`, then the verdict file and `/planning-archive`
+- Kill test: the first attempt's one partial was renamed into place before the kill landed, so it proved the manifest half only. Repeated until a partial survived; the re-run deleted it and rebuilt all 173 frames byte-identical
+- `test_pipeline.R`'s georef section, from a copy cut off before its COG stage: 42 of 42 written, vouched and byte-identical. `georef_parallel-check.R`: 511 of 511 identical
+- Full suites on the live tree: `tests/test_aoi.R` all assertions, none skipped; pytest 224 passed
+- Next: the verdict file, then `/planning-archive`

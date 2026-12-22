@@ -69,8 +69,8 @@ Approved by the owner with the plan, 2026-12-22.
 - [x] On committed code, in the live tree: `georef_reuse-check.R --n=30000`, every selected frame, so pairs for both writers (fly 0.19.0 and 0.24.2) are recorded. This writes `reuse_checked.csv`, which the next build reads
 - [x] Capture that run's warnings and say what the "50 or more warnings" are (#59)
 - [x] Dry run of 01 → 02 → 03 → 05 for all five AOIs in a scratch worktree on an APFS clone of `data/`'s contents (`cp -cRp`; mtimes matter to 01's cache check), taken after the live reuse check passes. Expected: 02 writes 0 GeoTIFFs (it retries the two `georef_failed` frames) and leaves the manifest byte-identical, 03 writes 0 COGs, item JSONs and receipts are unchanged, and the snapshot check shows 0 moved frames. Never 04
-- [ ] In the clone, delete a set of GeoTIFFs, kill 02 and its workers (SIGKILL) mid-warp: no manifest row is left for them. Re-run it: partials swept, the frames regenerated with the live tree's pixels
-- [ ] Record results in `research/build_checks.md`; remove the clone and the worktree
+- [x] In the clone, delete a set of GeoTIFFs, kill 02 and its workers (SIGKILL) mid-warp: no manifest row is left for them. Re-run it: partials swept, the frames regenerated with the live tree's pixels
+- [x] Record results in `research/build_checks.md`; remove the clone and the worktree
 
 If a frame does move, or the reuse check fails, I report it before the PR rather than adjusting the expectation. The last builds took about 44 min for 01, 32 for 02, 23 for 03 and 8 for 05, and the last full reuse check took 27 min for 9,828 frames, so this phase is about three hours of machine time.
 
@@ -80,9 +80,9 @@ If a frame does move, or the reuse check fails, I report it before the PR rather
 
 ## Validation
 
-- [ ] Tests pass
-- [ ] `/code-check` clean (once over the branch with `/code-check branch`)
-- [ ] PWF checkboxes match landed work
+- [x] Tests pass
+- [x] `/code-check` clean (once over the branch with `/code-check branch`)
+- [x] PWF checkboxes match landed work
 - [ ] `/planning-archive` on completion
 
 - `Rscript tests/test_aoi.R` and `uv run pytest tests/ -q` pass
