@@ -46,7 +46,7 @@ The goal of [`stac_airphoto_bc`](https://github.com/NewGraphEnvironment/stac_air
 
 This work is built on the [`fly`](https://github.com/NewGraphEnvironment/fly) R package which handles airphoto footprint estimation, spatial filtering, thumbnail downloading, and georeferencing. Sister collections on the same endpoint:
 
-- [`stac_elevation_bc`](https://github.com/NewGraphEnvironment/stac_elevation_bc) — LidarBC elevation tiles (DEMs, and DSMs where a flight has them)
+- [`stac_elevation_bc`](https://github.com/NewGraphEnvironment/stac_elevation_bc) — LidarBC elevation tiles (DEMs, and DSMs where the delivery published one)
 - [`stac_uav_bc`](https://github.com/NewGraphEnvironment/stac_uav_bc) — UAV imagery organized by region / watershed-group / year
 
 <br>

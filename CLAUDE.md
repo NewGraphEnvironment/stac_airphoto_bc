@@ -135,7 +135,9 @@ fly pair withdrawn, and 02 then regenerates those frames. Output goes to
 **02 and 03 run in parallel** (#55). Default workers: cores less two, and no more
 than half the RAM at a per-worker budget set from measured peaks (`aoi_georef_worker_budget()`,
 `WORKER_BUDGET_BYTES`). `1` runs serially in process. 02 runs one job per year on PSOCK
-workers and never splits a year. A run cut short (an error, a dead worker, Ctrl-C) leaves
+workers and never splits a year; each worker sets `GDAL_CACHEMAX=128` before loading sf,
+and must load the parent's fly. 03's workers write through `scripts/cog_worker.py` (03
+cannot be imported by name). A run cut short (an error, a dead worker, Ctrl-C) leaves
 what it was writing unvouched, so the next run regenerates it and 03 refuses it; 02
 refuses to start while a worker from an earlier run is alive (`data/raw/georef/workers.pid`).
 How the workers, failures and vouching work: `research/parallel_build.md`.
@@ -173,7 +175,7 @@ run touched few.
 `verify` compares every body in both directions and, unlike `register`, fails on
 orphans: ids still registered but no longer published. `--dryrun` writes nothing, but still
 asks the API for one item and runs `ssh <host> true`, and exits 1 if either does not answer
-(stacs v0.6.0); under `--mode all` it then stops before fetching any item body, and it never
+(at the stacs `pyproject.toml` pins); under `--mode all` it then stops before fetching any item body, and it never
 runs the load script on the host.
 Not the infrastructure repo's `stac_register-pypgstac.sh`: it DELETEs the collection before reloading, and
 `pgstac.items.collection` cascades, so a failure between the two leaves the API empty
@@ -192,8 +194,9 @@ against the item's `file:checksum`. 01 records what each centroid cache was quer
 in `data/centroids/<id>.source.json`, and refuses a cache whose record is missing or
 differs: the remedy is to delete the four caches it names (centroids, record,
 neighbours, DEM). `FORCE_REFRESH` is not a remedy: the check runs under it too, and
-setting it edits a tracked script, which dirties `pipeline_sha`. The window, the record
-and why the floodplain's sha256 is not on items: `research/floodplain_aoi.md`.
+setting it edits a tracked script, which dirties `pipeline_sha`. No per-AOI value goes on
+an item or COG: on a frame two AOIs share, `load_windows()` would refuse it. The window,
+the record and the reasoning: `research/floodplain_aoi.md`.
 
 Per-AOI: centroid cache, AOI polygon, selected set, ledger, logs, report.
 Global and year-partitioned: `data/raw/`, `data/stac/`, and S3. Two overlapping
@@ -315,7 +318,8 @@ takes each file there for an item. The item links it as asset `receipt` (role
 `receipt:recipe_id`. `scripts/airphoto_receipt.py` decides what goes in it. Every input
 the pipeline reads into the COG's bytes is in the recipe, so a rebuild whose bytes move
 under one `recipe_id` moved only by software, and `stacs verify` reads such an item
-`rebuilt`, not `changed`. What each block holds, and what it does not yet record:
+`rebuilt`, not `changed`. `processing:version` is not in the receipt mapping and stays
+this repo's. What each block holds, and what it does not yet record:
 `research/provenance_receipts.md`.
 
 Refusals: 05 refuses a row whose `source_sha256` or `footprint_digest` is not 64
@@ -381,8 +385,8 @@ the source commit on line 1 of each CSV.
   disarms fly's refusal**: a wrong value writes a valid GeoTIFF turned a quarter or half
   turn with `success = TRUE`. So it is measured or series-assumed per roll, labelled, never
   derived per frame, and a frame with **no bearing** is withheld as `no_bearing`. `bc5xxx`
-  rolls flown 1975-76 have no reliable default, and every one is listed in the AOI report
-  for review by eye. `roll_model` placements are extrapolated past what was measured.
+  rolls flown 1975-76 take 90 but have no reliable default, and every one is listed in the
+  AOI report for review by eye. `roll_model` placements are extrapolated past what was measured.
   The reasoning and the counts: `research/rotation_placement.md`.
 - **`scripts/run_pipeline.sh` and `scripts/test_pipeline.R` both end in the S3
   upload.** Run the stages individually when the result must not be published.

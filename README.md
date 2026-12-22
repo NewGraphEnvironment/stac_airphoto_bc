@@ -26,7 +26,8 @@ downloading, and georeferencing. Sister collections on the same
 endpoint:
 
 - [`stac_elevation_bc`](https://github.com/NewGraphEnvironment/stac_elevation_bc)
-  — LidarBC elevation tiles (DEMs, and DSMs where a flight has them)
+  — LidarBC elevation tiles (DEMs, and DSMs where the delivery published
+  one)
 - [`stac_uav_bc`](https://github.com/NewGraphEnvironment/stac_uav_bc) —
   UAV imagery organized by region / watershed-group / year
 

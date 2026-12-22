@@ -258,8 +258,8 @@ touched few. `verify`
 makes the same comparison in both directions, changes nothing, and is the one that
 fails on orphans (ids registered but no longer published); `--out-dir` writes the
 id lists. `--dryrun` writes nothing, but still asks the API for one item of the
-collection and runs `ssh <host> true`, and exits 1 if either does not answer (stacs
-v0.6.0). Under `--mode all` it then stops before fetching any item body; it never runs
+collection and runs `ssh <host> true`, and exits 1 if either does not answer (at the
+stacs `pyproject.toml` pins). Under `--mode all` it then stops before fetching any item body; it never runs
 the load script on the host, so the database is first exercised by a real run.
 
 The merged collection is still load-bearing, as the set everything is compared

@@ -51,6 +51,14 @@ What I measured on 2026-12-21, against origin/main `a5c174a`:
   - Three files beyond the five planned: `build_checks.md` (the render and reuse checks' internals), `catalogue_metadata.md` (PAT-B detail and catalogue counts), `rotation_placement.md` (rotation reasoning, the series rule, roll-neighbour padding). The fly export list became one line.
   - Also fixed in passing: two caching bullets had merged mid-sentence ("…leaves the toolchain blank (unknown) Not the floodplain GeoPackage's hash…"); each sentence is back in its own bullet. Then grep CLAUDE.md for every pointer to a section that moved, and grep `research/` for its own claims.
 
+## Folded from the Plan review and code-check round 1
+
+- [x] Four rules the move had taken out of CLAUDE.md are back as clauses: `load_windows()` refuses a per-AOI value on a shared frame; 02's workers set `GDAL_CACHEMAX=128` and load the parent's fly; 03's workers go through `scripts/cog_worker.py`; `processing:version` is not in the receipt mapping. Also restored: `bc5xxx` 1975-76 rolls take 90 (round 1)
+- [x] The `--dryrun` sentences name the stacs `pyproject.toml` pins, not a typed version
+- [x] The sister line uses stac_elevation_bc's own DSM wording; README.md and index.html re-rendered
+- [x] `planning/backlog.md`: moves 2, 3 and 4 name the research files that now hold their text; #69 and #71 carry a box to revise `research/provenance_receipts.md`
+- [x] Public-repo text: a host label and a private path and commit were rewritten out of the unpushed planning commits (round 1)
+
 ## Owed at the end (reported, done after merge)
 
 - [ ] Report: copy the new `man/figures/logo.png` to the company site's `static/img/hex/stac_airphoto_bc.png`. The site serves the old layout. That is another repo, so it is named in the report and not done here.
@@ -58,6 +66,7 @@ What I measured on 2026-12-21, against origin/main `a5c174a`:
 ## Validation
 
 - [x] Tests pass (`uv run pytest`, `Rscript tests/test_aoi.R`). Neither phase touches code they exercise, so this is the floor.
+- [x] `research/` holds no `{{` or `{%` (Pages builds the repo root with Jekyll), and the shared research check reads every file OK
 - [ ] `/code-check` clean (once over the branch with `/code-check branch`)
 - [ ] PWF checkboxes match landed work
 - [ ] `/planning-archive` on completion
