@@ -32,3 +32,14 @@ When the plan finds that a batch, or one of its members, is more than one PR's w
   - 0.24.3 adds a hazard: a killed warp leaves `.<name>.partial.<random>.tif` in the georef tree. 03's `glob("**/*.tif")` matches dotfiles (probed), so 03 would write everything and then exit 1 on it.
 - **#59:** ledger and window rotation agree on every row today. All 20,999 manifest rows have a blank R toolchain (written before #52).
 
+
+## Found while building (2026-12-22)
+
+Settled facts are in `research/build_checks.md`, `research/parallel_build.md` and `research/rotation_placement.md`. What stays here:
+
+- A CSV double read by R's `as.numeric()` or readr's parser can come back one unit in the last place off: 2,005 of 20,999 manifest bearings, and 2,812 `morr_ff04` ledger bearings with readr's parser. arrow's cast is exact.
+- Python's `Path.glob("**/*.tif")` matches hidden files, so a tool's hidden temporary file is taken as an input.
+- No neighbour cache holds a duplicate roll and frame key today. One that did could make a bearing depend on row order (from the plan review).
+- `Rscript` exits 143 on SIGTERM without running `on.exit`, so an ordinary aborted 02 leaves fly's temporary files too, not only a hard kill.
+- A window file left behind by a retired AOI stops 02, as it already stopped 03.
+- Still owed: what the "50 or more warnings" at the end of the reuse check are. Phase 5's run prints them as they happen.
