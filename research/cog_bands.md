@@ -5,7 +5,7 @@
 
 Why every COG ends in an alpha band, how `03_cog.py` checks the mask, and why the tags go on an in-memory copy. `CLAUDE.md` keeps the rule (COG bands).
 
-## The band contract (#36)
+## The band contract
 
 Every COG ends in an alpha band and carries no NoData: grayscale is 2 bands,
 Gray + Alpha, and RGB is 4, RGBA. Alpha 0 is fill. That is fly 0.19.0's output
@@ -21,7 +21,7 @@ frame. At every overview level the alpha stays 0/255 and is the mask a reader
 sees (`tests/test_cog.py`). GDAL keeps it binary whatever `overview_resampling`
 says (measured on 3.12.4); `nearest` is for the image bands.
 
-## Why tags are set before the write (#30)
+## Why tags are set before the write
 
 Set by `03_cog.py` on an in-memory copy before the one COG write (#30). Tagging a
 finished COG in place (`r+`, `IGNORE_COG_LAYOUT_BREAK`) moves the IFD to the end

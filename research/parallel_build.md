@@ -5,7 +5,7 @@
 
 How the georeferencing and COG stages divide their work, handle a failed worker, and keep a cut-short run from vouching for a half-written file, with the measured speed-up. `CLAUDE.md` keeps the defaults, the refusal and the parity-check commands (Pipeline).
 
-## How 02 and 03 run in parallel (#55)
+## How 02 and 03 run in parallel
 
 **02 and 03 run in parallel** (#55). Default workers: cores less two, and no more
 than half the RAM at a per-worker budget set from measured peaks (`aoi_georef_worker_budget()`,

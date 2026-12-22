@@ -5,7 +5,7 @@
 
 The blocks of each item's receipt, which of them make its identity, and what it does not yet record. `CLAUDE.md` keeps where receipts live and what refuses one (Provenance receipts).
 
-## What a receipt holds (#52)
+## What a receipt holds
 
 Every item links one receipt, crate's record of how its COG was made (form v1.0.0,
 register v1.0.0, mapping v1.1.0), written and mirrored by stacs (`stacs.receipt`). It sits

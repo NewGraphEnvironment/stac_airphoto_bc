@@ -5,7 +5,7 @@
 
 What the render check compares and how the reuse check reaches its verdict. When to run each, and the commands, are in `CLAUDE.md` (Pipeline).
 
-## What the render check compares (#40)
+## What the render check compares
 
 For each frame it drew, it compares the bytes (sha256) and counts differing pixels
 at full resolution and at every overview level. A frame not yet published is
@@ -13,7 +13,7 @@ reported, not fatal. Output goes to `data/logs/render/<stamp>/` (PNGs plus
 `summary.csv`); the only things read are the item JSONs, the local COGs and the
 bucket.
 
-## How the reuse check decides (#53)
+## How the reuse check decides
 
 The check re-sizes every window under the installed fly and lists what moved (against
 the window, so run it before 01). Then it re-warps frames into a temp dir and compares

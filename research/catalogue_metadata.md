@@ -12,7 +12,7 @@ Measured over all 20,999 published items (local item JSONs, v1.2.0), 2026-12-05:
 `flight_log` 16,517. `georef_metadata_ind` and `patb_georef_url` are perfectly
 diagonal over the same 20,999 catalogue rows (`06_catalogue_fetch.R`).
 
-## PAT-B files (#21)
+## PAT-B files
 
 - **PAT-B files are linked, not parsed** (#21). They arrive in four spellings —
   `.ori`, `.ORI`, `.zip`, `.csv`, `.OR` — keyed three different ways (by

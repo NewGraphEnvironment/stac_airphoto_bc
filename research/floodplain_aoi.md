@@ -5,7 +5,7 @@
 
 The three ways a floodplain AOI such as `morr_ff04` differs from a watershed or a bounding box: its window, its source record, and where its provenance is kept. `CLAUDE.md` keeps the refusal and its remedy (The AOI is a parameter).
 
-## What differs for a floodplain AOI (#54)
+## What differs for a floodplain AOI
 
 **A floodplain AOI** is one row of a layer in a `stac-floodplains-bc` item's
 `floodplain` asset: for `morr_ff04`, the `in_wsg == TRUE` row of `all_ff04` in
