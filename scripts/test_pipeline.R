@@ -32,6 +32,12 @@ if (!file.exists(sel_path)) {
 centroids <- aoi_centroids_as_sf(arrow::read_parquet(sel_path)) |>
   dplyr::mutate(year = as.integer(photo_year)) |>
   dplyr::filter(!is.na(thumbnail_image_url))
+# Only frames the ledger still selects. 01 writes the selected set before it fetches, so
+# the set also holds frames ledgered fetch_failed or georef_failed. 03 refuses a GeoTIFF
+# of one, and this script, unlike 02, writes no ledger.
+ledger <- aoi_ledger_read(id)
+centroids <- centroids[centroids$airp_id %in%
+                         ledger$airp_id[ledger$rejected_reason %in% "selected"], ]
 
 # --- Sample across years -------------------------------------------------
 

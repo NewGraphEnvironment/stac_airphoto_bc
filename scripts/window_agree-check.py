@@ -12,12 +12,12 @@ Refuses, exit 1:
   provenance  windows built with different flies or commits, or by other code than is
               checked out: 03's own `run_constants()`.
   shared      a frame in two AOIs' windows with two footprints or two bearings, or any
-              other field 03 compares. Every one is listed for the first two; the rest is
-              03's own `load_windows()`, which stops at the first.
+              other field 03 compares. The first two are counted over every frame and the
+              first 20 frames named; the rest is 03's own `load_windows()`, which stops
+              at the first.
   snapshot    with --snapshot DIR, a copy of data/window taken before 01 ran: a frame
-              whose footprint, bearing or any value 03 tags its COG with (rotation and
-              placement shift among them; not the fly or the commit) is not the copy's,
-              or that is in only one.
+              whose footprint, bearing or COG tags are not the copy's, or that is in only
+              one. The tags are 03's own `frame_tags()`, less the fly and the commit.
 
 Reports, exit 0: how many GeoTIFFs' manifest rows record another footprint than their
 window does. 02 will regenerate those its ledgers select. A rebuild moves frames on purpose, so this is
@@ -39,7 +39,7 @@ from centroids import MANIFEST, centroid_cache_paths, load_manifest  # noqa: E40
 from cog_worker import _module  # noqa: E402
 
 COLUMNS = ["airp_id", "in_window", "footprint_digest", "footprint_bearing",
-           "fly_version", "fly_sha", "pipeline_sha"]
+           "fly_version", "fly_sha", "pipeline_sha", "thumbnail_image_url"]
 SHOW = 20
 
 
@@ -63,14 +63,15 @@ def bearing(row: dict) -> float | None:
     return None if b is None or b != b else round(b, 6)
 
 
-def differs(a: dict, b: dict, tags=(), fmt=str) -> list[str]:
+def differs(a: dict, b: dict, tags=lambda row: {}) -> list[str]:
     """What two rows of one frame disagree on, spelled out."""
     out = []
     if a["footprint_digest"] != b["footprint_digest"]:
         out.append(f"footprint {str(a['footprint_digest'])[:12]} vs {str(b['footprint_digest'])[:12]}")
     if bearing(a) != bearing(b):
         out.append(f"bearing {a['footprint_bearing']} vs {b['footprint_bearing']}")
-    out += [f"{k} {fmt(a[k])} vs {fmt(b[k])}" for k in tags if fmt(a[k]) != fmt(b[k])]
+    ta, tb = tags(a), tags(b)
+    out += [f"{k} {ta.get(k)} vs {tb.get(k)}" for k in {**ta, **tb} if ta.get(k) != tb.get(k)]
     return out
 
 
@@ -89,7 +90,7 @@ def shared_disagreements(windows: dict) -> tuple[int, list[str]]:
     return n, lines
 
 
-def snapshot_differences(windows: dict, before: dict, tags, fmt) -> tuple[int, list[str]]:
+def snapshot_differences(windows: dict, before: dict, tags) -> tuple[int, list[str]]:
     """(frames compared, one line per frame that is not as the snapshot has it).
 
     An AOI the snapshot lacks is new, so there is nothing to compare it with; one
@@ -103,7 +104,7 @@ def snapshot_differences(windows: dict, before: dict, tags, fmt) -> tuple[int, l
             if k not in now or k not in was:
                 lines.append(f"{k}: {aoi} has it only in the {'windows' if k in now else 'snapshot'}")
                 continue
-            why = differs(was[k], now[k], tags, fmt)
+            why = differs(was[k], now[k], tags)
             if why:
                 lines.append(f"{k}: {aoi} moved from the snapshot: {'; '.join(why)}")
     return n, lines
@@ -133,8 +134,14 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     cog = _module()
 
-    tags = [k for k in (*cog.CATALOGUE_TAGS, *cog.PROVENANCE_TAGS) if k not in cog.RUN_CONSTANT]
-    columns = list(dict.fromkeys([*COLUMNS, *tags]))
+    columns = list(dict.fromkeys([*COLUMNS, *cog.CATALOGUE_TAGS, *cog.PROVENANCE_TAGS]))
+
+    def tags(row: dict) -> dict:
+        """What 03 would tag this frame's COG with, less what every rebuild changes."""
+        stem = (row["thumbnail_image_url"] or "").rstrip("/").split("/")[-1].rsplit(".", 1)[0]
+        run = {k.upper() for k in cog.RUN_CONSTANT}
+        return {k: v for k, v in cog.frame_tags(row, stem).items() if k not in run}
+
     windows = read_windows(cog.WINDOW_DIR, columns)
     # Provenance first: load_windows() compares it too, on shared frames, and would name
     # stale catalogue caches as the remedy.
@@ -149,7 +156,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"{len(windows)} windows agree on all {n} frame(s) shared between two of them")
 
     if args.snapshot is not None:
-        n, lines = snapshot_differences(windows, read_windows(args.snapshot, columns), tags, cog.fmt)
+        n, lines = snapshot_differences(windows, read_windows(args.snapshot, columns), tags)
         refuse(lines, f"frame(s) are not as {args.snapshot} has them.")
         print(f"All {n} frames are as {args.snapshot} has them")
 

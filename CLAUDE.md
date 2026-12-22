@@ -140,7 +140,8 @@ checked out. So **after any commit that changes code under `scripts/` or `data-r
 count), 01 must run for every AOI before 02 will run for one.** It also reports how many
 GeoTIFFs were written on another footprint than their window now records. Before a rebuild
 meant to move nothing, copy `data/window` and pass `--snapshot <copy>` between 01 and 02:
-it exits 1 on any frame whose footprint, bearing or COG tag values changed.
+it exits 1 on any frame whose footprint, bearing or COG tags (the fly and commit aside)
+changed.
 
 **02 and 03 run in parallel** (#55). Default workers: cores less two, and no more
 than half the RAM at a per-worker budget set from measured peaks (`aoi_georef_worker_budget()`,

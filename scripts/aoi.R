@@ -522,7 +522,7 @@ aoi_fetch_drop_broken <- function(fetch_results) {
   bad <- on_disk[!is.na(ins$why)]
   if (!length(bad)) return(fetch_results)
   message("  ", length(bad), " fetched thumbnail(s) are not whole JPEGs; deleted and ",
-          "ledgered fetch_failed: ",
+          "counted as failed: ",
           paste0(fetch_results$dest[bad], " (", ins$why[!is.na(ins$why)], ")", collapse = "; "))
   unlink(fetch_results$dest[bad])
   kept <- fetch_results$dest[bad][file.exists(fetch_results$dest[bad])]

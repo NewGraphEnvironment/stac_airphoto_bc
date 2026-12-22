@@ -526,7 +526,7 @@ ok("test_pipeline.R georeferences through 02's helpers, and warps nothing itself
      ex <- parse("scripts/test_pipeline.R", keep.source = TRUE)
      pd <- utils::getParseData(ex)
      # The windows first: the fetch downloads thumbnails and deletes broken ones.
-     steps <- vapply(c("aoi_windows_agree", "fly_fetch", "aoi_fetch_drop_broken",
+     steps <- vapply(c("aoi_ledger_read", "aoi_windows_agree", "fly_fetch", "aoi_fetch_drop_broken",
                        "aoi_georef_orphans_refuse", "aoi_georef_partials_sweep",
                        "aoi_georef_inputs", "aoi_georef_jobs", "aoi_georef_write"),
                      function(fn) call_line(pd, fn), numeric(1))

@@ -42,6 +42,6 @@ It compares the frames two windows share: 3,752 on 2026-12-22, all in agreement.
 the 20,999 published frames are in one window only, so it also reads the manifest and
 reports every GeoTIFF whose window now records another footprint. That is a report and not a
 refusal, because a rebuild moves frames on purpose. `--snapshot` is the refusal, for a
-rebuild that is meant to move nothing: it compares each frame's footprint, bearing and every
-value 03 tags its COG with. A replaced source JPG is in no window, so neither sees one; 02
+rebuild that is meant to move nothing: it compares each frame's footprint, bearing and COG tags,
+from 03's own `frame_tags()` less the fly and the commit. A replaced source JPG is in no window, so neither sees one; 02
 does, by its md5.

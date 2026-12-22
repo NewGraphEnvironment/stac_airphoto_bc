@@ -111,9 +111,11 @@ def test_no_windows_is_a_refusal_not_a_pass(run):
 @pytest.mark.parametrize("now, says", [
     ([frame(1, footprint_digest="moved"), frame(2)], "1: a moved from the snapshot: footprint"),
     ([frame(1, footprint_bearing=7.0), frame(2)], "1: a moved from the snapshot: bearing"),
-    ([frame(1, rotation=180), frame(2)], "1: a moved from the snapshot: rotation 0 vs 180"),
-    ([frame(1, shift_x_m_3005=250.0), frame(2)], "1: a moved from the snapshot: shift_x_m_3005 0 vs 250"),
-    ([frame(1, scale="1:5000"), frame(2)], "1: a moved from the snapshot: scale"),
+    ([frame(1, rotation=180), frame(2)], "1: a moved from the snapshot: ROTATION 0 vs 180"),
+    ([frame(1, shift_x_m_3005=250.0), frame(2)], "1: a moved from the snapshot: SHIFT_X_M_3005 0 vs 250"),
+    ([frame(1, scale="1:5000"), frame(2)], "1: a moved from the snapshot: SCALE"),
+    ([frame(1, thumbnail_image_url="https://x/bc1_9_thumb.jpg"), frame(2)],
+     "1: a moved from the snapshot: FILENAME bc1_1_thumb vs bc1_9_thumb"),
     ([frame(1)], "2: a has it only in the snapshot"),
     ([frame(1), frame(2), frame(3)], "3: a has it only in the windows"),
 ])
