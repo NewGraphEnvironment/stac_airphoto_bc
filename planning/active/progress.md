@@ -11,3 +11,4 @@
 - Phase 2: `aoi_georef_write()`, `aoi_georef_partials_sweep()`, the floor, the rotation refusal, the pinned call. Each guard went red with its defect restored
 - Plan review folded (`review-plan.md`)
 - Phase 3: `aoi_roll_neighbours()` at ±2, `window_agree-check.py`, called by 02 and the harness through `aoi_windows_agree()`
+- Phase 4: docs. Next: `/code-check branch`, then Phase 5

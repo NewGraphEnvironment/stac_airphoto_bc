@@ -55,12 +55,12 @@ Approved by the owner with the plan, 2026-12-22.
 
 ## Phase 4: Docs and code-check (#59, #68)
 
-- [ ] `scripts/README.md`'s per-AOI examples and `run_pipeline.sh`'s "no fly version is named" say what the check and the floor changed (plan review)
-- [ ] `georef_reuse-check.R` header and inline comment, and `scripts/README.md`: a pass records one pair per fly that wrote a frame it judged unchanged
-- [ ] `scripts/README.md`: new row for the agreement check, updated `test_pipeline.R` row, ±2
-- [ ] `CLAUDE.md`: fly floor, the check inside 02, ±2, partial files, what the reuse key covers
-- [ ] `research/build_checks.md` (each reuse-key gap: closed or recorded, and why), `research/parallel_build.md` (why rows are still dropped), `research/rotation_placement.md` (±2 and its measurement)
-- [ ] `NEWS.md` under `## Unreleased`
+- [x] `scripts/README.md`'s per-AOI examples and `run_pipeline.sh`'s "no fly version is named" say what the check and the floor changed (plan review)
+- [x] `georef_reuse-check.R` header and inline comment, and `scripts/README.md`: a pass records one pair per fly that wrote a frame it judged unchanged
+- [x] `scripts/README.md`: new row for the agreement check, updated `test_pipeline.R` row, ±2
+- [x] `CLAUDE.md`: fly floor, the check inside 02, ±2, partial files, what the reuse key covers
+- [x] `research/build_checks.md` (each reuse-key gap: closed or recorded, and why), `research/parallel_build.md` (why rows are still dropped), `research/rotation_placement.md` (±2 and its measurement)
+- [x] `NEWS.md` under `## Unreleased`
 - [ ] `/code-check branch`, before Phase 5, so the proof runs on the reviewed code; a later `scripts/` change repeats the Phase 5 steps it affects (plan review)
 
 ## Phase 5: fly 0.24.3, the reuse check and a dry run

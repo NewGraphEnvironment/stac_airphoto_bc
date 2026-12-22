@@ -26,10 +26,17 @@ Why a frame's rotation is a per-roll value rather than derived per frame, what t
 
 ## Why the window is padded with roll neighbours
 
-The window is padded with each frame's ±1 roll neighbours so `fly_bearing()`, which takes
+The window is padded with each frame's roll neighbours so `fly_bearing()`, which takes
 a heading from the next frame, else the previous, gives a frame the same bearing
 whichever AOI's window it sits in: 74 of 669 frames shared by `se_a`/`se_b` differed
 without it.
+
+The padding is ±2 (#64; ±1 before). Since fly 0.20, `fly_bearing()` tells a flight line's
+last frame by whether the step before it continues the line, so it reads from frame i−2 to
+i+1. Recomputed 2026-12-22 over all 35,220 in-window rows of the five windows, ±1, ±2 and
+the whole roll gave the same bearing on every frame. ±2 moved nothing then, and it is what
+keeps a frame at a window's edge from being turned two ways later. Neexdzii Kwa's
+neighbours went from 874 to 1,700.
 
 ## The series rule (`aoi_rotation_default()`)
 

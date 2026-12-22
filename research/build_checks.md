@@ -1,9 +1,9 @@
 # How the render and reuse checks decide
 
-**Verified:** as of the dates in the text; moved from `CLAUDE.md` on 2026-12-21 · **Issues:** #40, #53, #67 ·
-**Produced by:** `scripts/cog_render-compare.py`, `scripts/georef_reuse-check.R`
+**Verified:** as of the dates in the text; moved from `CLAUDE.md` on 2026-12-21 · **Issues:** #40, #53, #59, #64, #67, #74 ·
+**Produced by:** `scripts/cog_render-compare.py`, `scripts/georef_reuse-check.R`, `scripts/window_agree-check.py`
 
-What the render check compares and how the reuse check reaches its verdict. When to run each, and the commands, are in `CLAUDE.md` (Pipeline).
+What the render check compares, how the reuse check reaches its verdict, what the reuse key leaves out, and what the window check can and cannot see. When to run each, and the commands, are in `CLAUDE.md` (Pipeline).
 
 ## What the render check compares
 
@@ -23,3 +23,23 @@ installed fly when it starts. On a pass it records a pair for each fly that wrot
 frame it judged unchanged, so a sampled run can leave a pair withdrawn, and 02 then
 regenerates those frames. Output goes
 to `data/logs/reuse/<stamp>/`.
+
+## What the reuse key does not cover
+
+02 keeps a GeoTIFF whose rotation, bearing, footprint digest and source md5 are unchanged,
+from a fly pair the reuse check passed. #59 listed what that leaves out:
+
+| input | now |
+|---|---|
+| 02's own `fly_georef()` call | a test in `tests/test_aoi.R` pins `aoi_georef_job()`, and fails naming the remedy when it changes. No manifest column: that would need a migration for a call that rarely moves |
+| the R stack's GDAL, PROJ and terra | not gated. The manifest records sf's and terra's versions and the GDAL each links, per row, since #52 (blank, meaning unknown, on every row written before), and the receipt carries them; PROJ is recorded nowhere. Gating would make an R library update regenerate and relabel every frame. A reused frame names the toolchain that did write it |
+| the manifest holds the ledger's rotation, fly and 03 read the window's | `aoi_georef_jobs()` refuses a frame on which the two differ. They agreed on every row on 2026-12-22 |
+| 05 applies neither reuse gate | not gated. 05 needs the stamp of a finished 03 run on the same manifest (`require_cog_env()`, #52), and that run applied both gates |
+
+## What the window agreement check can see
+
+It compares the frames two windows share: 3,752 on 2026-12-22, all in agreement. 18,399 of
+the 20,999 published frames are in one window only, so it also reads the manifest and
+reports every GeoTIFF whose window now records another footprint. That is a report and not a
+refusal, because a rebuild moves frames on purpose. `--snapshot` is the refusal, for a
+rebuild that is meant to move nothing.

@@ -6,6 +6,19 @@
   cover the photographs or the published catalogue.
 - The README carries the catalogue hex sticker, `stac` / icon / `airphoto bc` (#15), and names
   `stac_elevation_bc`, which `stac_dem_bc` was renamed to, without a tile count (#51).
+- The build needs fly 0.24.3 or later, which never leaves an unfinished GeoTIFF at its final
+  name. 02 deletes the temporary files a killed run leaves (#68).
+- 02 leaves the georef manifest byte for byte as it was when it writes no GeoTIFF; it used to
+  move the last digit of about 2,000 bearings. Ledgers no longer change that way either
+  (#70, #64).
+- 02 stops, before deleting anything, when two AOIs' windows disagree on a frame they share or
+  were not built on the code checked out (`scripts/window_agree-check.py`). So after a code
+  change, 01 must run for every AOI before 02 (#64).
+- Windows carry each frame's roll neighbours to ±2 rather than ±1, all that fly's bearing
+  reads. No bearing moved (#64).
+- `scripts/test_pipeline.R` georeferences through 02's own functions and records manifest rows
+  (#57). 02 refuses a frame whose ledger and window rotations differ, and a test pins the
+  `fly_georef()` call, which the reuse key does not cover (#59).
 
 ## v1.3.0 (2026-12-18)
 
