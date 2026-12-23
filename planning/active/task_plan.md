@@ -79,18 +79,18 @@ What exploration found (2026-12-23, fly 0.24.3, read-only):
   from another roll over the same ground.
 - **`fresh` is updated before the rebuild** (the house rule for an outdated first-party
   package), as its own step with a check that the watershed outline did not move.
+- **`bcc72` is fixed in this move** (owner, 2026-12-23, answering the review's one open
+  decision). fly's table has the roll at 270 and this collection publishes five of its frames
+  (ids 1389712 to 1389716, in `se_a` and `se_b`) at 90 on the series assumption. If the
+  measurement here also gives 270, the roll gets a measured row and the five frames are
+  rebuilt a half turn round and published with the 81. If it does not, they are left alone
+  and an issue is filed. The sync overwrites five published pictures, which the bucket keeps
+  no old copies of; another build and sync at the old rotation would put them back.
 - **Not run, and why:** the reuse check (the installed fly is unchanged, and both fly pairs the manifest
   holds are recorded as passed in `data/raw/georef/reuse_checked.csv`), the rewrite check (no
   `uv.lock` change),
   the parity checks (neither stage's parallel path changes). `run_pipeline.sh` and
   `test_pipeline.R` are not run either: both end in the S3 upload.
-
-## Open decisions
-
-1. **fly's overlap table puts roll `bcc72` (1972) at 270, and this collection publishes five of its frames at 90 on the series assumption: fix them in this move, or in an issue of their own?** The two values are a half turn apart, so either those five frames (ids 1389712 to 1389716, in the southeast AOIs) are upside down as published, or the overlap method is wrong on that roll. The build measures the roll and draws one of the five beside a neighbour either way.
-   - (a) Recommended: an issue of their own. This move publishes the 81 Morice frames only. The five frames stay as they are until that issue is worked, and their side-by-side picture is in this move's report for you to look at.
-   - (b) fix them in this move. If the measurement here also says 270 and the picture agrees, the five frames are rebuilt a half turn round and go out with the 81 at the same sync. The sync overwrites their five pictures in the bucket, which keeps no old copies; another build and sync at the old rotation would put them back.
-   If not answered: the build files the issue and leaves the five frames alone, as (a).
 
 ## Phase 1: Measure the five rolls (#60)
 
@@ -109,14 +109,14 @@ here from Phase 4; the stop branch says what does not land.
       tables; every overlap row has a rotation in 0/90/180/270 and source `measured`; the
       existing assertion that the real table's sources are the three known words still holds
 - [ ] Write `data-raw/rotation_calibrate-overlap.R`. It queries the catalogue for whole rolls as
-      `scripts/01_fetch.R:121` does: the five, the three controls, and `bcc72`. It runs
+      `scripts/01_fetch.R:121` does: the five, `bcc72`, and the three controls. It runs
       `fly::fly_rotation_calibrate()` with fly's defaults (as 02's `fly_georef()` call uses them)
       into `data/logs/rotation_overlap/<UTC stamp>/` (the review estimates about 6 GB of trial
       GeoTIFFs; not measured). It writes three files:
       `data-raw/rotation_roll_overlap.csv` (line 1 a provenance comment naming the method, fly
       version and SHA, and the date; then `film_roll`, `rotation`, `rotation_source`; one row
-      for each of the five rolls whose state is `shipped`, and never a control or `bcc72`,
-      which `aoi_rotation_table()` would refuse as a roll in both tables);
+      for each of the five rolls, and for `bcc72`, whose state is `shipped`, and never a
+      control, which `aoi_rotation_table()` would refuse as a roll in both tables);
       `data-raw/rotation_roll_overlap_legs.csv` (every qualifying leg of every roll measured,
       scored or not: roll, frames, bearing, status, whether a rotation was refused, whether it
       was decisive, verdict, margin, pairs scored, the mean score at each rotation, the roll's
@@ -130,7 +130,9 @@ here from Phase 4; the stop branch says what does not land.
       `thumbnails_unavailable` on any roll means run again, not a result. On a miss the script
       writes nothing and stops
 - [ ] Run it on the build machine. Record per roll: state, rotation, decisive legs and their
-      bearings, and what `bcc72` gave. Commit the script and the three CSVs
+      bearings. `bcc72` gets its row only at `shipped` and 270, the value fly ships for it;
+      anything else writes no row for it, leaves its five frames alone, and is recorded for
+      the issue Phase 4 then files. Commit the script and the three CSVs
 - [ ] If the script stops on a control, or two decided `bc4xxx` rolls disagree: land no table,
       no reader and no default, and do not run Phase 3. Write the result under
       `## Open decisions` for the owner. A miss on a reviewed control also puts that roll's
@@ -182,6 +184,8 @@ Changed by the Plan review: the code review runs before the snapshot; the snapsh
 reads every difference, not the 20 the script prints; `se_c`'s 11 rows are expected; ledgers
 are compared by outcome, with doubles to a tolerance; counts are taken after 02; the
 collection file is the named exception to "nothing moved"; all five reports are committed.
+Changed by the owner's answer on `bcc72`: its rows in `se_a` and `se_b` are expected to move,
+and its five published frames are the second named exception.
 
 - [ ] Before building: the backlog's members re-check for batch 4, as /planning-init step 4 gives it
 - [ ] `/code-check` over the branch's code so far, fixes landed. From here on, any commit that
@@ -200,29 +204,35 @@ collection file is the named exception to "nothing moved"; all five reports are 
       `snapshot_differences()`, imported as `tests/test_window_agree.py` does: the command line
       prints 20 lines and a count. Accept only if the frames that differ are exactly the
       in-window rows on 1964 `bc4xxx` rolls (154 in `morr_ff04`, 11 in `se_c`, on 2026-12-23)
-      and each differs in `ROTATION` and `ROTATION_SOURCE` alone. Anything else is a stop
+      and, where `bcc72` got a row, its in-window rows in `se_a` and `se_b` (count them from
+      the snapshot), and each differs in `ROTATION` and `ROTATION_SOURCE` alone. Anything
+      else is a stop
 - [ ] Ledgers after 01, against the snapshot: `airp_id`, `selection_basis` and
       `rejected_reason` compared exactly, doubles to a tolerance (this is the first run since
       doubles are parsed exactly, which moves last digits once). Expected to differ: in
       `morr_ff04`, 81 rows from `no_rotation_rule` to `selected` and the two `bcd13305` rows
       back to `selected` until 02 runs; the rotation columns on the 1964 `bc4xxx` rows of
-      `morr_ff04` and `se_c`. Nothing else
+      `morr_ff04` and `se_c`, and on the `bcc72` rows of `se_a` and `se_b`. Nothing else
 - [ ] `Rscript scripts/02_georef.R`, then `uv run python scripts/03_cog.py`, then
       `uv run python scripts/05_stac_register.py --require-all-published`. After 02,
       `morr_ff04` reads 12,633 selected and 2 `georef_failed` (12,635 and 0 if Phase 2 fixed
       the two), and 0 `no_rotation_rule`
 - [ ] Nothing published moved: every COG, item JSON and receipt in the snapshot's sha256 list is
-      byte-identical after the build. The one expected change is `collection.json` (81 more
-      item links, and its interval now starts in 1964). The new files are the 81 frames' COGs,
-      item JSONs and receipts
+      byte-identical after the build, with two expected exceptions: `collection.json` (81
+      more item links, and its interval now starts in 1964), and, where `bcc72` got a row,
+      the COG, item JSON and receipt of its five published frames (ids 1389712 to 1389716),
+      which 02 warps again at the new rotation. The new files are the 81 frames' COGs, item
+      JSONs and receipts
 - [ ] `uv run python scripts/stac_validate.py` passes every item: 21,080 expected (21,082 with
       the two)
 - [ ] Commit all five `data/reports/*.md` as 02 left them (each carries the run date)
 - [ ] `uv run python scripts/cog_render-beside.py`: for each of the four rolls that reach the
       floodplain, one new frame beside a published frame from a `reviewed` or `measured` roll
-      over the same ground (pairs found by footprint overlap in the window), and one published
-      `bcc72` frame beside a neighbour likewise. Name the pairs and the stamp in the archive
-      README: these are what the owner looks at before the sync
+      over the same ground (pairs found by footprint overlap in the window), and one
+      `bcc72` frame beside a neighbour likewise. For the five `bcc72` frames also run
+      `uv run python scripts/cog_render-compare.py 1389712 1389713 1389714 1389715 1389716`,
+      which draws published, local and what differs. Name the pairs and the stamps in the
+      archive README: these are what the owner looks at before the sync
 
 ## Phase 4: Records
 
@@ -235,10 +245,12 @@ of the published collection wait for the sync.
       that takes the series default, and the 1963 rolls that have no rule. Its body names the
       rolls on the default today (`bc4239` and `bc4240` in `se_c`, unselected, and any of the
       five that did not decide), how to measure one (the overlap script), and what the overlap
-      method cannot see (a scan mirrored about the flight line). It names move 3 and is placed
-      nowhere in the backlog file
-- [ ] Unless the owner chose otherwise under `## Open decisions`, file the `bcc72` issue: the
-      two values, the five published frames, what the measurement here gave, and the picture
+      method cannot see (a scan mirrored about the flight line). It also lists the selected
+      rolls at `assumed_by_series` of the class fly's table measures otherwise, 305 mm and
+      flown through 1973, since `bcc72` was one. It names move 3 and is placed nowhere in
+      the backlog file
+- [ ] Only if `bcc72` got no row in Phase 1: file an issue for it, with the two values, the
+      five published frames, what the measurement here gave, and the picture
 - [ ] `research/rotation_placement.md`: the overlap measurement, its rule, the controls' results,
       the per-roll results, what it cannot see, the 1964 series rule with the count behind it,
       and its "Produced by" line
@@ -249,8 +261,8 @@ of the published collection wait for the sync.
 - [ ] `CLAUDE.md`: the withheld bullet, the Build properties row for `airphoto:rotation_source`
       (two tables, the widened `measured`, the 1964 rule), the list of fly functions used, the
       note on where the measured tables come from, the side-by-side script beside the render check
-- [ ] `NEWS.md`, under `## Unreleased`: the 81 frames, the method, the series rule, the two
-      frames' outcome. `research/collection_history.md`: the build's counts, written as built
+- [ ] `NEWS.md`, under `## Unreleased`: the 81 frames, the method, the series rule, the five
+      `bcc72` frames turned a half turn, the two frames' outcome. `research/collection_history.md`: the build's counts, written as built
       and awaiting the sync
 - [ ] `planning/backlog.md`: batch 4's `**Touches:**` line names the files this move touched
 - [ ] Every count in these files is taken from the ledgers and `data/stac` after the build, not
@@ -259,8 +271,8 @@ of the published collection wait for the sync.
 ## Owed at the end (reported, done after merge)
 
 - [ ] Publish, by the owner: look at the side-by-side pictures first. If a new frame sits
-      turned against its neighbour, or the `bcc72` frame looks right as published (which would
-      mean the overlap method is wrong on a roll), do not sync. Otherwise back up the
+      turned against its neighbour, or the rebuilt `bcc72` frame does (it looked right as
+      published, which would mean the overlap method is wrong on a roll), do not sync. Otherwise back up the
       collection and item JSONs, sync to the bucket, register only what changed, verify, run the
       render check expecting the published copy to match on the named frames, cut the next tag
       once the sync publishes, and refresh the published-id snapshot
@@ -274,7 +286,8 @@ of the published collection wait for the sync.
 - [ ] Tests pass
 - [ ] `/code-check` clean (once over the branch's code before the rebuild, Phase 3, and once
       over the records with `/code-check branch`)
-- [ ] The PR body uses no closing keyword for #75, #60 or #63: they are done at the publish
+- [ ] The PR body uses no closing keyword for #75, #60 or #63: they are done at the publish.
+      This holds for a headless run too, whatever its resume instruction says about one
 - [ ] PWF checkboxes match landed work
 - [ ] `/planning-archive` on completion
 
