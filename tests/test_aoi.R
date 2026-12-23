@@ -45,7 +45,7 @@ refusal <- function(expr) {
 }
 
 # --- aoi_require_fly() ----------------------------------------------------
-# A capability check, not a version comparison. #20 as filed prescribed a floor
+# A capability check, with one version floor (below). #20 as filed prescribed a floor
 # of fly 0.6.0; that was written the day 0.6.0 shipped and four releases have
 # landed since, so the number was stale before the work started. What the
 # pipeline actually needs is that `dem` reaches the three functions that size a
@@ -109,6 +109,17 @@ ok("  ... names the remedy",
    !is.na(msg) && grepl("install_github", msg, fixed = TRUE))
 ok("  ... names the release the rebuild needs",
    !is.na(msg) && grepl("0.12.0", msg, fixed = TRUE))
+
+# The floor (#68): fly 0.24.3 renames each finished warp into place, which no formal
+# or column shows.
+msg <- refusal(aoi_require_fly(complete, version = "0.24.2"))
+ok("refuses a fly that warps in place, naming the floor and the remedy",
+   !is.na(msg) && grepl("fly 0.24.2 is installed", msg, fixed = TRUE) &&
+     grepl("fly@v0.24.3", msg, fixed = TRUE))
+ok("  ... accepts the floor itself, and compares versions as versions",
+   is.na(refusal(aoi_require_fly(complete, version = "0.24.3"))) &&
+     is.na(refusal(aoi_require_fly(complete, version = "0.100.0"))) &&
+     !is.na(refusal(aoi_require_fly(complete, version = "0.9.0"))))
 
 # --- aoi_check_footprint_cols() -------------------------------------------
 # The fly#35 guard. It was hoisted out of 01_fetch.R specifically so it could be
@@ -499,23 +510,43 @@ ok("aoi_georef_inputs() calls aoi_ledger_check_id() on the read",
                            grepl("^aoi_", pd$text) & pd$col1 == 1], Inf)
      pd <- pd[pd$line1 > def & pd$line1 < nxt, ]
      at <- call_line(pd, "aoi_ledger_check_id")
-     read <- call_line(pd, "read_csv")
+     read <- call_line(pd, "aoi_ledger_read")
      all(is.finite(c(def, at, read))) && read < at
    }, error = function(e) FALSE))
 ok("02_georef.R reads its inputs before any work",
    tryCatch({
      pd <- utils::getParseData(parse("scripts/02_georef.R", keep.source = TRUE))
      at <- call_line(pd, "aoi_georef_inputs")
-     work <- vapply(c("aoi_georef_jobs", "aoi_georef_manifest_unvouch", "aoi_georef_run"),
+     work <- vapply(c("aoi_georef_jobs", "aoi_georef_write"),
                     function(fn) call_line(pd, fn), numeric(1))
      all(is.finite(c(at, work))) && at < min(work)
+   }, error = function(e) FALSE))
+ok("test_pipeline.R georeferences through 02's helpers, and warps nothing itself (#57)",
+   tryCatch({
+     ex <- parse("scripts/test_pipeline.R", keep.source = TRUE)
+     pd <- utils::getParseData(ex)
+     # The windows first: the fetch downloads thumbnails and deletes broken ones.
+     steps <- vapply(c("aoi_ledger_read", "aoi_windows_agree", "fly_fetch", "aoi_fetch_drop_broken",
+                       "aoi_georef_orphans_refuse", "aoi_georef_partials_sweep",
+                       "aoi_georef_inputs", "aoi_georef_jobs", "aoi_georef_write"),
+                     function(fn) call_line(pd, fn), numeric(1))
+     all(is.finite(steps)) && !is.unsorted(steps, strictly = TRUE) &&
+       !"fly_georef" %in% unlist(lapply(ex, all.names))
+   }, error = function(e) FALSE))
+ok("02_georef.R checks the windows agree, then sweeps unfinished warps once no earlier worker runs",
+   tryCatch({
+     pd <- utils::getParseData(parse("scripts/02_georef.R", keep.source = TRUE))
+     at <- vapply(c("aoi_windows_agree", "aoi_georef_orphans_refuse",
+                    "aoi_georef_partials_sweep", "aoi_georef_cluster"),
+                  function(fn) call_line(pd, fn), numeric(1))
+     all(is.finite(at)) && !is.unsorted(at, strictly = TRUE)
    }, error = function(e) FALSE))
 ok("02_georef.R refuses on a killed run's workers before starting its own, and records them",
    tryCatch({
      pd <- utils::getParseData(parse("scripts/02_georef.R", keep.source = TRUE))
      refuse <- call_line(pd, "aoi_georef_orphans_refuse")
      start <- call_line(pd, "aoi_georef_cluster")
-     work <- call_line(pd, "aoi_georef_run")
+     work <- call_line(pd, "aoi_georef_write")
      rec <- pd$line1[pd$token == "SYMBOL_SUB" & pd$text == "pidfile"]
      all(is.finite(c(refuse, start, work))) && refuse < start && start < work &&
        start %in% rec && call_line(pd, "aoi_georef_pidfile") == start
@@ -524,6 +555,16 @@ ok("aoi_georef_jobs() footprints, through aoi_georef_footprint_job(), and aoi_ge
    "aoi_georef_footprint_job" %in% all.names(body(aoi_georef_jobs)) &&
      "fly_footprint" %in% all.names(body(aoi_georef_footprint_job)) &&
      "fly_georef" %in% all.names(body(aoi_georef_job)))
+
+# The call that shapes every GeoTIFF is not in the reuse key (#59): 02 would keep
+# rasters written by the old call. So changing it has to be deliberate.
+ok(paste("aoi_georef_job()'s fly_georef() call is the one the GeoTIFFs on disk were written by.",
+         "If you meant to change it, run georef_reuse-check.R --n=30000 (or delete the",
+         "GeoTIFFs), then update this test:"),
+   identical(body(aoi_georef_job), quote({
+     dem <- if (is.null(job$dem_path)) NULL else terra::rast(job$dem_path)
+     fly::fly_georef(job$fr, job$ph, dest_dir = job$dest_dir, rotation = "auto", dem = dem)
+   }), ignore.srcref = TRUE))
 
 # --- aoi_rotation_default() -----------------------------------------------
 # The series rule for rolls nobody measured (#23). Re-typed from the #23 body and
@@ -906,6 +947,12 @@ ra3 <- aoi_georef_manifest_merge(old_r3, want_r3, res_r, reused = "t/1970/a.tif"
 ra3 <- ra3[ra3$dest == "t/1970/a.tif", ]
 ok("  ... and its source_sha256 is this run's hash, not the old row's (#62)",
    identical(ra3$source_sha256, "fresh") && identical(ra3$fly_sha, "oldfly"))
+old_rb <- old_r; old_rb$footprint_bearing <- 141.29505710937119
+want_rb <- want_r; want_rb$footprint_bearing <- 141.29505710937119 + 1e-9
+rab <- aoi_georef_manifest_merge(old_rb, want_rb, res_r, reused = "t/1970/a.tif")
+ok("  ... and it keeps the bearing its row records, which the key holds to 6 places (#70)",
+   identical(rab$footprint_bearing[rab$dest == "t/1970/a.tif"], old_rb$footprint_bearing[old_rb$dest == "t/1970/a.tif"]) &&
+     identical(rab$footprint_bearing[rab$dest == "t/1970/b.tif"], want_rb$footprint_bearing[want_rb$dest == "t/1970/b.tif"]))
 old_r4 <- with_writer(old_r, NA_character_); old_r4$fly_commit <- strrep("a", 40)
 want_r4 <- with_writer(want_r, "new")
 mr4 <- aoi_georef_manifest_merge(old_r4, want_r4, res_r, reused = "t/1970/a.tif")
@@ -1003,6 +1050,125 @@ ok("a stale GeoTIFF that survives its delete is refused, naming it",
      grepl("stale.tif", msg, fixed = TRUE))
 unlink(uv, recursive = TRUE)
 
+message("\n# aoi_windows_agree(), aoi_roll_neighbours() (#64)\n")
+
+ok("windows that agree let the run go on", is.na(refusal(aoi_windows_agree(function() 0L))))
+ok("a check that refuses, or cannot run, stops it",
+   all(vapply(c(1L, 2L, 127L), function(st)
+     !is.na(refusal(aoi_windows_agree(function() st))), logical(1))))
+
+# The step out of frame 4 is 1.8 times the step into it, so fly asks whether 4 ends its
+# line: does 2 -> 3 (north) continue into 3 -> 4 (east)? It does not, so 4 looks
+# forward. With frame 2 missing fly cannot ask, and 4 looks back instead.
+nb_xy <- cbind(1200000 + c(0, 2000, 2000, 3000, 3000, 2000),
+               1000000 + c(0, -1000, 0, 0, 1800, 1800))
+nb_roll <- function(xy) {
+  sf::st_sf(airp_id = seq_len(nrow(xy)), film_roll = "bc1", frame_number = seq_len(nrow(xy)),
+            geometry = sf::st_sfc(lapply(seq_len(nrow(xy)), function(i) sf::st_point(xy[i, ])),
+                                  crs = 3005))
+}
+nb_bearing <- function(roll, in_window, reach) {
+  w <- roll[roll$airp_id %in% in_window, ]
+  got <- rbind(w, aoi_roll_neighbours(w, roll, reach = reach))
+  b <- fly::fly_bearing(got)
+  b$bearing[match(in_window, b$airp_id)]
+}
+nb <- nb_roll(nb_xy)
+nb_whole <- fly::fly_bearing(nb)$bearing
+ok("a frame at a window's edge is turned as in its whole roll",
+   isTRUE(all.equal(nb_bearing(nb, 4L, 2L), nb_whole[4])) &&
+     isTRUE(all.equal(nb_bearing(nb, 4:6, 2L), nb_whole[4:6])))
+ok("  ... which one neighbour either side does not give",
+   !isTRUE(all.equal(nb_bearing(nb, 4L, 1L), nb_whole[4])))
+ok("  ... and the padding is 2 by default, never a frame already in the window or on another roll",
+   {
+     other <- nb; other$film_roll <- "bc2"; other$airp_id <- other$airp_id + 100L
+     got <- aoi_roll_neighbours(nb[3:4, ], rbind(nb, other))
+     setequal(got$airp_id, c(1L, 2L, 5L, 6L))
+   })
+ok("01_fetch.R pads through it",
+   "aoi_roll_neighbours" %in% unlist(lapply(parse("scripts/01_fetch.R"), all.names)))
+
+message("\n# aoi_georef_write() (#57), aoi_georef_partials_sweep() (#68)\n")
+
+gw <- file.path(tempdir(), "georef_write"); dir.create(gw)
+in_gw <- function(expr) {
+  old_wd <- setwd(gw)
+  on.exit(setwd(old_wd))
+  force(expr)
+}
+gw_tif <- function(n) file.path("data", "raw", "georef", "thumbs", "1970", n)
+in_gw({
+  dir.create(dirname(gw_tif("x")), recursive = TRUE)
+  file.create(gw_tif(c("keep.tif", "stale.tif")))
+  aoi_georef_manifest_write(dplyr::bind_rows(
+    row_of(gw_tif("keep.tif"), "d", pipeline_sha = "oldpipe"), row_of(gw_tif("stale.tif"), "old"),
+    row_of(gw_tif("gone.tif"), "d", pipeline_sha = "oldpipe")))
+})
+gw_want <- dplyr::bind_rows(lapply(c("keep.tif", "stale.tif", "gone.tif"), function(n)
+  row_of(gw_tif(n), "d", pipeline_sha = "newpipe")))
+gw_built <- list(want = gw_want, jobs = list(list(
+  year = 1970, fr = data.frame(airp_id = gw_want$airp_id, dest = gw_want$dest))))
+# Writes one file whole, then dies: what a killed run leaves since fly 0.24.3.
+gw_dies <- function(job) { file.create(job$fr$dest[3]); stop("killed") }
+msg <- in_gw(refusal(suppressMessages(aoi_georef_write(gw_built, fun = gw_dies))))
+gw_left <- in_gw(aoi_georef_manifest_read())
+ok("a run cut short leaves a whole GeoTIFF it wrote with no row, not its old one",
+   grepl("killed", msg) && file.exists(file.path(gw, gw_tif("gone.tif"))) &&
+     identical(gw_left$dest, gw_tif("keep.tif")))
+gw_fun <- function(job) {
+  fresh <- !file.exists(job$fr$dest)
+  file.create(job$fr$dest[fresh])
+  tibble::tibble(airp_id = job$fr$airp_id, dest = job$fr$dest, success = TRUE)
+}
+gw_res <- in_gw(suppressMessages(aoi_georef_write(gw_built, fun = gw_fun)))
+gw_m <- in_gw(aoi_georef_manifest_read())
+ok("  ... the next run writes both, and each row names the run that wrote its file",
+   nrow(gw_res) == 3L && identical(gw_m$pipeline_sha[match(gw_want$dest, gw_m$dest)],
+                                   c("oldpipe", "newpipe", "newpipe")))
+gw_was <- in_gw(readBin(aoi_georef_manifest_path(), "raw", 1e6))
+invisible(in_gw(suppressMessages(aoi_georef_write(gw_built, fun = gw_fun))))
+ok("  ... and a run that writes nothing leaves the manifest's bytes as they were (#70)",
+   identical(in_gw(readBin(aoi_georef_manifest_path(), "raw", 1e6)), gw_was))
+
+# aoi_georef_jobs() on fly's bundled centroids, sized without a DEM.
+rj <- sf::st_read(system.file("testdata/photo_centroids.gpkg", package = "fly"), quiet = TRUE)
+rj <- rj[rj$film_roll == rj$film_roll[1], ]
+rj_run <- function(turn_ledger = integer(), turn_window = integer()) {
+  rj$rotation <- rep(0L, nrow(rj))
+  fp <- suppressWarnings(suppressMessages(fly::fly_footprint(rj)))
+  rj$footprint_digest <- aoi_footprint_digest(fp)
+  led <- data.frame(airp_id = rj$airp_id, footprint_bearing = fp$footprint_bearing, rotation = 0)
+  led$rotation[turn_ledger] <- 90
+  rj$rotation[turn_window] <- NA
+  jpg <- file.path(gw, "one.jpg"); writeBin(as.raw(c(0xff, 0xd8, 0xff, 0xe0, 0xff, 0xd9)), jpg)
+  sel <- data.frame(airp_id = rj$airp_id, year = 1968, film_roll = rj$film_roll)
+  suppressWarnings(suppressMessages(aoi_georef_jobs(
+    "se_a", sel, rj, tibble::tibble(airp_id = rj$airp_id[1], dest = jpg, success = TRUE), led,
+    dem_path = NULL, prov = list(fly_version = "0", fly_sha = "f", pipeline_sha = "p"))))
+}
+ok("a frame with one rotation in the ledger and the window is built (#59)",
+   tryCatch(nrow(rj_run()$want) == 1L, error = function(e) stop(e)))
+msg <- c(refusal(rj_run(turn_ledger = 1)), refusal(rj_run(turn_window = 1)))
+ok("  ... one the two disagree on is refused, naming it, a missing one included",
+   all(!is.na(msg)) && all(grepl("one rotation in the ledger", msg)) &&
+     all(grepl(as.character(rj$airp_id[1]), msg, fixed = TRUE)))
+ok("  ... and a frame this run does not write is not judged",
+   is.na(refusal(rj_run(turn_ledger = 2))))
+
+gw_part <- file.path(gw, gw_tif(c(".a_thumb.partial.1f2e.tif", ".a_thumb.partial.1f2e.tif.aux.xml")))
+gw_not <- file.path(gw, gw_tif(c("a.partial.1f2e.tif", ".hidden.tif")))
+file.create(c(gw_part, gw_not))
+gw_root <- file.path(gw, "data", "raw", "georef", "thumbs")
+gw_swept <- refusal(suppressMessages(aoi_georef_partials_sweep(gw_root)))
+ok("unfinished warps are deleted, and nothing else is",
+   is.na(gw_swept) && !any(file.exists(gw_part)) && all(file.exists(gw_not)) &&
+     all(file.exists(file.path(gw, gw_want$dest))))
+ok("a tree with none, or no tree, is left alone",
+   length(suppressMessages(aoi_georef_partials_sweep(gw_root))) == 0L &&
+     length(aoi_georef_partials_sweep(file.path(gw, "absent"))) == 0L)
+unlink(gw, recursive = TRUE)
+
 rc <- file.path(tempdir(), "reuse_checked.csv")
 unlink(rc)
 aoi_georef_reuse_checked_add("old", "new", 500, "data/logs/reuse/x", path = rc)
@@ -1055,6 +1221,54 @@ msg <- refusal(read_in(c(sub(",source_sha256", "", hdr62, fixed = TRUE),
 ok("a manifest from before source_sha256 is refused, naming the migration",
    !is.na(msg) && grepl("source_sha256", msg, fixed = TRUE) &&
      grepl("georef_manifest-migrate.R", msg, fixed = TRUE))
+# The round trip (#70). R's as.numeric() reads some 17-digit decimals as the double
+# beside the one that wrote them, so a run that wrote no GeoTIFF moved ~2,000 lines.
+lossy <- c("141.29505710937119", "186.47411557318543", "359.2281211004497", "12.5", "0")
+rt <- c(hdr, paste0("t/", letters[seq_along(lossy)], ".tif,1,90,", lossy,
+                    ",d,0.19.0,0eeb977c3893,e16dd5307f57,s.jpg,m,h", wr_blank),
+        paste0("t/z.tif,1,,,d,0.19.0,0eeb977c3893,e16dd5307f57,s.jpg,m,h", wr_blank))
+ok("the fixture holds a value as.numeric() does not round-trip",
+   any(vapply(lossy, function(v) {
+     tf <- tempfile(); on.exit(unlink(tf))
+     readr::write_csv(data.frame(x = as.numeric(v)), tf)
+     !identical(readLines(tf)[2], v)
+   }, logical(1))))
+m <- read_in(rt)
+ok("the manifest's bearings read as doubles", is.double(m$footprint_bearing) &&
+     is.na(m$footprint_bearing[6]) && identical(m$footprint_bearing[4], 12.5))
+ok("reading and writing the manifest with no change leaves its bytes as they were (#70)",
+   tryCatch({
+     old_wd <- setwd(mr_dir)
+     p <- aoi_georef_manifest_path()
+     was <- readBin(p, "raw", file.size(p))
+     aoi_georef_manifest_write(aoi_georef_manifest_read())
+     identical(readBin(p, "raw", file.size(p)), was)
+   }, finally = setwd(old_wd)))
+
+message("\n# aoi_ledger_read(): the ledger round trip (#64)\n")
+led_dir <- file.path(mr_dir, "data", "select"); dir.create(led_dir)
+led_csv <- file.path(led_dir, "se_a.csv")
+led0 <- as.data.frame(stats::setNames(rep(list(NA), length(aoi_ledger_cols())), aoi_ledger_cols()))
+led0 <- led0[rep(1, length(lossy)), ]
+led0$aoi_id <- "se_a"; led0$airp_id <- seq_along(lossy); led0$film_roll <- "bc1"
+led0$footprint_bearing <- "BEARING"
+readr::write_csv(led0, led_csv)
+txt <- readLines(led_csv)
+for (i in seq_along(lossy)) txt[i + 1] <- sub("BEARING", lossy[i], txt[i + 1], fixed = TRUE)
+writeLines(txt, led_csv)
+ok("reading and writing a ledger with no change leaves its bytes as they were",
+   tryCatch({
+     old_wd <- setwd(mr_dir)
+     l <- aoi_ledger_read("se_a")
+     out <- tempfile()
+     readr::write_csv(l, out)
+     is.double(l$footprint_bearing) && identical(readLines(out), txt)
+   }, error = function(e) stop(e), finally = setwd(old_wd)))
+ok("aoi_dbl() keeps NA and gives a double for nothing at all",
+   identical(aoi_dbl(c(NA_character_, "1.5")), c(NA, 1.5)) &&
+     identical(aoi_dbl(character()), numeric()) && identical(aoi_dbl(NA_character_), NA_real_))
+ok("  ... and refuses text that is no number, rather than reading it as NA",
+   !is.na(refusal(aoi_dbl("12.5x"))))
 unlink(mr_dir, recursive = TRUE)
 
 message("\n# aoi_source_hashes() (#62)\n")

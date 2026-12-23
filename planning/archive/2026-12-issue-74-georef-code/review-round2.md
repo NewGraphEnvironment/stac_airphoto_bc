@@ -1,0 +1,33 @@
+## Checklist read
+
+- `code-check-python.md`: in full.
+- `code-check-r.md` (136 headings): read 22, not read 114. Read: "Read-back shape must match write-back shape"; "`on.exit()` at a script's top level never fires"; "`nzchar(NA)` is TRUE"; "`paste()` with a zero-length argument"; "`identical()` on two reader results"; "CSV whitespace"; "`sort()` and `order()` collate by `LC_COLLATE`"; "`package_version()` errors on a pre-release version string"; "`match()` treats NA as a matchable VALUE"; "Verify a float-formatting fix in its consumer"; "Rscript reads a script as it runs"; "`bind_rows()` of all-`NULL`"; "`system2(stdout = TRUE)` warns"; "`clusterApply()` returns `NULL` for no tasks"; "A `function(...)` mock hides arguments"; "`deparse(body(f))` excludes formal defaults"; "`tryCatch()` nests its handlers"; "Tests that silently do not run"; "pak Behavior"; "Reproducibility"; "`identical(-0, 0)` is TRUE"; "`data.frame()` recycles a scalar".
+- `code-check-shell.md` (77 headings): read 4, not read 73. Read: "Assert capabilities, not versions"; "Quoting"; "Paths"; "A Python CLI redirected to a log".
+- `code-check-spatial.md` (101 headings): read 8, not read 93. Read: "Canonicalize geometry before hashing it"; "GDAL reserves 3,276 MB per process"; "`sf::gdal_utils()` does not raise"; "sf and terra can link different GDALs"; "`atan2(0, 0)` is 0"; "gdalwarp writes INTO an existing destination"; "Check an alpha-masked raster by its mask flags"; "A shift measured on one grid".
+- `code-check.md` (39 headings): the prose of all 14 under "Mechanisms" (tables skipped), and 7 more: "Do not edit files a long test run is reading"; "Test the cold/create path"; "Documentation Staleness"; "An assertion that matches an interpolated value"; "A preview flag is only safe if it previews"; "Do not write to an artifact a human is testing on"; "Secrets in Committed Files". Not read: 18.
+- The sections were read without their `evidence` blocks.
+
+The code was read at the branch tip under review (`58b3eea`), not from the bundled copy. In full: `01_fetch.R`, `02_georef.R`, `test_pipeline.R`, `run_pipeline.sh`, `georef_reuse-check.R`, `window_agree-check.py`, `03_cog.py`, `centroids.py`. In their changed parts and what those call: `aoi.R`, `airphoto_receipt.py`, `test_aoi.R`, `test_window_agree.py`, `test_receipt.py` and the Markdown files.
+
+index, diff and changed files read from file
+
+## Findings
+
+- **[severity: bug]** scripts/window_agree-check.py:136 (the `tags` list), with CLAUDE.md:143, research/build_checks.md:45-46, scripts/README.md:71 and the docstring at line 18 — `--snapshot` still passes a frame one of whose COG tag values changed: `FILENAME`. The list is built from `CATALOGUE_TAGS` and `PROVENANCE_TAGS`, but `03_cog.py`'s `frame_tags()` also writes `FILENAME` from the stem, which comes from the window's `thumbnail_image_url`. Reproduced on a copy of the live windows: one Neexdzii Kwa frame's URL changed to another file name, and the check printed "All 35220 frames are as ... has them" and exited 0, while `frame_tags()` gave a different `FILENAME`. The same stem names the GeoTIFF, the COG and the published href, so after a refreshed catalogue renames a thumbnail, 02 writes a new GeoTIFF at a new path. The old GeoTIFF and COG stay behind, and this check has just said nothing moved. Four places say it compares every value 03 tags, or COG tag values without exception. Fix: compare the URL's stem too. This hits round 1's fix (`differs(tags, fmt)`, `snapshot_differences(tags, fmt)` and the reworded docs).
+  - **Rule:** code-check.md "A proxy is not the property"
+
+- **[severity: fragile]** scripts/test_pipeline.R:68-85 — the harness georeferences through 02's functions but leaves out 02's ledger step, and 03 vouches against the ledger. It samples from `data/selected/<id>.parquet`, which 01 writes before the fetch, so it still holds frames the ledger records as `fetch_failed` or `georef_failed` (2 of 12,554 in `morr_ff04` today). When the harness downloads or warps such a frame successfully, it writes the GeoTIFF and its manifest row, but the ledger keeps the old reason. 03 then refuses it as "not selected in any ledger" and the harness stops at the COG stage. In 02 the fold-back at the end of the AOI loop prevents this. The other direction is wrong too: `aoi_fetch_drop_broken()` now runs here and prints "deleted and ledgered fetch_failed", and nothing in this script writes a ledger, so the frame stays `selected` with its thumbnail gone. Read from the code and the live ledgers; the harness itself was not run, and its seeded sample holds no such frame today for any AOI. Fix: sample only frames the ledger selects, or fold the outcomes back as 02 does, and make the message true for this caller.
+  - **Rule:** code-check.md "A fix lands in one of two callers that share a harness"
+
+- **[severity: fragile]** scripts/window_agree-check.py:15 and scripts/README.md:71 — "Every one is listed for the first two" and "lists every frame two windows give different footprints or bearings" are false above 20 frames. `refuse()` prints `lines[:SHOW]` with `SHOW = 20` and then "... and N more". Reproduced with 30 disagreeing frames: 20 named, "... and 10 more", and no file holds the rest. A changed DEM or catalogue refresh moves hundreds of frames at once, the case where someone needs the list. Fix: say "the first 20 are listed", or write the full list to a log. Round 1 reworded the README row, but not this clause.
+  - **Rule:** code-check.md "A guard's scope, escape hatches, and remedies"
+
+## Checked, no finding
+
+- In a clone of the tip, `uv run --locked pytest tests -q` gives 223 passed, and `Rscript tests/test_aoi.R` passes (4 skipped for want of a centroid cache).
+- Three single-line mutations in throwaway clones each redden a named test: the snapshot without its tag values, the harness without `aoi_windows_agree()`, and the check without 03's `load_windows()`.
+- On copies of the live windows, with the pipeline commit stubbed to the one they were built at: 5 windows agree on 3,752 shared frames, all 35,220 frames match a snapshot of themselves, and 0 GeoTIFFs are on another footprint. Without the stub it refuses them as built on other code, as intended.
+- All five live ledgers read through `aoi_ledger_read()` and write back byte-identical.
+- `fly_bearing()` at v0.24.3 reads frames i-2 to i+1, so ±2 is enough. The sweep's pattern matches the temporary name fly 0.24.3 builds, sidecar included.
+- 03 matches a leftover partial file, finds no window row for it, and fails only after writing, as the docs say.
+- Private text: searched the added lines for host names, network addresses and ports, home-directory paths, credentials and e-mail addresses. None found.

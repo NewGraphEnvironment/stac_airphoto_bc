@@ -40,9 +40,17 @@
 #' the call itself by `aoi_check_footprint_cols()`. A formal is not evidence a
 #' column comes back.
 #'
-#' `fns` is injectable so the refusing branch is reachable in tests without a
-#' second fly installed.
-aoi_require_fly <- function(fns = NULL) {
+#' One floor is a version, `AOI_FLY_FLOOR`, because what it guards shows in no
+#' argument or column: from 0.24.3 `fly_georef()` warps to a temporary file and
+#' renames it into place, so a killed warp leaves no unfinished GeoTIFF at its final
+#' name (fly#114, #68). It names the release that carried one fix, so it does not go
+#' stale as fly moves on.
+#'
+#' `fns` and `version` are injectable so the refusing branches are reachable in tests
+#' without a second fly installed.
+AOI_FLY_FLOOR <- "0.24.3"
+
+aoi_require_fly <- function(fns = NULL, version = utils::packageVersion("fly")) {
   if (is.null(fns)) {
     fns <- list(
       fly_filter    = names(formals(fly::fly_filter)),
@@ -83,6 +91,13 @@ aoi_require_fly <- function(fns = NULL) {
       "  remotes::install_github(\"NewGraphEnvironment/fly\")",
       call. = FALSE
     )
+  }
+
+  if (package_version(as.character(version)) < AOI_FLY_FLOOR) {
+    stop("fly ", version, " is installed; this pipeline needs ", AOI_FLY_FLOOR,
+         " or later, whose fly_georef() never leaves an unfinished GeoTIFF at its ",
+         "final name:\n  pak::pak(\"NewGraphEnvironment/fly@v", AOI_FLY_FLOOR, "\")",
+         call. = FALSE)
   }
 
   invisible(TRUE)
@@ -507,7 +522,7 @@ aoi_fetch_drop_broken <- function(fetch_results) {
   bad <- on_disk[!is.na(ins$why)]
   if (!length(bad)) return(fetch_results)
   message("  ", length(bad), " fetched thumbnail(s) are not whole JPEGs; deleted and ",
-          "ledgered fetch_failed: ",
+          "counted as failed: ",
           paste0(fetch_results$dest[bad], " (", ins$why[!is.na(ins$why)], ")", collapse = "; "))
   unlink(fetch_results$dest[bad])
   kept <- fetch_results$dest[bad][file.exists(fetch_results$dest[bad])]
@@ -544,6 +559,17 @@ aoi_georef_manifest_add_sha256 <- function(manifest) {
                                  why = why[!fill]))
 }
 
+#' Text to doubles, exactly
+#'
+#' The double each decimal was written from. R's own parse (`as.numeric()`, and
+#' readr's) reads some 17-digit decimals as the double beside it, so a table read
+#' and written back changed on rows nobody touched: 2,005 of the georef manifest's
+#' 20,999 (#70). arrow's parse is correctly rounded. Text that is no number aborts
+#' rather than becoming NA.
+aoi_dbl <- function(x) {
+  as.vector(arrow::Array$create(as.character(x), type = arrow::utf8())$cast(arrow::float64()))
+}
+
 aoi_georef_manifest_read <- function() {
   empty <- tibble::tibble(dest = character(), airp_id = character(),
                           rotation = integer(), footprint_bearing = double(),
@@ -571,7 +597,7 @@ aoi_georef_manifest_read <- function() {
          "02_georef.R.", call. = FALSE)
   }
   m$rotation <- as.integer(m$rotation)
-  m$footprint_bearing <- as.numeric(m$footprint_bearing)
+  m$footprint_bearing <- aoi_dbl(m$footprint_bearing)
   m
 }
 
@@ -580,7 +606,7 @@ aoi_georef_manifest_write <- function(manifest) {
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   manifest$airp_id <- as.character(manifest$airp_id)
   tmp <- paste0(path, ".tmp")
-  readr::write_csv(manifest[order(manifest$dest), ], tmp, na = "")
+  readr::write_csv(manifest[order(manifest$dest, method = "radix"), ], tmp, na = "")
   if (!file.rename(tmp, path)) stop("Could not write ", path, call. = FALSE)
   invisible(manifest)
 }
@@ -635,14 +661,50 @@ aoi_workers_arg <- function(args = commandArgs(trailingOnly = TRUE)) {
   list(workers = as.integer(raw), args = args[!flag])
 }
 
+#' The frames a window is padded with, so each bearing is the whole roll's
+#'
+#' Of `roll_rows` (every catalogue frame on the window's rolls), those within `reach`
+#' frame numbers of a window frame and not in the window. `fly_bearing()` takes a
+#' heading from the next frame or the previous one, and since fly 0.20 decides whether
+#' a frame ends its flight line from the step before that, so it reads from i-2 to
+#' i+1. At reach 1 a frame at a window's edge could be turned differently in two AOIs'
+#' windows; at 2 it cannot (#64).
+aoi_roll_neighbours <- function(window, roll_rows, reach = 2L) {
+  key <- function(roll, frame) paste(roll, suppressWarnings(as.numeric(frame)))
+  frame <- suppressWarnings(as.numeric(window$frame_number))
+  steps <- setdiff(seq(-reach, reach), 0)
+  wanted <- unlist(lapply(steps, function(d) key(window$film_roll, frame + d)))
+  roll_rows[key(roll_rows$film_roll, roll_rows$frame_number) %in% wanted &
+              !roll_rows$airp_id %in% window$airp_id, ]
+}
+
+#' Refuse to georeference while two AOIs' windows disagree on a frame they share (#64)
+#'
+#' Runs `scripts/window_agree-check.py`, which applies 03's own refusals: 02 deletes a
+#' published GeoTIFF whose footprint moved, before 03 can refuse the window that moved
+#' it. Windows built at another commit than this one, or at more than one, are refused
+#' too, so 01 must have run for every AOI since the code last changed.
+aoi_windows_agree <- function(run = function() {
+                                system2("uv", c("run", "--locked", "python",
+                                                "scripts/window_agree-check.py"))
+                              }) {
+  status <- run()
+  if (!identical(as.integer(status), 0L)) {
+    stop("The windows cannot be georeferenced from: scripts/window_agree-check.py exited ",
+         status, " (its reason is above). Nothing was deleted or warped.", call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
 #' What 02_georef.R georeferences an AOI from, read and checked before any work
 #'
 #' The selected set and the whole fetch window 01_fetch.R wrote, the ledger,
 #' the cached DEM, this run's provenance, and the selected thumbnails on disk
 #' (`fetch_result`, in fly_fetch()'s shape). Shared with
-#' scripts/georef_parallel-check.R so the check reads exactly what the stage does.
-#' `require_fly = FALSE` is for that check alone: it compares serial with parallel
-#' under one fly, so a window sized by another fly does not bear on it.
+#' scripts/georef_parallel-check.R and scripts/georef_reuse-check.R so they read
+#' exactly what the stage does. Both pass `require_fly = FALSE`: the first compares
+#' serial with parallel under one fly, the second one fly with another, so a window
+#' sized by another fly does not bear on either.
 aoi_georef_inputs <- function(id, require_fly = TRUE) {
   sel_path <- aoi_path("selected", id)
   if (!file.exists(sel_path)) {
@@ -687,10 +749,7 @@ aoi_georef_inputs <- function(id, require_fly = TRUE) {
   # refusal tells the operator to re-run 01_fetch.R, and it used to arrive after
   # fly_georef() had already written every GeoTIFF for the AOI.
 
-  # aoi_id as character: an AOI id that looks numeric would otherwise be guessed
-  # as a double, fail aoi_ledger_check_id(), and be written back reformatted.
-  ledger <- readr::read_csv(aoi_path("ledger", id), show_col_types = FALSE,
-                            col_types = readr::cols(aoi_id = "c"))
+  ledger <- aoi_ledger_read(id)
   aoi_ledger_check_cols(ledger, id)
   aoi_ledger_check_id(ledger, id)
 
@@ -726,8 +785,8 @@ aoi_georef_inputs <- function(id, require_fly = TRUE) {
 #' Returns `jobs` (one per year: `year`, `fr`, `ph`, `dest_dir`, `dem_path`) and
 #' `want`, the manifest row each frame gets if it is written. Writes nothing:
 #' `dest_root` is where the GeoTIFFs would go, so a check can point it at a temp
-#' dir. `check = FALSE` skips the bearing and footprint checks, for
-#' scripts/georef_parallel-check.R alone (see `aoi_georef_inputs()`).
+#' dir. `check = FALSE` skips the bearing, footprint and rotation checks, for the two
+#' check scripts (see `aoi_georef_inputs()`).
 aoi_georef_jobs <- function(id, selected, window, fetch_result, ledger, dem_path,
                             prov, cl = NULL,
                             dest_root = file.path("data", "raw", "georef", "thumbs"),
@@ -781,6 +840,18 @@ aoi_georef_jobs <- function(id, selected, window, fetch_result, ledger, dem_path
            paste(utils::head(fr$airp_id[drift], 5), collapse = ", "), "). ",
            "Re-run 01_fetch.R ", id, " so both come from the same window.",
            call. = FALSE)
+    }
+
+    # The manifest records the ledger's rotation; fly warps on the window's, and 03
+    # vouches against it (#59). 01 writes both, so a difference means one is stale.
+    win_rot <- as.integer(window$rotation[match(fr$airp_id, window$airp_id)])
+    turned <- !((is.na(led$rotation) & is.na(win_rot)) |
+                  (!is.na(led$rotation) & !is.na(win_rot) & led$rotation == win_rot))
+    if (check && any(turned)) {
+      stop(sum(turned), " frame(s) in ", yr, " have one rotation in the ledger and ",
+           "another in the window (e.g. airp_id ",
+           paste(utils::head(fr$airp_id[turned], 5), collapse = ", "), "). ",
+           "Re-run 01_fetch.R ", id, ", which writes both.", call. = FALSE)
     }
 
     dest <- file.path(specs[[k]]$dest_dir, sub("\\.[^.]+$", ".tif", basename(fr$dest)))
@@ -839,12 +910,14 @@ aoi_georef_jobs <- function(id, selected, window, fetch_result, ledger, dem_path
 #' Returns `manifest` and `reused`, the paths in `want` kept on disk, whose fly and
 #' pipeline `aoi_georef_manifest_merge()` keeps from their rows.
 #'
-#' Then every row for a path in `want` now absent is dropped. Those are
-#' the paths this run writes, and fly writes each one in place, so a run cut short leaves a
-#' file that opens and reads as all zeros; with no row, the next run regenerates it
-#' and 03 refuses it, however the run ended (an error, a kill, an interrupt). A
-#' master killed outright leaves its workers writing; `aoi_georef_orphans_refuse()`
-#' keeps the next run from starting until they are gone.
+#' Then every row for a path in `want` now absent is dropped. Those are the paths this
+#' run writes. fly renames each GeoTIFF into place once it is whole (0.24.3, #68), so a
+#' run cut short leaves nothing unfinished at a GeoTIFF's own name, but it can leave
+#' whole files it never recorded. An old row for such a path would vouch for it under the fly and commit
+#' that wrote the file before it. With no row, the next run regenerates it and 03
+#' refuses it, however the run ended (an error, a kill, an interrupt). A master killed
+#' outright leaves its workers writing; `aoi_georef_orphans_refuse()` keeps the next
+#' run from starting until they are gone.
 #' Write the result before warping; rows return through
 #' `aoi_georef_manifest_merge()` only for frames written.
 aoi_georef_manifest_unvouch <- function(manifest, want,
@@ -934,7 +1007,9 @@ aoi_georef_reuse_checked_add <- function(from, to, frames, log_dir,
 #' same path; a frame that failed gets none, so the next run regenerates it. A
 #' `reused` path (from `aoi_georef_manifest_unvouch()`) keeps the fly, pipeline,
 #' fly commit and R toolchain its row records: fly reports success for a file it did
-#' not write, and the row records who did (#53, #52). Its other fields are this run's `want` row, equal on every
+#' not write, and the row records who did (#53, #52). It keeps its bearing too, which
+#' the reuse key compares only to 6 places, so a run that writes no GeoTIFF leaves the
+#' manifest as it was (#70). Its other fields are this run's `want` row, equal on every
 #' input the reuse key compares, so a moved source path is recorded afresh.
 aoi_georef_manifest_merge <- function(manifest, want, results, reused = character()) {
   if (!nrow(want)) return(manifest)
@@ -950,11 +1025,56 @@ aoi_georef_manifest_merge <- function(manifest, want, results, reused = characte
   keep <- ok_rows$dest %in% reused
   if (any(keep)) {
     had <- manifest[match(ok_rows$dest[keep], manifest$dest), ]
-    for (k in c("fly_version", "fly_sha", "pipeline_sha", AOI_GEOREF_WRITER_COLS)) {
+    for (k in c("footprint_bearing", "fly_version", "fly_sha", "pipeline_sha",
+                AOI_GEOREF_WRITER_COLS)) {
       ok_rows[[k]][keep] <- had[[k]]
     }
   }
   dplyr::bind_rows(manifest[!manifest$dest %in% ok_rows$dest, ], ok_rows)
+}
+
+#' Write an AOI's GeoTIFFs and record them: the whole of what 02 does to the tree
+#'
+#' `built` is `aoi_georef_jobs()`'s. Stale GeoTIFFs are deleted, and no row is left
+#' for any path this run writes, saved before the first warp
+#' (`aoi_georef_manifest_unvouch()`); then the warps; then a row for each frame
+#' written. One function, called by 02_georef.R and test_pipeline.R, so the harness
+#' cannot drift from the stage it tests (#57). Returns fly's results.
+aoi_georef_write <- function(built, cl = NULL, fun = aoi_georef_job) {
+  want <- built$want
+  uv <- aoi_georef_manifest_unvouch(aoi_georef_manifest_read(), want)
+  aoi_georef_manifest_write(uv$manifest)
+
+  # Reused: kept on disk with the row that records which fly and commit wrote it
+  # (#53). A frame another AOI wrote earlier in this run counts as reused here.
+  message("  georeferencing ", nrow(want), " thumbnails in ", length(built$jobs),
+          " year(s): ", length(uv$reused), " reused, ", nrow(want) - length(uv$reused),
+          " to write")
+  results <- aoi_georef_run(built$jobs, cl = cl, fun = fun)
+  aoi_georef_manifest_write(
+    aoi_georef_manifest_merge(uv$manifest, want, results, reused = uv$reused))
+  results
+}
+
+#' Delete the unfinished warps an earlier run left in the georef tree (#68)
+#'
+#' fly 0.24.3 warps each frame to a hidden `.<name>.partial.<random>.tif` beside its
+#' GeoTIFF. A process ended by a signal leaves it behind, `aoi_georef_kill()`'s SIGTERM
+#' to the workers of an aborted run included. 03's `**/*.tif` matches
+#' hidden files, so one would fail that run, after every COG was written. Call after
+#' `aoi_georef_orphans_refuse()`: a worker still running is still using its own.
+aoi_georef_partials_sweep <- function(root = file.path("data", "raw", "georef", "thumbs")) {
+  left <- list.files(root, pattern = "^\\..+\\.partial\\.[^.]+\\.tif(\\.aux\\.xml)?$",
+                     recursive = TRUE, all.files = TRUE, full.names = TRUE)
+  if (!length(left)) return(invisible(character()))
+  message("Deleting ", length(left), " unfinished warp(s) an earlier run left")
+  unlink(left)
+  kept <- left[file.exists(left)]
+  if (length(kept)) {
+    stop("Could not delete ", length(kept), " unfinished warp(s), e.g. ",
+         paste(utils::head(kept, 3), collapse = ", "), ".", call. = FALSE)
+  }
+  invisible(left)
 }
 
 #' One year's footprints, in whichever process runs it (the DEM opened from its
@@ -1157,7 +1277,7 @@ aoi_georef_live_workers <- function(pids) {
 #'
 #' A master killed outright (SIGKILL, an out-of-memory kill) never reaches its
 #' `finally`, and its workers keep warping. A run started meanwhile would count a
-#' file one of them creates as written and vouch for it, cut short or not. The
+#' file one of them creates as written and vouch for it. The
 #' PID file is removed once its workers are known gone.
 aoi_georef_orphans_refuse <- function(pidfile = aoi_georef_pidfile()) {
   if (!file.exists(pidfile)) return(invisible(TRUE))
@@ -1168,7 +1288,7 @@ aoi_georef_orphans_refuse <- function(pidfile = aoi_georef_pidfile()) {
          " by an earlier 02 run, are running as R PSOCK workers. If they are that ",
          "run's (`ps -o lstart=,command= -p <pid>`), wait for them to exit or kill ",
          "them; if another R session now holds those PIDs, delete ", pidfile,
-         ". Then run 02 again.", call. = FALSE)
+         ". Then run this again.", call. = FALSE)
   }
   unlink(pidfile)
   invisible(TRUE)
@@ -1928,6 +2048,25 @@ aoi_ledger_check_id <- function(ledger, id) {
     )
   }
   invisible(ledger)
+}
+
+#' An AOI's ledger, read so that writing it back unchanged changes nothing
+#'
+#' 02 reads the ledger 01 wrote and writes it back with its failures folded in, so
+#' its doubles are parsed exactly (`aoi_dbl()`): otherwise a rebuild's ledger differs
+#' in the last digit on rows nothing touched (#64). `aoi_id` is read as character: an
+#' id that looks numeric would otherwise be guessed as a double, fail
+#' `aoi_ledger_check_id()`, and be written back reformatted.
+aoi_ledger_read <- function(id) {
+  path <- aoi_path("ledger", id)
+  ledger <- readr::read_csv(path, show_col_types = FALSE,
+                            col_types = readr::cols(aoi_id = "c"))
+  text <- readr::read_csv(path, show_col_types = FALSE,
+                          col_types = readr::cols(.default = "c"))
+  for (k in names(ledger)[vapply(ledger, is.double, logical(1))]) {
+    ledger[[k]] <- aoi_dbl(text[[k]])
+  }
+  ledger
 }
 
 #' Write the ledger, asserting it accounts for every candidate

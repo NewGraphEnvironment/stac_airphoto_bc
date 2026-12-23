@@ -31,17 +31,18 @@
 # Exit 1 unless every sampled frame whose footprint is unchanged warps to the same
 # raster: grid, CRS, bands, mask and pixels. A frame whose footprint changed is
 # expected to differ and is only counted. Every pair recorded into the installed fly
-# is withdrawn when the check starts; on success the pair (the fly each compared
-# GeoTIFF's manifest row records, the installed fly) is recorded in
+# is withdrawn when the check starts. On success one pair, that fly to the installed
+# one, is recorded for each fly whose GeoTIFFs were among those judged unchanged, in
 # data/raw/georef/reuse_checked.csv (aoi_georef_reuse_checked_add()): 02 reuses a
-# GeoTIFF written by another fly only for a pair recorded there. Pass an --n above
+# GeoTIFF written by another fly only for a pair recorded there. A fly the sample
+# missed stays withdrawn even when the check passes. Pass an --n above
 # the number of selected frames to compare every one rather than a sample: since #54
 # about 21,000 are selected, so --n=30000. Nothing under data/ is written but the
 # logs: data/logs/reuse/<stamp>/ holds footprints.csv (one row per window frame
 # whose digest, bearing or height source moved), warps.csv (one row per sampled
 # frame) and summary.csv.
 #
-# Skips 02's fly-match and bearing/footprint checks (`require_fly = FALSE`,
+# Skips 02's fly-match and bearing/footprint/rotation checks (`require_fly = FALSE`,
 # `check = FALSE`): the windows were sized by the fly being replaced, which is the
 # comparison being made.
 
@@ -146,8 +147,9 @@ main <- function() {
     unlink(root, recursive = TRUE)
   }, add = TRUE)
   if (workers > 1) cl <- aoi_georef_cluster(workers)
-  # Any pass recorded for this fly is withdrawn now and recorded again only if this
-  # run passes, so a failing or interrupted check leaves no permission behind.
+  # Any pass recorded for this fly is withdrawn now. Only a passing run records pairs
+  # again, and only from flies that wrote a frame it judged unchanged, so a failing or
+  # interrupted check leaves no permission behind.
   aoi_georef_reuse_checked_withdraw(prov$fly_sha)
 
   published <- aoi_published_ids()

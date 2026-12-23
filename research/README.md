@@ -9,7 +9,7 @@ Naming: `<topic>.md`, revised in place; git is the version record.
 
 | file | covers |
 |---|---|
-| [`build_checks.md`](build_checks.md) | What the render check compares and how the reuse check decides |
+| [`build_checks.md`](build_checks.md) | What the render check compares, how the reuse check decides, what the reuse key leaves out, and what the window agreement check sees |
 | [`catalogue_metadata.md`](catalogue_metadata.md) | Catalogue metadata counts over the published items, and why PAT-B files are linked, not parsed |
 | [`cog_bands.md`](cog_bands.md) | The alpha band contract, how 03 checks the mask, and why tags are set before the write |
 | [`collection_history.md`](collection_history.md) | Each rebuild, publish and re-run, the backups in the bucket, and dated counts |

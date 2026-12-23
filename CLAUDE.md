@@ -34,10 +34,10 @@ STAC pipeline for BC historical air photos — fetch, georef, COG, S3, STAC cata
 ## Architecture
 
 Built on [fly](https://github.com/NewGraphEnvironment/fly), registered into pgstac with
-[stacs](https://github.com/NewGraphEnvironment/stacs) (Pipeline, below). No fly version is
-pinned:
-`aoi_require_fly()` (`scripts/aoi.R`) asserts the capability instead — that `dem`
-reaches `fly_filter()`, `fly_footprint()` and `fly_georef()` — and
+[stacs](https://github.com/NewGraphEnvironment/stacs) (Pipeline, below). `aoi_require_fly()` (`scripts/aoi.R`)
+needs fly 0.24.3 or later, whose `fly_georef()` renames each finished warp into place
+(#68), and asserts the capability otherwise: that `dem` reaches `fly_filter()`,
+`fly_footprint()` and `fly_georef()`, and
 `aoi_check_footprint_cols()` that `fly_footprint()` returns `height_source`
 (fly#54's `flying_height` check). Every item records the fly version and SHA
 that wrote its raster (`processing:software` `{"fly": "<version>+<sha>"}`, #47). Since #53
@@ -88,7 +88,7 @@ and exits 1 unless every rewrite matches the local COG byte for byte. **Run it b
 the reference, and once 03 has rewritten it the check compares the new env with itself.
 A run of 03 that finishes stamps the environment it wrote every COG under, and a
 digest of every georef manifest value a receipt reads (`MANIFEST_READ`, not the file's
-bytes, which 02's float round trip moves), both taken before its first write
+bytes, which hold columns no receipt reads), both taken before its first write
 (`data/cog_env.json`). 05 refuses to write receipts under any other, so after a lock
 bump, or a run of 02 that changed one of those values, 03 must run before 05 (#52).
 A lock-only bump does not move `pipeline_sha` (#45), so 03 will not refuse to run:
@@ -119,8 +119,9 @@ COG in place, writes the rest of the run, then lists every refused GeoTIFF and e
 Delete those GeoTIFFs and re-run 02, which regenerates them under the current fly.
 Frames that were not reused are still written, so after a `uv.lock` bump a refusing
 run has already replaced part of the local COG reference: run the rewrite check before 03. A change to 02's own `fly_georef()` call is not
-gated: delete the GeoTIFFs, or run the reuse check, when it changes. The procedure for a
-fly bump:
+gated: a test pins the call and fails when it changes, and its message says to run the reuse
+check or delete the GeoTIFFs before updating the test, which nothing enforces (#59). What else the key leaves out, and why: `research/build_checks.md`. The procedure
+for a fly bump:
 ```bash
 Rscript -e 'pak::pak("NewGraphEnvironment/fly@vX.Y.Z")'
 Rscript scripts/georef_reuse-check.R --n=30000   # before 01: what moves; --n above the selection (~21,000 since #54) re-warps every frame
@@ -132,6 +133,16 @@ The check compares against the window, so run it before 01. A sampled run can le
 fly pair withdrawn, and 02 then regenerates those frames. Output goes to
 `data/logs/reuse/<stamp>/`; how it decides: `research/build_checks.md`.
 
+**The windows must agree before 02 deletes anything** (#64). 02 and `test_pipeline.R` run
+`scripts/window_agree-check.py` first, and stop if a frame in two AOIs' windows has two
+footprints or bearings, or if the windows were not all built by one fly on the code now
+checked out. So **after any commit that changes code under `scripts/` or `data-raw/` (markdown does not
+count), 01 must run for every AOI before 02 will run for one.** It also reports how many
+GeoTIFFs were written on another footprint than their window now records. Before a rebuild
+meant to move nothing, copy `data/window` and pass `--snapshot <copy>` between 01 and 02:
+it exits 1 on any frame whose footprint, bearing or COG tags (the fly and commit aside)
+changed.
+
 **02 and 03 run in parallel** (#55). Default workers: cores less two, and no more
 than half the RAM at a per-worker budget set from measured peaks (`aoi_georef_worker_budget()`,
 `WORKER_BUDGET_BYTES`). `1` runs serially in process. 02 runs one job per year on PSOCK
@@ -139,7 +150,8 @@ workers and never splits a year; each worker sets `GDAL_CACHEMAX=128` before loa
 and must load the parent's fly. 03's workers write through `scripts/cog_worker.py` (03
 cannot be imported by name). A run cut short (an error, a dead worker, Ctrl-C) leaves
 what it was writing unvouched, so the next run regenerates it and 03 refuses it; 02
-refuses to start while a worker from an earlier run is alive (`data/raw/georef/workers.pid`).
+refuses to start while a worker from an earlier run is alive (`data/raw/georef/workers.pid`),
+then deletes the hidden `.<name>.partial.*.tif` files such a run left, which 03 would refuse.
 How the workers, failures and vouching work: `research/parallel_build.md`.
 
 **Parity check, after any change to either stage's parallel path.** Each check runs
@@ -350,11 +362,11 @@ the source commit on line 1 of each CSV.
 
 ### Caching strategy
 
-- `data/centroids/<aoi>.parquet` — cached BC Data Catalogue query, one per AOI (gitignored). To re-query one AOI, delete its centroid and neighbour caches. `FORCE_REFRESH = TRUE` re-queries every AOI the run names and dirties the tree, so pass it only with explicit ids, and then re-run 01 for those ids on a clean tree before 03: their windows carry the dirty `pipeline_sha`, and 03 refuses windows stamped with another
+- `data/centroids/<aoi>.parquet` — cached BC Data Catalogue query, one per AOI (gitignored). To re-query one AOI, delete its centroid and neighbour caches. `FORCE_REFRESH = TRUE` re-queries every AOI the run names and dirties the tree, so pass it only with explicit ids, and then re-run 01 for those ids on a clean tree before 02: their windows carry the dirty `pipeline_sha`, and 02 and 03 refuse windows stamped with another
 - `data/centroids/<aoi>.source.json` — a floodplain AOI's source record (The AOI is a parameter, above)
 - `data/catalogue/published.parquet` — catalogue rows for every **published** item id, for the backfill; keyed to the live `collection.json`, so re-fetch it rather than reusing an old one
 - `data/catalogue/published.parquet` is also the **published-id snapshot** `01_fetch.R` selects the union on (`aoi_published_ids()`)
-- `data/neighbours/<aoi>.parquet` — every catalogue frame on the window's rolls, cached; the window is padded with each frame's ±1 roll neighbours (`in_window = FALSE`) so `fly_bearing()` — which takes a heading from the next frame, else the previous — gives a frame the same bearing whichever AOI's window it sits in
+- `data/neighbours/<aoi>.parquet` — every catalogue frame on the window's rolls, cached; the window is padded with each frame's roll neighbours to ±2 (`in_window = FALSE`, `aoi_roll_neighbours()`), all that `fly_bearing()` reads, so it gives a frame the same bearing whichever AOI's window it sits in
 - `data/window/<aoi>.parquet` — the whole fetch window as `01_fetch.R` sized it, neighbours included; `02_georef.R`, `03_cog.py` and `05_stac_register.py` read it
 - `data/dem/<aoi>.tif` — MRDEM-30 cropped on its **own** grid and CRS, never reprojected, so every AOI reads the same cells for shared ground
 - `fly_fetch(overwrite = FALSE)` skips existing files on disk

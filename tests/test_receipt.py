@@ -278,8 +278,8 @@ def test_the_digest_covers_every_manifest_column_a_receipt_reads(cog):
 
 
 def test_a_bearing_that_moved_an_ulp_through_r_is_not_refused(tmp_path, monkeypatch):
-    """02's round trip through R moves `footprint_bearing` by an ulp on rows it did not
-    write; no receipt reads it, so 05 must not refuse (code-check round 2)."""
+    """No receipt reads `footprint_bearing`, so one that moved must not make 05 refuse.
+    02's round trip through R used to move it by an ulp on rows it did not write (#70)."""
     manifest, stamp = tmp_path / "manifest.csv", tmp_path / "cog_env.json"
     monkeypatch.setattr(ar, "MANIFEST", manifest)
     _manifest(manifest)
