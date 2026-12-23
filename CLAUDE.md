@@ -1218,6 +1218,9 @@ Compute `vcov()` and `SE()` before probing a TMB objective, or save and restore 
 ### knitr and pandoc rewrite a caption: `fig.cap` is evaluated late, and `alt` copies it
 Set `fig.alt` from a call, not from the caption's value.
 
+### A test from n random resamples cannot report a p below 1/n, so a 0 is not "< 0.001"
+Print a resampling p of 0 from n draws as `< 1/n`, or compute it as `(r + 1) / (n + 1)`, where r counts the draws at least as extreme as the data.
+
 # Code Check — Shell
 Tool-level traps in bash, sed, git and `gh`, and in the host toolchain those commands depend on.
 
