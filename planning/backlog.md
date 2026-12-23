@@ -26,7 +26,7 @@ counts them): run `/backlog-sweep` again, the backlog is not finished.
 | move | umbrella | batches | state | lane | waits on | model |
 |---|---|---|---|---|---|---|
 | - [x] 1 | #73 | 1, 2: repo front matter; CLAUDE.md and the scripts README (5 issues) | done: https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/77 | A | — | sonnet |
-| - [ ] 2 | #74 | 3: georef code before the next build (5 issues) | open | B | — | opus |
+| - [x] 2 | #74 | 3: georef code before the next build (5 issues) | done: https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/79 | B | — | opus |
 | - [ ] 3 | #75 | 4: the Morice floodplain gaps (2 issues) | open | B | 2 | fable then opus |
 | - [ ] 4 | #76 | 5: receipt follow-ups (2 issues) | **waiting** on a stacs release that maps crate's receipt mapping v1.2.0 or carries a raster fingerprint | C | — | opus |
 
@@ -63,7 +63,7 @@ the scripts README for the pinned stacs, which now probes the API and the host. 
 
 ### 3. Georef code before the next build
 
-- [ ] Carried by move 2, #74
+- [x] Carried by move 2, #74 (merged in https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/79)
 
 **Touches:** `scripts/aoi.R`, `scripts/02_georef.R`, `scripts/test_pipeline.R`, `scripts/georef_reuse-check.R`, `scripts/README.md`, `CLAUDE.md`, `research/parallel_build.md`, `research/build_checks.md`, `NEWS.md`, `tests/test_aoi.R`, a new `scripts/window_agree-check.py`
 
