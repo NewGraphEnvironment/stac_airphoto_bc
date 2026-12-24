@@ -77,7 +77,7 @@ Measured 2026-12-24 (UTC) on fly 0.24.3, up to six lines a roll:
 
 **The method and the reviewer were each wrong once, and pictures settled both.** Frames were
 drawn beside a digital frame of the same ground, whose placement owes nothing to a roll's
-rotation: the 1964 rolls at all four rotations, `bc5688` at 0 and 180:
+rotation:
 
 - **`bc4269` is 270, not 180.** A lake, a creek and avalanche tracks match at 270 on four frames,
   on two lines other than the one that said 180; a roll has one rotation.
@@ -86,7 +86,7 @@ rotation: the 1964 rolls at all four rotations, `bc5688` at 0 and 180:
   takes the series default. Filed as NewGraphEnvironment/fly#122.
 - **`bc5688` is 0, not 180.** The review had read one frame, where a straight highway lines up at
   180; it lines up at 0 too. Frame 136 shows a river bend, two bridges and a rail junction,
-  which match at 0 only. The roll's 31 published frames were a half turn out. The value was
+  which match at 0 and not at 180. The roll's 31 published frames were a half turn out. The value was
   corrected at its source and imported again.
 
 So the lesson for a review by eye: judge a rotation on something with no symmetry, a bend, a
@@ -97,5 +97,5 @@ exactly; and anything about where the roll lies. Frame 136 of `bc5688` is about 
 ground it shows, by the catalogue's own centroid (#82). No roll in either table is at 180, so
 no control covers that value.
 
-Correlating a roll's frames with reviewed film rolls of other years was tried and dropped: the four rotations
-came within 0.05 of each other on 41 of 42 comparisons.
+Correlating a roll's frames with reviewed film rolls of other years was tried on `bc5688` and
+`bc5301` and dropped: the rotations scored too alike to tell apart.

@@ -109,3 +109,6 @@ mandate; the merge stays with me.
   `scripts/README.md`). Then, on a clean tree, 01 for every AOI and the rest of Phase 3.
 - 2026-12-24 04:50 UTC: compacted and captured. HEAD `828487c`, pushed. The `stac_sha256.txt` snapshot was
   still being written (62,998 files expected); it must be complete, and `data/stac` untouched, before 03 runs.
+- Code review round 2 (`review-round2.md`): two false sentences in `research/rotation_placement.md`, one
+  inside a sentence round 1 reworded, so that clause was cut and the loop ends on an enumeration.
+  The code did not change after round 1's fixes.
