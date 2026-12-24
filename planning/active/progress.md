@@ -146,3 +146,6 @@ mandate; the merge stays with me.
   west, 1,600 m north) matches at 0: `1284866_beside_2073510_shifted.png`. #82 now says that
   all three flight lines are affected.
 - Members re-check for batch 4 before Phase 4: #60 and #63 free.
+- Review round 5, an enumeration of the 49 statements this phase wrote: 2 false, both fixed. NEWS
+  put all 31 `bc5688` frames on the wrong ground when five were checked, and three texts said no
+  rotation was known for the 1964 rolls when fly's table held `bc4261` (#60's body corrected too).

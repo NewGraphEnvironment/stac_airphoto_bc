@@ -26,7 +26,8 @@ counts that described it at the time. The current state, and the rules a run fol
 - **#54**, published 2026-12-05 as v1.2.0: the upper Wedzin Kwa (Morice) ff04 floodplain,
   `morr_ff04`. 01 selects 12,554 frames, two of which fly cannot warp (`georef_failed`), so
   12,552 reach the collection, 10,898 of them new: 20,999 items. Its 81 1964 `bc4xxx` frames
-  were withheld as `no_rotation_rule`, since no rotation was known for their rolls (#60).
+  were withheld as `no_rotation_rule`, since this pipeline had no measured
+  value and no series rule for their rolls (#60).
 - **#62**, 2026-12-05: 06 re-run; the snapshot holds all 20,999 published ids.
 - **#52**, published 2026-12-18 as v1.3.0: every item links a provenance receipt
   (`provenance_receipts.md`). In its 01 re-run (2026-12-17), 776 MORR frames that miss the

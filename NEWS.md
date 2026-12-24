@@ -8,8 +8,9 @@
   through `fly::fly_rotation_calibrate()`). The other two did not decide and take 270 as the
   new default for `bc4xxx` rolls flown in 1964, labelled `assumed_by_series`.
 - 36 published frames were a half turn out and are rebuilt the right way round: `bcc72` 125 to
-  129 (90 to 270, now `measured`) and `bc5688` 123 to 153 (180 to 0). The `bc5688` frames
-  also lie on the wrong ground, one of them by about 1.6 km, which this does not correct (#82).
+  129 (90 to 270, now `measured`) and `bc5688` 123 to 153 (180 to 0). Five of the `bc5688`
+  frames were checked for position and all five lie on the wrong ground, one by about 1.6 km,
+  which this does not correct (#82).
 - `airphoto:rotation_source` `measured` now also covers a roll measured from its own overlapping
   frames, not only one fitted against orthophotos.
 - `scripts/cog_render-beside.py` draws a frame beside another of the same ground, the look that

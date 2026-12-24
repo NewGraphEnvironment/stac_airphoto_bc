@@ -5,8 +5,8 @@
 ## Context
 
 81 Morice floodplain frames on four 1964 `bc4xxx` rolls are withheld as `no_rotation_rule`
-(`bc4261` 28, `bc4262` 28, `bc4269` 15, `bc4277` 10; ledger, 2026-12-23), because no rotation is
-known for those rolls and a wrong one publishes the picture a quarter or half turn out. Two 2013
+(`bc4261` 28, `bc4262` 28, `bc4269` 15, `bc4277` 10; ledger, 2026-12-23), because this
+pipeline has no measured value and no series rule for those rolls, and a wrong rotation publishes the picture a quarter or half turn out. Two 2013
 digital frames (`bcd13305` 100 and 101, ids `2073143`, `2073144`) are ledgered `georef_failed`.
 This move measures the rolls (#60), finds why the two frames fail (#63), and rebuilds
 `morr_ff04` once. The publish follows the merge, as it did for the first Morice build.
