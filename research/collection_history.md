@@ -1,7 +1,7 @@
 # What the collection was built from, and how it got here
 
 **Verified:** as of the dates each line gives; moved from `CLAUDE.md` on 2026-12-21, with
-#23's count corrected to 10,100 and the three earlier backups added from a bucket listing · **Issues:** #13, #23, #36, #47, #52, #53, #54, #62, #67 ·
+#23's count corrected to 10,100 and the three earlier backups added from a bucket listing · **Issues:** #13, #23, #36, #47, #52, #53, #54, #60, #62, #63, #67, #75 ·
 **Produced by:** the ledgers (`data/select/<aoi>.csv`), the local item JSONs and the bucket,
 each read on the date its line names
 
@@ -26,13 +26,21 @@ counts that described it at the time. The current state, and the rules a run fol
 - **#54**, published 2026-12-05 as v1.2.0: the upper Wedzin Kwa (Morice) ff04 floodplain,
   `morr_ff04`. 01 selects 12,554 frames, two of which fly cannot warp (`georef_failed`), so
   12,552 reach the collection, 10,898 of them new: 20,999 items. Its 81 1964 `bc4xxx` frames
-  are withheld as `no_rotation_rule` until their rolls are measured (#60).
+  were withheld as `no_rotation_rule`, since this pipeline had no measured
+  value and no series rule for their rolls (#60).
 - **#62**, 2026-12-05: 06 re-run; the snapshot holds all 20,999 published ids.
 - **#52**, published 2026-12-18 as v1.3.0: every item links a provenance receipt
   (`provenance_receipts.md`). In its 01 re-run (2026-12-17), 776 MORR frames that miss the
   Neexdzii Kwa joined `neexdzii_kwa`'s selection with basis `published`, since 01 selects for
   it every published frame in its window (9,825 → 10,601; the overlap 1,654 → 2,430, measured
   from the ledgers). The total did not change.
+- **#75**, built 2026-12-24 on fly 0.24.3, not yet published: the 81 withheld `morr_ff04`
+  frames, on `bc4261` (28), `bc4262` (28), `bc4269` (15) and `bc4277` (10), all at rotation 270.
+  `morr_ff04` selects 12,633 and the collection holds 21,080 items, from 1964 to 2019. 36
+  published frames were warped again a half turn round: `bcc72` 125 to 129 (90 to 270) and
+  `bc5688` 123 to 153 (180 to 0). Against a sha256 list taken before the build, their COGs,
+  items and receipts and `collection.json` are the only published files that moved
+  (`rotation_placement.md`).
 
 ## Backups
 
@@ -56,6 +64,20 @@ collection and item JSONs from before each republish:
 Frames whose footprint reaches the AOI but have no thumbnail URL in the catalogue
 (`no_thumbnail_url`, ledgers, 2026-12-05): Neexdzii Kwa 249, `morr_ff04` 503,
 `se_a`/`se_b`/`se_c` 9/7/3.
+
+## Frames that fail to warp
+
+`2073143` and `2073144` (`bcd13305` frames 100 and 101, 2013) are `georef_failed` in
+`morr_ff04`, the only two such frames in any ledger (2026-12-24, fly 0.24.3). The catalogue links
+no calibration and no PAT-B file for them, though it does for frames 099 and 102 beside them.
+fly then sizes them from its focal-length 92 format, 100.34 x 56.91 mm; the roll's camera
+(`121201_2011`) is 87.09 x 79.21 mm. `fly_georef()` skips each with:
+
+> image is 0.909:1 but the corner mapping would stretch it by 0.624x. Skipped rather than
+> written squashed.
+
+They publish when fly sizes such a frame from its roll's camera (NewGraphEnvironment/fly#121),
+or when the catalogue links the calibration.
 
 ## Grey and RGB thumbnails
 

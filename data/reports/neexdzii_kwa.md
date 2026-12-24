@@ -1,6 +1,6 @@
 # neexdzii_kwa — Neexdzii Kwa (Upper Bulkley)
 
-Generated 2026-12-17
+Generated 2026-12-24
 
 ## Summary
 
@@ -86,9 +86,9 @@ Rejection reasons:
   so fly draws its footprint axis-aligned. Its per-roll rotation would place
   the picture as though the aircraft flew due north, so it is withheld.
 - `no_rotation_rule` — a film frame on a roll with no measured rotation and
-  no series default (`aoi_rotation_default()`), such as the 1963–64 `bc4xxx`
-  rolls. Its scan orientation is unknown and a guess is a quarter turn, so it
-  is withheld until the roll is measured (#54).
+  no series default (`aoi_rotation_default()`), such as the 1963 `bc4xxx`
+  rolls. Its scan orientation is unknown and a wrong guess turns the picture a
+  quarter or half turn, so it is withheld until the roll has a rotation (#54).
 - `no_thumbnail_url` — the catalogue has no thumbnail for this frame.
 - `fetch_failed` / `georef_failed` — the frame was selected and the
   pipeline could not produce an asset for it.

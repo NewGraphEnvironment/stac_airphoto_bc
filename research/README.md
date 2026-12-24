@@ -16,4 +16,4 @@ Naming: `<topic>.md`, revised in place; git is the version record.
 | [`floodplain_aoi.md`](floodplain_aoi.md) | A floodplain AOI's window, source record and provenance |
 | [`parallel_build.md`](parallel_build.md) | How 02 and 03 split work, handle failures and vouch for files; measured speed-up |
 | [`provenance_receipts.md`](provenance_receipts.md) | What each block of a receipt holds, and what it does not yet record |
-| [`rotation_placement.md`](rotation_placement.md) | Why rotation is per roll, the series rule, extrapolated placements, roll-neighbour padding |
+| [`rotation_placement.md`](rotation_placement.md) | Why rotation is per roll, the series rule, measuring a roll from its own overlap, extrapolated placements, roll-neighbour padding |

@@ -590,6 +590,10 @@ ok("bc7xxx on, bcb and bcc are 90",
    identical(aoi_rotation_default(c("bc7796", "bc78065", "bc83062", "bcb98013", "bcc00085", "bcc668"),
                                   c(1977, 1978, 1983, 1998, 2000, 1990)),
              rep(90L, 6)))
+ok("bc4xxx flown in 1964 is 270, measured or not",
+   identical(aoi_rotation_default(c("bc4261", "bc4239"), c(1964, 1964)), c(270L, 270L)))
+ok("  ... and in any other year, or with none, has no default (#60)",
+   all(is.na(aoi_rotation_default(c("bc4134", "bc4300", "bc4261"), c(1963, 1965, NA)))))
 ok("an unknown series has no default",
    all(is.na(aoi_rotation_default(c("bcd12008", "xx5281", "bc5281a", NA), c(2012, 1968, 1968, 1968)))))
 ok("empty in, empty out",
@@ -630,12 +634,113 @@ ok("anchored at the start of media",
 ok("empty input gives zero rows",
    nrow(aoi_rotation_for(character(0), character(0), character(0), integer(0), table = tab)) == 0L)
 
+# The rolls come from two tables: the import, and this repo's own overlap measurement
+# (#60). Both are read, both are needed, and a roll may have only one row.
+rot_csv <- function(rolls, rotation, source) {
+  f <- tempfile(fileext = ".csv")
+  writeLines(c("# a provenance comment", "\"film_roll\",\"rotation\",\"rotation_source\"",
+               sprintf("\"%s\",%d,\"%s\"", rolls, rotation, source)), f)
+  f
+}
+imp <- rot_csv(c("bc5281", "bc83062"), c(0L, 90L), c("reviewed", "measured"))
+two <- aoi_rotation_table(imp, rot_csv("bc4261", 270L, "measured"))
+ok("both rotation tables are read together",
+   identical(two$film_roll, c("bc5281", "bc83062", "bc4261")) &&
+     identical(two$rotation, c(0L, 90L, 270L)) &&
+     identical(two$rotation_source, c("reviewed", "measured", "measured")))
+msg <- refusal(aoi_rotation_table(imp, rot_csv(c("bc4261", "bc83062"), c(270L, 90L), "measured")))
+ok("a roll in both tables is refused, by name, even when they agree",
+   !is.na(msg) && grepl("bc83062", msg, fixed = TRUE) && !grepl("bc4261", msg, fixed = TRUE))
+gone <- tempfile(fileext = ".csv")
+ok("a missing table is refused, by name, either one",
+   grepl(gone, refusal(aoi_rotation_table(imp, gone)), fixed = TRUE) &&
+     grepl(gone, refusal(aoi_rotation_table(gone, imp)), fixed = TRUE))
+
+over <- utils::read.csv("data-raw/rotation_roll_overlap.csv", comment.char = "#",
+                        colClasses = "character")
+ok("every overlap row is measured, a quarter turn, and a roll once",
+   nrow(over) > 0L && all(over$rotation_source == "measured") &&
+     all(over$rotation %in% c("0", "90", "180", "270")) && !anyDuplicated(over$film_roll))
+
 # The real table reads and uses the committed vocabulary.
 real_tab <- aoi_rotation_table()
+ok("the committed table holds every overlap row", all(over$film_roll %in% real_tab$film_roll))
 ok("the committed rotation table carries only known sources",
    all(real_tab$rotation_source %in% c("measured", "reviewed", "disputed")))
 ok("  ... and only quarter turns",
    all(real_tab$rotation %in% c(0L, 90L, 180L, 270L)))
+
+# --- rotation_calibrate-overlap.R -----------------------------------------
+# What the script may write, decided from fly's return before anything is written.
+
+message("\n# rotation_calibrate-overlap.R\n")
+
+ovl <- new.env()
+sys.source("data-raw/rotation_calibrate-overlap.R", envir = ovl)
+
+cal_row <- function(roll, state, rotation, legs = NULL) {
+  if (is.null(legs)) legs <- leg(rotation)
+  dplyr::tibble(film_roll = roll, rotation = as.integer(rotation), state = state,
+                legs = list(legs))
+}
+leg <- function(rotation, decisive = TRUE, status = "scored", first_frame = 1) {
+  data.frame(first_frame = first_frame, status = status, decisive = decisive,
+             rotation = as.integer(rotation))
+}
+known <- c(bc5301 = 0L, bc7325 = 90L, bc5688 = 180L)
+good <- dplyr::bind_rows(
+  cal_row("bc5301", "shipped", 0L), cal_row("bc7325", "shipped", 90L),
+  cal_row("bc5688", "shipped", 180L), cal_row("bc4261", "shipped", 270L),
+  cal_row("bc4262", "shipped", 270L), cal_row("bcc72", "shipped", 270L))
+swap <- function(...) {
+  r <- cal_row(...)
+  dplyr::bind_rows(good[good$film_roll != r$film_roll, ], r)
+}
+refuse <- function(cal) ovl$overlap_refusals(cal, known = known, replay = c(bc4261 = 270L),
+                                             series = c(bc4218 = 270L), false_legs = false)
+false <- data.frame(film_roll = "bc4262", first_frame = 50, rotation = 180L)
+
+ok("controls that reproduce are accepted", length(refuse(good)) == 0L)
+ok("two of the three controls are enough when the third does not decide",
+   length(refuse(swap("bc5688", "no_decisive_leg", NA, leg(NA, FALSE)))) == 0L)
+ok("one of the three is not",
+   length(refuse(dplyr::bind_rows(
+     good[!good$film_roll %in% c("bc5688", "bc7325"), ],
+     cal_row("bc5688", "no_decisive_leg", NA, leg(NA, FALSE)),
+     cal_row("bc7325", "one_decisive_leg", NA, leg(90L))))) > 0L)
+r <- refuse(swap("bc7325", "one_decisive_leg", NA, leg(270L)))
+ok("one decisive leg naming another rotation is a miss, though the roll did not ship",
+   any(grepl("bc7325", r)) && any(grepl("270", r)))
+ok("a control missing from the return is a miss",
+   any(grepl("bc5301", refuse(good[good$film_roll != "bc5301", ]))))
+ok("the replayed roll must give fly's shipped value, and must ship",
+   any(grepl("bc4261", refuse(swap("bc4261", "shipped", 90L)))) &&
+     any(grepl("bc4261", refuse(swap("bc4261", "single_direction", NA, leg(270L))))))
+ok("a 1964 roll that decides against the others is refused",
+   any(grepl("bc4262", refuse(swap("bc4262", "shipped", 90L)))))
+ok("  ... but one with no decisive leg at all has nothing against them",
+   length(refuse(swap("bc4262", "no_decisive_leg", NA, leg(NA, FALSE)))) == 0L)
+one <- function(rotation, first_frame) {
+  refuse(swap("bc4262", "one_decisive_leg", NA, leg(rotation, first_frame = first_frame)))
+}
+ok("  ... or has one leg against them, though it did not decide",
+   any(grepl("bc4262", one(180L, 1))))
+ok("  ... unless that leg, at that rotation, is one already found wrong",
+   length(one(180L, 50)) == 0L && any(grepl("bc4262", one(90L, 50))))
+ok("missing thumbnails on an undecided roll mean run again, not a result",
+   any(grepl("run again", refuse(swap("bc4262", "one_decisive_leg", NA,
+     rbind(leg(270L), leg(NA, FALSE, "thumbnails_unavailable"))))), ignore.case = TRUE))
+
+rows <- ovl$overlap_rows(good, series_rolls = c("bc4261", "bc4262"), only_at = c(bcc72 = 270L))
+ok("rows are the decided rolls asked for, never a control",
+   identical(rows$film_roll, c("bc4261", "bc4262", "bcc72")) &&
+     identical(rows$rotation, rep(270L, 3)) && all(rows$rotation_source == "measured"))
+ok("  ... an undecided roll gets none, and bcc72 only at its one value",
+   identical(ovl$overlap_rows(
+     dplyr::bind_rows(good[!good$film_roll %in% c("bc4262", "bcc72"), ],
+                      cal_row("bc4262", "one_decisive_leg", NA, leg(270L)),
+                      cal_row("bcc72", "shipped", 90L)),
+     series_rolls = c("bc4261", "bc4262"), only_at = c(bcc72 = 270L))$film_roll, "bc4261"))
 
 # NULL is a THIRD state: the column is absent. Without the guard every frame
 # would be classified digital and every film frame sent to fly's refusal.

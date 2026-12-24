@@ -74,7 +74,9 @@ queried by bounding box and cut back to 8 km of the outline, never buffered.
 | — | `cog_render-compare.py` | The render check, a spot check run before and after a sync. It draws a seeded sample of frames (two per band shape, plus any `airp_id`s named) the way a GDAL client does: alpha over a checkerboard, so fill shows as checkerboard and black stays black. Each frame's PNG shows published, local and a diff, with differing pixels in magenta. Per frame it compares the bytes and counts differing pixels at full resolution and at every overview level. `--expect-same` exits 1 on any difference. The PNGs and `summary.csv` go to `data/logs/render/<stamp>/` |
 | — | `../data-raw/tables_import-georef_validate.R` | Imports the measured per-roll rotation and per-frame placement tables from the private validation repo into `data-raw/rotation_roll.csv` and `data-raw/placement_frame.csv`, stamped with the source commit |
 | — | `airphoto_props.py` | Turns a catalogue row into `airphoto:` item properties and `metadata`-role assets. Imported by both step 5 and the backfill so the two cannot disagree; not run directly |
-| — | `../tests/` | Unit tests. `test_airphoto_props.py` covers the two coercions that fail silently (`Y`/`N` to boolean, and the `0` sentinel); `test_cog.py` the single-write COG stage (shift, alpha and nodata kept, overviews carry the alpha, only a GeoTIFF whose image bands are all masked by a trailing alpha written, layout, determinism) — `uv run pytest tests/ -q`. `test_render.py` checks that the render check's fill, black and diff panels show what they claim. `test_stacs_config.py` pins `stacs.toml` to `05_stac_register.py` and the installed stacs to its tag, and runs `stacs audit` over items shaped like ours. `test_window_agree.py` covers the window agreement check. `test_aoi.R` covers the guards in `aoi.R` that must fail toward abort, and the rotation rule — `Rscript tests/test_aoi.R`. Both from the repo root |
+| — | `cog_render-beside.py` | Two local COGs side by side on the ground they share, given as `NEW:KNOWN` pairs of `airp_id`s. A frame turned a quarter or half turn looks fine alone, so this is the look that shows a wrong rotation: judge it on a bend, a junction or a shoreline, not on a straight road. One PNG a pair, in `data/logs/render/<stamp>-beside/` |
+| — | `../data-raw/rotation_calibrate-overlap.R` | Measures film rolls' scanning rotation from their own overlapping frames (`fly::fly_rotation_calibrate()`) and writes `data-raw/rotation_roll_overlap.csv`, which `aoi_rotation_table()` reads beside the imported table, with the legs and pairs behind it. Writes nothing unless at least two of its three controls reproduce and none is contradicted (`research/rotation_placement.md`) |
+| — | `../tests/` | Unit tests. `test_airphoto_props.py` covers the two coercions that fail silently (`Y`/`N` to boolean, and the `0` sentinel); `test_cog.py` the single-write COG stage (shift, alpha and nodata kept, overviews carry the alpha, only a GeoTIFF whose image bands are all masked by a trailing alpha written, layout, determinism) — `uv run pytest tests/ -q`. `test_render.py` checks that the render check's fill, black and diff panels show what they claim, and `test_render_beside.py` that both side-by-side panels cover the same ground. `test_stacs_config.py` pins `stacs.toml` to `05_stac_register.py` and the installed stacs to its tag, and runs `stacs audit` over items shaped like ours. `test_window_agree.py` covers the window agreement check. `test_aoi.R` covers the guards in `aoi.R` that must fail toward abort, and the rotation rule — `Rscript tests/test_aoi.R`. Both from the repo root |
 | — | `test_pipeline.R` | Run a sample of one AOI (3 photos a year, 100 at most) through the full pipeline after code changes, **S3 upload included**. It georeferences through the functions step 2 calls, serially, and records manifest rows as step 2 does (#57), but writes no ledger, so it samples only frames the ledger selects |
 
 ## Backfilling items published before a metadata change
@@ -204,27 +206,13 @@ frames which fly 0.5.0 refused, leaving 15 genuinely unsizeable. Those 15 all
 gain footprints when terrain correction is switched on — see
 `aoi_dem_enabled()`.
 
-`footprint_terrain`, `width_source`, `footprint_bearing`, `height_agl` and
-`dem_coverage` are `fly`'s own reporting columns and land in the ledger
-unchanged — all six of them, which is what `aoi_footprint_cols()` declares. With
-the DEM off the last two are empty on every row, which the report says rather
-than showing a blank table.
+`fly`'s own reporting columns land in the ledger unchanged; `aoi_footprint_cols()`
+lists them. With the DEM off, `height_agl` and `dem_coverage` are empty on every
+row, which the report says rather than showing a blank table.
 
-`georef_failed` is currently the outcome for most film frames, and that is
-deliberate rather than a fault. fly 0.9.0 refuses a rotated film frame without
-its roll's measured rotation, `aoi_rotation_ok()` no longer supplies one that
-would suppress that refusal, and issue #23 carries the table. Measured cold on
-`se_c`: 11 of 88 georeference — the digital frames plus one unrotated film
-frame. Note `fly_georef(overwrite = FALSE)` skips GeoTIFFs already on disk, so
-re-running over a populated tree reports success for frames it did not write.
-
-**The committed reports under `data/reports/` still use the old vocabulary, and
-that is deliberate.** They are the only tracked artifact under `data/`, and they
-describe the collection as *published* — a fly 0.5.0 selection. Regenerating them
-here would have them describe a selection nobody published, so they are
-regenerated when #23 rebuilds and republishes. Until then, expect
-`digital_unknown_format` in the committed reports and `no_footprint` from the
-code.
+`georef_failed` marks a selected frame fly could not warp. The two there are, and why, are in
+`research/collection_history.md`. `fly_georef(overwrite = FALSE)` skips GeoTIFFs already on
+disk, so a re-run over a populated tree reports success for frames it did not write.
 
 ## Prerequisites
 

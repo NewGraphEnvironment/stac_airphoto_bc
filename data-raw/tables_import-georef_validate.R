@@ -6,7 +6,8 @@
 # The rebuild needs two facts measured in the private `stac_orthophoto_bc` repo against
 # provincial orthophotos and the catalogue's published photogrammetric solutions:
 #
-#   data-raw/rotation_roll.csv     one row per film roll whose scanning rotation is known
+#   data-raw/rotation_roll.csv     one row per film roll whose scanning rotation was
+#                                  measured there
 #   data-raw/placement_frame.csv   one row per catalogue frame on those rolls: the
 #                                  translation to apply to its georeferenced footprint
 #
@@ -68,11 +69,13 @@ read <- function(f) {
 
 # --- Rotation, per roll ---------------------------------------------------
 # `rotation_source` is the vocabulary #23 publishes on every item:
-#   measured           the correlator decided it, and no person has looked
+#   measured           a measurement decided it, and no person has looked: here the
+#                      orthophoto correlator, and in rotation_roll_overlap.csv the
+#                      roll's own overlapping frames (rotation_calibrate-overlap.R, #60)
 #   reviewed           a person looked: confirmed the correlator, or decided where it could not
 #   disputed           the correlator decided it and a person disagrees; the value is kept
 #                      and labelled so the frames can be found and checked (decided 2026-09-26)
-#   assumed_by_series  not in this table — the series default in scripts/aoi.R applies
+#   assumed_by_series  in neither table — the series default in scripts/aoi.R applies
 # The two rolls nobody could resolve are left OUT, so they reach the series rule exactly
 # like an unmeasured roll, rather than carrying an NA that means something different.
 
