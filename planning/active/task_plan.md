@@ -224,20 +224,20 @@ windows and its 31 published frames move too, to rotation 0, still `reviewed`.
       `morr_ff04`, 81 rows from `no_rotation_rule` to `selected` and the two `bcd13305` rows
       back to `selected` until 02 runs; the rotation columns on the 1964 `bc4xxx` rows of
       `morr_ff04` and `se_c`, and on the `bcc72` rows of `se_a` and `se_b`. Nothing else
-- [ ] `Rscript scripts/02_georef.R`, then `uv run python scripts/03_cog.py`, then
+- [x] `Rscript scripts/02_georef.R`, then `uv run python scripts/03_cog.py`, then
       `uv run python scripts/05_stac_register.py --require-all-published`. After 02,
       `morr_ff04` reads 12,633 selected and 2 `georef_failed` (12,635 and 0 if Phase 2 fixed
       the two), and 0 `no_rotation_rule`
-- [ ] Nothing published moved: every COG, item JSON and receipt in the snapshot's sha256 list is
+- [x] Nothing published moved: every COG, item JSON and receipt in the snapshot's sha256 list is
       byte-identical after the build, with two expected exceptions: `collection.json` (81
       more item links, and its interval now starts in 1964), and, where `bcc72` got a row,
       the COG, item JSON and receipt of its five published frames (ids 1389712 to 1389716),
       which 02 warps again at the new rotation. The new files are the 81 frames' COGs, item
       JSONs and receipts
-- [ ] `uv run python scripts/stac_validate.py` passes every item: 21,080 expected (21,082 with
+- [x] `uv run python scripts/stac_validate.py` passes every item: 21,080 expected (21,082 with
       the two)
-- [ ] Commit all five `data/reports/*.md` as 02 left them (each carries the run date)
-- [ ] `uv run python scripts/cog_render-beside.py`: for each of the four rolls that reach the
+- [x] Commit all five `data/reports/*.md` as 02 left them (each carries the run date)
+- [x] `uv run python scripts/cog_render-beside.py`: for each of the four rolls that reach the
       floodplain, one new frame beside a published frame from a `reviewed` or `measured` roll
       over the same ground (pairs found by footprint overlap in the window), and one
       `bcc72` frame beside a neighbour likewise. For the five `bcc72` frames also run
@@ -257,8 +257,8 @@ Markdown and issues only, so nothing here moves `pipeline_sha`. Changed by the P
 code-side text moved to Phase 1; the list of stale statements grew; counts and the year range
 of the published collection wait for the sync.
 
-- [ ] Before building: the backlog's members re-check for batch 4, as /planning-init step 4 gives it
-- [ ] File the follow-up issue the owner asked for, in this repo: measure every `bc4xxx` roll
+- [x] Before building: the backlog's members re-check for batch 4, as /planning-init step 4 gives it
+- [x] File the follow-up issue the owner asked for, in this repo: measure every `bc4xxx` roll
       that takes the series default, and the 1963 rolls that have no rule. Its body names the
       rolls on the default today (`bc4239` and `bc4240` in `se_c`, unselected, and any of the
       five that did not decide), how to measure one (the overlap script), and what the overlap
@@ -266,23 +266,23 @@ of the published collection wait for the sync.
       rolls at `assumed_by_series` of the class fly's table measures otherwise, 305 mm and
       flown through 1973, since `bcc72` was one. It names move 3 and is placed nowhere in
       the backlog file
-- [ ] Only if `bcc72` got no row in Phase 1: file an issue for it, with the two values, the
+- [x] (Does not apply: it got a row.) Only if `bcc72` got no row in Phase 1: file an issue for it, with the two values, the
       five published frames, what the measurement here gave, and the picture
-- [ ] `research/rotation_placement.md`: the overlap measurement, its rule, the controls' results,
+- [x] `research/rotation_placement.md`: the overlap measurement, its rule, the controls' results,
       the per-roll results, what it cannot see, the 1964 series rule with the count behind it,
       and its "Produced by" line
-- [ ] `README.Rmd` (lines 78, 80 and 176) says what `measured` now means and where rotation is
+- [x] `README.Rmd` (lines 78, 80 and 176) says what `measured` now means and where rotation is
       measured; re-render `README.md`, and `index.html` if it renders from the same source.
       `scripts/README.md`: the script table gains the two new scripts, and the ledger paragraph
       if it needs it
-- [ ] `CLAUDE.md`: the withheld bullet, the Build properties row for `airphoto:rotation_source`
+- [x] `CLAUDE.md`: the withheld bullet, the Build properties row for `airphoto:rotation_source`
       (two tables, the widened `measured`, the 1964 rule), the list of fly functions used, the
       note on where the measured tables come from, the side-by-side script beside the render check
-- [ ] `NEWS.md`, under `## Unreleased`: the 81 frames, the method, the series rule, the five
+- [x] `NEWS.md`, under `## Unreleased`: the 81 frames, the method, the series rule, the five
       `bcc72` frames turned a half turn, the two frames' outcome. `research/collection_history.md`: the build's counts, written as built
       and awaiting the sync
-- [ ] `planning/backlog.md`: batch 4's `**Touches:**` line names the files this move touched
-- [ ] Every count in these files is taken from the ledgers and `data/stac` after the build, not
+- [x] `planning/backlog.md`: batch 4's `**Touches:**` line names the files this move touched
+- [x] Every count in these files is taken from the ledgers and `data/stac` after the build, not
       from this plan
 
 ## Owed at the end (reported, done after merge)
@@ -300,7 +300,7 @@ of the published collection wait for the sync.
 
 ## Validation
 
-- [ ] Tests pass
+- [x] Tests pass
 - [ ] `/code-check` clean (once over the branch's code before the rebuild, Phase 3, and once
       over the records with `/code-check branch`)
 - [ ] The PR body uses no closing keyword for #75, #60 or #63: they are done at the publish.

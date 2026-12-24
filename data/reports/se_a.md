@@ -1,6 +1,6 @@
 # se_a — Southeast BC A
 
-Generated 2026-12-17
+Generated 2026-12-24
 
 ## Summary
 
@@ -40,7 +40,8 @@ Generated 2026-12-17
 
 |rotation_source   | frames|
 |:-----------------|------:|
-|assumed_by_series |    173|
+|assumed_by_series |    168|
+|measured          |      5|
 
 |placement_source | frames|
 |:----------------|------:|
@@ -52,7 +53,7 @@ Generated 2026-12-17
 |implausible         |      5|
 |reported            |    162|
 
-- Rolls at `assumed_by_series`: `bc5674`, `bc5675`, `bc7434`, `bc77033`, `bc77034`, `bc77108`, `bc78107`, `bc78142`, `bc79058`, `bc80055`, `bc80108`, `bc81034`, `bc81035`, `bc81106`, `bc82035`, `bc88029`, `bc88030`, `bcb00003`, `bcb93015`, `bcb93018`, `bcb95088`, `bcc04024`, `bcc04025`, `bcc05001`, `bcc273`, `bcc72`, `bcc73`, `bcc74`, `bcc837`, `bcc838`, `bcc839`
+- Rolls at `assumed_by_series`: `bc5674`, `bc5675`, `bc7434`, `bc77033`, `bc77034`, `bc77108`, `bc78107`, `bc78142`, `bc79058`, `bc80055`, `bc80108`, `bc81034`, `bc81035`, `bc81106`, `bc82035`, `bc88029`, `bc88030`, `bcb00003`, `bcb93015`, `bcb93018`, `bcb95088`, `bcc04024`, `bcc04025`, `bcc05001`, `bcc273`, `bcc73`, `bcc74`, `bcc837`, `bcc838`, `bcc839`
 - Rolls at `disputed`: none
 - `bc5xxx` rolls flown 1975-76, **review each by eye**: `bc5674`, `bc5675`
 
@@ -79,9 +80,9 @@ Rejection reasons:
   so fly draws its footprint axis-aligned. Its per-roll rotation would place
   the picture as though the aircraft flew due north, so it is withheld.
 - `no_rotation_rule` — a film frame on a roll with no measured rotation and
-  no series default (`aoi_rotation_default()`), such as the 1963–64 `bc4xxx`
-  rolls. Its scan orientation is unknown and a guess is a quarter turn, so it
-  is withheld until the roll is measured (#54).
+  no series default (`aoi_rotation_default()`), such as the 1963 `bc4xxx`
+  rolls. Its scan orientation is unknown and a wrong guess turns the picture a
+  quarter or half turn, so it is withheld until the roll has a rotation (#54).
 - `no_thumbnail_url` — the catalogue has no thumbnail for this frame.
 - `fetch_failed` / `georef_failed` — the frame was selected and the
   pipeline could not produce an asset for it.

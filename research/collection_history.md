@@ -1,7 +1,7 @@
 # What the collection was built from, and how it got here
 
 **Verified:** as of the dates each line gives; moved from `CLAUDE.md` on 2026-12-21, with
-#23's count corrected to 10,100 and the three earlier backups added from a bucket listing · **Issues:** #13, #23, #36, #47, #52, #53, #54, #62, #67 ·
+#23's count corrected to 10,100 and the three earlier backups added from a bucket listing · **Issues:** #13, #23, #36, #47, #52, #53, #54, #60, #62, #63, #67, #75 ·
 **Produced by:** the ledgers (`data/select/<aoi>.csv`), the local item JSONs and the bucket,
 each read on the date its line names
 
@@ -26,13 +26,20 @@ counts that described it at the time. The current state, and the rules a run fol
 - **#54**, published 2026-12-05 as v1.2.0: the upper Wedzin Kwa (Morice) ff04 floodplain,
   `morr_ff04`. 01 selects 12,554 frames, two of which fly cannot warp (`georef_failed`), so
   12,552 reach the collection, 10,898 of them new: 20,999 items. Its 81 1964 `bc4xxx` frames
-  are withheld as `no_rotation_rule` until their rolls are measured (#60).
+  were withheld as `no_rotation_rule`, since no rotation was known for their rolls (#60).
 - **#62**, 2026-12-05: 06 re-run; the snapshot holds all 20,999 published ids.
 - **#52**, published 2026-12-18 as v1.3.0: every item links a provenance receipt
   (`provenance_receipts.md`). In its 01 re-run (2026-12-17), 776 MORR frames that miss the
   Neexdzii Kwa joined `neexdzii_kwa`'s selection with basis `published`, since 01 selects for
   it every published frame in its window (9,825 → 10,601; the overlap 1,654 → 2,430, measured
   from the ledgers). The total did not change.
+- **#75**, built 2026-12-24 on fly 0.24.3, not yet published: the 81 withheld `morr_ff04`
+  frames, on `bc4261` (28), `bc4262` (28), `bc4269` (15) and `bc4277` (10), all at rotation 270.
+  `morr_ff04` selects 12,633 and the collection holds 21,080 items, from 1964 to 2019. 36
+  published frames were warped again a half turn round: `bcc72` 125 to 129 (90 to 270) and
+  `bc5688` 123 to 153 (180 to 0). Against a sha256 list taken before the build, their COGs,
+  items and receipts and `collection.json` are the only published files that moved
+  (`rotation_placement.md`).
 
 ## Backups
 

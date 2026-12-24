@@ -66,13 +66,14 @@ Footprints come from
 [`fly`](https://github.com/NewGraphEnvironment/fly), sized with a DEM
 (MRDEM-30): checked against the province’s published photogrammetric
 solutions it agrees on width to 0–2%, and without it film is about 9%
-too small. Two measured corrections from a separate validation against
-provincial orthophotos are then applied, and every item says where its
-values came from, so frames can be filtered and checked:
+too small. Two measured corrections are then applied, most of them from
+a separate validation against provincial orthophotos, and every item
+says where its values came from, so frames can be filtered and checked:
 
 - `airphoto:rotation_source` — how the scanned image sits on its
   footprint, a per-roll constant: `measured` (fitted against
-  orthophotos), `reviewed` (a person looked), `disputed` (a person
+  orthophotos, or against the roll’s own overlapping frames, and no
+  person has looked), `reviewed` (a person looked), `disputed` (a person
   disagrees with the measured value, kept and flagged), or
   `assumed_by_series` (no measurement; the default for the roll’s
   series). Absent on digital frames, whose orientation `fly` derives
@@ -198,13 +199,14 @@ Browsing the airphoto collection in QGIS STAC Data Source Manager
   register cycle; a floodplain is read from its
   [stac-floodplains-bc](https://images.a11s.one/collections/stac-floodplains-bc)
   item.
-- **Measured placement beyond the validated area** — per-roll rotation
-  and per-frame shifts come from a validation against orthophotos in and
-  around Neexdzii Kwa; elsewhere rotation follows a per-series default,
-  labelled `assumed_by_series`, and frames stay where the catalogue puts
-  them. A film roll with no measured rotation and no series default is
-  not published until it is measured. Extending the measurement is how
-  those labels change.
+- **Measured placement beyond the validated area** — per-frame shifts,
+  and most measured rotations, come from a validation against
+  orthophotos in and around Neexdzii Kwa; a few rolls are measured from
+  their own overlapping frames; elsewhere rotation follows a per-series
+  default, labelled `assumed_by_series`, and frames stay where the
+  catalogue puts them. A film roll with no measured rotation and no
+  series default is not published until it has one or the other.
+  Extending the measurement is how those labels change.
 - **Shared STAC-infrastructure direction** — improvements landing in the
   sister `stac_*_bc` repos (true-footprint geometry, uv-based Python
   dependency management, structured logging + benchmarking) apply here

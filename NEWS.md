@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- The 81 withheld frames of the Morice floodplain are built, all from 1964, so the collection
+  will hold 21,080 frames from 1964 to 2019 (#60, #75). Two of their four film rolls are measured
+  at rotation 270 from their own overlapping frames (`data-raw/rotation_calibrate-overlap.R`,
+  through `fly::fly_rotation_calibrate()`). The other two did not decide and take 270 as the
+  new default for `bc4xxx` rolls flown in 1964, labelled `assumed_by_series`.
+- 36 published frames were a half turn out and are rebuilt the right way round: `bcc72` 125 to
+  129 (90 to 270, now `measured`) and `bc5688` 123 to 153 (180 to 0). The `bc5688` frames
+  also lie on the wrong ground, one of them by about 1.6 km, which this does not correct (#82).
+- `airphoto:rotation_source` `measured` now also covers a roll measured from its own overlapping
+  frames, not only one fitted against orthophotos.
+- `scripts/cog_render-beside.py` draws a frame beside another of the same ground, the look that
+  shows a turned frame (#75).
+- Two 2013 frames (`bcd13305` 100 and 101) still cannot be placed. The catalogue links no
+  calibration for them and fly's fallback is another camera's shape
+  (NewGraphEnvironment/fly#121, #63).
 - The code is MIT-licensed (`LICENSE`), like the other `stac_*` catalogues (#50). The licence does not
   cover the photographs or the published catalogue.
 - The README carries the catalogue hex sticker, `stac` / icon / `airphoto bc` (#15), and names

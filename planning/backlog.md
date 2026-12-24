@@ -77,7 +77,7 @@ stays. Ends with a fly 0.24.3 reuse check. Members: #70, #57, #59, #64, #68.
 
 - [ ] Carried by move 3, #75
 
-**Touches:** `data-raw/rotation_roll.csv`, `scripts/aoi.R`, `data/reports/morr_ff04.md`, `research/rotation_placement.md`, `research/collection_history.md`, `NEWS.md`
+**Touches:** `data-raw/rotation_roll.csv`, `data-raw/placement_frame.csv`, `data-raw/rotation_roll_overlap.csv`, `data-raw/rotation_calibrate-overlap.R`, `data-raw/tables_import-georef_validate.R`, `scripts/aoi.R`, `scripts/01_fetch.R`, `scripts/cog_render-beside.py`, `scripts/README.md`, `tests/test_aoi.R`, `tests/test_render_beside.py`, `data/reports/`, `README.Rmd`, `CLAUDE.md`, `research/rotation_placement.md`, `research/collection_history.md`, `NEWS.md`
 
 Measures the scanning rotation of the five 1964 bc4xxx rolls so their 81 withheld frames publish,
 finds why bcd13305 frames 100 and 101 fail to warp (a fly issue if the cause is there), then

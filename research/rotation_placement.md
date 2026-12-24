@@ -94,7 +94,8 @@ junction or a shoreline, never on a straight line.
 
 What the method cannot see: a scan mirrored about the flight line, which agrees with itself
 exactly; and anything about where the roll lies. Frame 136 of `bc5688` is about 1.6 km from the
-ground it shows, by the catalogue's own centroid (#82). No roll in either table is at 180, so
+ground it shows, by the catalogue's own centroid. Four more of its frames (127, 131, 147, 152),
+drawn beside digital frames, show other ground too; how far out they are was not measured (#82). No roll in either table is at 180, so
 no control covers that value.
 
 Correlating a roll's frames with reviewed film rolls of other years was tried on `bc5688` and

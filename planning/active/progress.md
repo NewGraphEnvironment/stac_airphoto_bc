@@ -126,3 +126,23 @@ mandate; the merge stays with me.
   `bc5688` 180 to 0 (48 and 59), `bcc72` 90 to 270 (25 in `se_a`, 22 in `se_b`). 0 unexpected.
 - Ledgers: `morr_ff04` 81 rows `no_rotation_rule` to `selected` and the two `bcd13305` rows back
   to `selected`; no other outcome moved in any AOI.
+
+### Phase 3 finished, Phase 4 written (2026-12-24)
+
+- 02 (09:13 to 10:42 UTC), 03 (to 12:23) and 05 (to 12:51), all exit 0 on `3ed9de4`. `morr_ff04`:
+  12,633 selected, 2 `georef_failed`, 0 `no_rotation_rule`. 03 wrote 117 COGs (81 new, 36 turned)
+  and left 20,963 unchanged.
+- sha256 against the list taken before (62,998 files): 109 changed (`collection.json`, and the COG,
+  item and receipt of `bcc72` 1389712 to 1389716 and `bc5688` 1284853 to 1284883), 243 new (81
+  frames), 0 removed. Nothing else moved.
+- `stac_validate.py`: 21,080 of 21,080 pass. `tests/test_aoi.R` all pass; pytest 229 passed.
+- Side by side, `data/logs/render/20261224T125946Z-beside` and `20261224T130035Z-beside`, this
+  session's reading: `1506521:2070066` (bc4261), `1506761:2069987` (bc4262), `1507302:2069813`
+  (bc4269), `1507903:2072045` (bc4277), `1389712:1387841`, `1389714:976519` and `1389716:1006424`
+  (bcc72) all match. Published against local for the five `bcc72` frames:
+  `data/logs/render/20261224T130047Z`.
+- `bc5688` cannot be judged with the script: frames 127, 131, 136, 147 and 152 each show other
+  ground than the digital frame drawn beside them. Frame 136 drawn with its measured shift (172 m
+  west, 1,600 m north) matches at 0: `1284866_beside_2073510_shifted.png`. #82 now says that
+  all three flight lines are affected.
+- Members re-check for batch 4 before Phase 4: #60 and #63 free.

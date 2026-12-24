@@ -17,8 +17,9 @@ STAC pipeline for BC historical air photos — fetch, georef, COG, S3, STAC cata
   the upper Wedzin Kwa (Morice) ff04 floodplain, `morr_ff04` (12,552, of which 2,430 are
   also Neexdzii Kwa frames). 01 selects for `neexdzii_kwa` every published frame in its
   window (basis `published`), so its selection holds MORR frames that miss the watershed
-- The 81 `morr_ff04` frames on 1964 `bc4xxx` rolls are withheld as `no_rotation_rule`
-  until their rolls are measured (#60)
+- Built and awaiting the sync (#75): 81 `morr_ff04` frames on 1964 `bc4xxx` rolls, which makes
+  21,080 frames from 1964 on, and 36 published frames turned a half turn
+  (`research/collection_history.md`)
 - 69.5 GiB of thumbnails on S3 (`s3://stac-airphoto-bc`, 20,999 objects, measured
   2026-12-05). Backups of `collection.json`, and from #23 on of every item JSON, are under
   `backup/`; `research/collection_history.md` lists them and what each rebuild did
