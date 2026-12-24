@@ -1,4 +1,4 @@
-# Per-roll scanning rotation for fly_georef(), #23; imported from stac_orthophoto_bc@d5887d7 data/georef_validate by data-raw/tables_import-georef_validate.R
+# Per-roll scanning rotation for fly_georef(), #23; imported from stac_orthophoto_bc@a6e772f data/georef_validate by data-raw/tables_import-georef_validate.R
 "film_roll","rotation","rotation_source"
 "bc5281",0,"reviewed"
 "bc5282",0,"reviewed"
@@ -12,7 +12,7 @@
 "bc5440",0,"reviewed"
 "bc5606",0,"reviewed"
 "bc5671",90,"reviewed"
-"bc5688",180,"reviewed"
+"bc5688",0,"reviewed"
 "bc5710",90,"reviewed"
 "bc7325",90,"reviewed"
 "bc7326",90,"measured"

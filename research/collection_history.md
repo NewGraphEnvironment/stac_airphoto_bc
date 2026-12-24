@@ -57,6 +57,20 @@ Frames whose footprint reaches the AOI but have no thumbnail URL in the catalogu
 (`no_thumbnail_url`, ledgers, 2026-12-05): Neexdzii Kwa 249, `morr_ff04` 503,
 `se_a`/`se_b`/`se_c` 9/7/3.
 
+## Frames that fail to warp
+
+`2073143` and `2073144` (`bcd13305` frames 100 and 101, 2013) are `georef_failed` in
+`morr_ff04`, the only two such frames in any ledger (2026-12-24, fly 0.24.3). The catalogue links
+no calibration and no PAT-B file for them, though it does for frames 099 and 102 beside them.
+fly then sizes them from its focal-length 92 format, 100.34 x 56.91 mm; the roll's camera
+(`121201_2011`) is 87.09 x 79.21 mm. `fly_georef()` skips each with:
+
+> image is 0.909:1 but the corner mapping would stretch it by 0.624x. Skipped rather than
+> written squashed.
+
+They publish when fly sizes such a frame from its roll's camera (NewGraphEnvironment/fly#121),
+or when the catalogue links the calibration.
+
 ## Grey and RGB thumbnails
 
 Grayscale (1 band) or RGB (3 bands) is by roll, not by year: of the local JPGs, 22 before

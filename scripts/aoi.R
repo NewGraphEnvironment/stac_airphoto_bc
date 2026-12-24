@@ -174,12 +174,32 @@ aoi_check_footprint_cols <- function(fp) {
 
 #' The measured tables the rebuild reads (#23)
 #'
-#' Imported from the private `stac_orthophoto_bc` repo by
-#' `data-raw/tables_import-georef_validate.R`, which stamps the source commit on
-#' line 1 of each file. Read here, not in each stage, so the path and the comment
-#' convention live in one place.
-aoi_rotation_table <- function(path = "data-raw/rotation_roll.csv") {
-  x <- utils::read.csv(path, comment.char = "#", colClasses = "character")
+#' Two of them say how a roll was scanned, and `aoi_rotation_table()` returns both
+#' together:
+#'
+#' - `data-raw/rotation_roll.csv`, imported from the private `stac_orthophoto_bc` repo
+#'   by `data-raw/tables_import-georef_validate.R`, where rolls were measured and
+#'   reviewed against provincial orthophotos;
+#' - `data-raw/rotation_roll_overlap.csv`, written by
+#'   `data-raw/rotation_calibrate-overlap.R`, where a roll's own overlapping frames
+#'   decided it (#60). Every row is `measured`.
+#'
+#' Both files are needed, and a roll in both is refused rather than resolved, even
+#' where they agree. The placement table comes from the import alone. Each file's
+#' line 1 says what wrote it. Read here, not in each stage, so the paths and the
+#' comment convention live in one place.
+aoi_rotation_table <- function(imported = "data-raw/rotation_roll.csv",
+                               overlap = "data-raw/rotation_roll_overlap.csv") {
+  x <- do.call(rbind, lapply(c(imported, overlap), function(path) {
+    if (!file.exists(path)) stop("Rotation table not found: ", path, call. = FALSE)
+    utils::read.csv(path, comment.char = "#", colClasses = "character")
+  }))
+  twice <- unique(x$film_roll[duplicated(x$film_roll)])
+  if (length(twice)) {
+    stop("Roll(s) with more than one row across ", imported, " and ", overlap, ": ",
+         paste(twice, collapse = ", "), ". Keep the row that should decide each.",
+         call. = FALSE)
+  }
   x$rotation <- as.integer(x$rotation)
   x
 }
@@ -193,7 +213,7 @@ aoi_placement_table <- function(path = "data-raw/placement_frame.csv") {
 
 #' Film rolls of the old `bc5xxx` series, flown 1975-76
 #'
-#' The three measured rolls in this bin disagree — two at 90, one at 180 — so no
+#' The three measured rolls in this bin disagree — two at 90, one at 0 — so no
 #' default fits them. They take 90 and every one is listed for review by eye.
 aoi_rotation_needs_review <- function(film_roll, year) {
   !is.na(film_roll) & grepl("^bc5[0-9]{3}$", film_roll) &
@@ -205,15 +225,20 @@ aoi_rotation_needs_review <- function(film_roll, year) {
 #' Follows the roll **series**, not the decade (stac_orthophoto_bc research §14).
 #' A first rule set it by decade and the placement review proved it wrong for
 #' `bc5420`, `bc5440` and `bc5688`, 1970s rolls of the older series. Over the 67
-#' known rolls:
+#' imported rolls, and the 1964 rolls measured from their own overlap (#60: two here,
+#' `bc4261` and `bc4277`, and `bc4218` and `bc4234` in fly's table):
 #'
-#'   | series                             | 0  | 90 | 180 | default          |
+#'   | series                             | 0  | 90 | 270 | default          |
 #'   |------------------------------------|----|----|-----|------------------|
+#'   | `bc4xxx`, 1964                     | 0  | 0  | 4   | 270              |
 #'   | `bc5xxx`, through 1974             | 11 | 0  | 0   | 0                |
-#'   | `bc5xxx`, 1975-76                  | 0  | 2  | 1   | 90, review each  |
+#'   | `bc5xxx`, 1975-76                  | 1  | 2  | 0   | 90, review each  |
 #'   | every other (`bc7xxx` on, bcb, bcc)| 0  | 53 | 0   | 90               |
 #'
-#' Anything else — a `bc5xxx` roll outside those years, a series this table has
+#' `bcc72` (1972), measured at 270 the same way, is the one roll known to break the last
+#' row; its own row in the table decides it.
+#'
+#' Anything else — a `bc5xxx` roll outside those years, a 1963 `bc4xxx` roll, a series this table has
 #' never seen — is `NA`, not a guess. `01_fetch.R` withholds a film frame left
 #' `NA` as `no_rotation_rule` (`aoi_rotation_withheld()`, #54), and stops the run
 #' if one is already published, rather than shipping a quarter turn. A wrong
@@ -222,7 +247,9 @@ aoi_rotation_default <- function(film_roll, year) {
   year <- as.integer(year)
   old  <- !is.na(film_roll) & grepl("^bc5[0-9]{3}$", film_roll)
   new  <- !is.na(film_roll) & grepl("^(bc[6-9][0-9]{3,}|bcb[0-9]+|bcc[0-9]+)$", film_roll)
+  y64  <- !is.na(film_roll) & grepl("^bc4[0-9]{3}$", film_roll) & !is.na(year) & year == 1964L
   out  <- rep(NA_integer_, length(film_roll))
+  out[y64] <- 270L
   out[old & !is.na(year) & year <= 1974L] <- 0L
   out[aoi_rotation_needs_review(film_roll, year)] <- 90L
   out[new] <- 90L
@@ -239,8 +266,10 @@ aoi_rotation_default <- function(film_roll, year) {
 #' supplying one disarms that refusal — which is now correct, because the value is
 #' a measured or series-assumed per-roll constant rather than a per-frame guess.
 #'
-#' - **film** — the roll's measured value (`measured` or `reviewed`), else the
-#'   series default (`assumed_by_series`), else `NA`.
+#' - **film** — the roll's value from `aoi_rotation_table()`: `measured` (the
+#'   orthophoto correlator or the roll's own overlapping frames decided it, and no
+#'   person has looked), `reviewed` or `disputed`; else the series default
+#'   (`assumed_by_series`), else `NA`.
 #' - **digital** — `NA` with no source. fly measured the digital corner mapping three
 #'   independent ways, and a supplied value would override it.
 #'
@@ -306,8 +335,8 @@ aoi_rotation_for <- function(media, footprint_terrain, film_roll, photo_year,
 
 #' Film frames withheld for want of a rotation (#54)
 #'
-#' A film roll with no measured rotation and no series default (the 1963-64
-#' `bc4xxx` rolls in morr_ff04's window) has an unknown scan orientation, and a
+#' A film roll with no measured rotation and no series default (the 1963 `bc4xxx`
+#' rolls in morr_ff04's window) has an unknown scan orientation, and a
 #' guess is a quarter turn: withheld until the roll is measured (owner, 2026-12-04).
 #' Keyed on publication itself, not on `selection_basis`, which labels a published
 #' frame that still reaches the AOI "footprint": a frame already published is never
@@ -2287,7 +2316,7 @@ aoi_report_write <- function(ledger, id) {
     "  so fly draws its footprint axis-aligned. Its per-roll rotation would place",
     "  the picture as though the aircraft flew due north, so it is withheld.",
     "- `no_rotation_rule` — a film frame on a roll with no measured rotation and",
-    "  no series default (`aoi_rotation_default()`), such as the 1963–64 `bc4xxx`",
+    "  no series default (`aoi_rotation_default()`), such as the 1963 `bc4xxx`",
     "  rolls. Its scan orientation is unknown and a guess is a quarter turn, so it",
     "  is withheld until the roll is measured (#54).",
     "- `no_thumbnail_url` — the catalogue has no thumbnail for this frame.",

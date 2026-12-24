@@ -75,9 +75,9 @@ Each COG carries embedded metadata (visible in QGIS layer properties): `AIRP_ID`
 
 ### How each frame is placed
 
-Footprints come from [`fly`](https://github.com/NewGraphEnvironment/fly), sized with a DEM (MRDEM-30): checked against the province's published photogrammetric solutions it agrees on width to 0--2%, and without it film is about 9% too small. Two measured corrections from a separate validation against provincial orthophotos are then applied, and every item says where its values came from, so frames can be filtered and checked:
+Footprints come from [`fly`](https://github.com/NewGraphEnvironment/fly), sized with a DEM (MRDEM-30): checked against the province's published photogrammetric solutions it agrees on width to 0--2%, and without it film is about 9% too small. Two measured corrections are then applied, most of them from a separate validation against provincial orthophotos, and every item says where its values came from, so frames can be filtered and checked:
 
-- `airphoto:rotation_source` --- how the scanned image sits on its footprint, a per-roll constant: `measured` (fitted against orthophotos), `reviewed` (a person looked), `disputed` (a person disagrees with the measured value, kept and flagged), or `assumed_by_series` (no measurement; the default for the roll's series). Absent on digital frames, whose orientation `fly` derives itself.
+- `airphoto:rotation_source` --- how the scanned image sits on its footprint, a per-roll constant: `measured` (fitted against orthophotos, or against the roll's own overlapping frames, and no person has looked), `reviewed` (a person looked), `disputed` (a person disagrees with the measured value, kept and flagged), or `assumed_by_series` (no measurement; the default for the roll's series). Absent on digital frames, whose orientation `fly` derives itself.
 - `airphoto:placement_source` --- a per-frame shift in EPSG:3005 metres (`airphoto:shift_x_m_3005`, `airphoto:shift_y_m_3005`): `correlator` (the frame's own fit), `roll_model` (the roll's measured bias, only where held-out frames confirm it), `manual`, or `none` (where the catalogue puts it).
 - `airphoto:height_source` --- whether `fly` used the catalogue's flying height, repaired a known unit slip, or refused an implausible one.
 
@@ -173,7 +173,7 @@ knitr::include_graphics("fig/stac_qgis.png")
 ## Roadmap
 
 - **Area expansion** — the collection covers the Neexdzii Kwa watershed, the upper Wedzin Kwa (Morice River) floodplain and three small southeast BC areas (20,999 photos, 1967–2019). The pipeline is parameterized by AOI, so adding an area is mostly a fetch + georef + register cycle; a floodplain is read from its [stac-floodplains-bc](https://images.a11s.one/collections/stac-floodplains-bc) item.
-- **Measured placement beyond the validated area** — per-roll rotation and per-frame shifts come from a validation against orthophotos in and around Neexdzii Kwa; elsewhere rotation follows a per-series default, labelled `assumed_by_series`, and frames stay where the catalogue puts them. A film roll with no measured rotation and no series default is not published until it is measured. Extending the measurement is how those labels change.
+- **Measured placement beyond the validated area** — per-frame shifts, and most measured rotations, come from a validation against orthophotos in and around Neexdzii Kwa; a few rolls are measured from their own overlapping frames; elsewhere rotation follows a per-series default, labelled `assumed_by_series`, and frames stay where the catalogue puts them. A film roll with no measured rotation and no series default is not published until it is measured. Extending the measurement is how those labels change.
 - **Shared STAC-infrastructure direction** — improvements landing in the sister `stac_*_bc` repos (true-footprint geometry, uv-based Python dependency management, structured logging + benchmarking) apply here too.
 
 Browse [open issues](https://github.com/NewGraphEnvironment/stac_airphoto_bc/issues) for the current backlog.

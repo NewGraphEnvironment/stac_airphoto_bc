@@ -1,4 +1,4 @@
-# Per-frame placement shift, EPSG:3005 metres east/north, applied after georeferencing, #23; imported from stac_orthophoto_bc@d5887d7 data/georef_validate by data-raw/tables_import-georef_validate.R
+# Per-frame placement shift, EPSG:3005 metres east/north, applied after georeferencing, #23; imported from stac_orthophoto_bc@a6e772f data/georef_validate by data-raw/tables_import-georef_validate.R
 "airp_id","placement_source","shift_x_m_3005","shift_y_m_3005"
 "26234","none",0,0
 "26235","none",0,0

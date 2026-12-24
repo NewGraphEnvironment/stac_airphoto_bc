@@ -86,25 +86,19 @@ What exploration found (2026-12-23, fly 0.24.3, read-only):
   rebuilt a half turn round and published with the 81. If it does not, they are left alone
   and an issue is filed. The sync overwrites five published pictures, which the bucket keeps
   no old copies of; another build and sync at the old rotation would put them back.
+- **All 81 publish at 270** (owner, 2026-12-24, after the script's gate stopped the first run and
+  the pictures were looked at). `bc4261` and `bc4277` are `measured`; `bc4262` and `bc4269` did not
+  decide and take the 1964 default. `bc4269`'s one decisive leg, at 180, is a named exception in
+  the script (`FALSE_LEGS`): its frames match digital frames at 270.
+- **`bc5688` is turned in this move** (owner, 2026-12-24). The reviewed 180 was wrong and 0 is right,
+  so its 31 published frames were a half turn out. The value is corrected at its source (the
+  private orthophoto repo, on a branch with its own PR) and re-imported; the 31 frames are
+  rebuilt and published with the rest. Their position error is its own issue.
 - **Not run, and why:** the reuse check (the installed fly is unchanged, and both fly pairs the manifest
   holds are recorded as passed in `data/raw/georef/reuse_checked.csv`), the rewrite check (no
   `uv.lock` change),
   the parity checks (neither stage's parallel path changes). `run_pipeline.sh` and
   `test_pipeline.R` are not run either: both end in the S3 upload.
-
-## Open decisions
-
-The script's gate stopped on 2026-12-24 (UTC); evidence in `findings.md`, "Phase 1".
-
-1. **The four Morice rolls.** `bc4261` and `bc4277` measured 270. `bc4262` and `bc4269` did not
-   decide, and one `bc4269` leg says 180, but all four match digital frames at 270 by eye.
-   (a) All 81 publish at 270: two rolls `measured`, `bc4262` and `bc4269` on the series default,
-   with the `bc4269` leg recorded as a checked exception; (b) the same, but the two undecided rolls
-   are labelled `reviewed` on the owner's look at the pictures; (c) only the two decided rolls
-   publish (38 frames), and the other 43 stay withheld.
-2. **`bc5688`, published a half turn out.** (a) Turn its 31 frames to 0 in this move, correcting the
-   reviewed value at its source, and file the position error as its own issue; (b) leave them
-   and file one issue for both.
 
 ## Phase 1: Measure the five rolls (#60)
 
@@ -117,12 +111,12 @@ not only the roll's state; a pairs file joins the legs file; the default's test 
 measured value; the report text, the import script's comment and the side-by-side script moved
 here from Phase 4; the stop branch says what does not land.
 
-- [ ] Before building: the backlog's members re-check for batch 4, as /planning-init step 4 gives it
-- [ ] Tests first, in `tests/test_aoi.R`, failing until the code lands: `aoi_rotation_table()`
+- [x] Before building: the backlog's members re-check for batch 4, as /planning-init step 4 gives it
+- [x] Tests first, in `tests/test_aoi.R`, failing until the code lands: `aoi_rotation_table()`
       returns the imported rows and the overlap rows together; it stops on a roll in both
       tables; every overlap row has a rotation in 0/90/180/270 and source `measured`; the
       existing assertion that the real table's sources are the three known words still holds
-- [ ] Write `data-raw/rotation_calibrate-overlap.R`. It queries the catalogue for whole rolls as
+- [x] Write `data-raw/rotation_calibrate-overlap.R`. It queries the catalogue for whole rolls as
       `scripts/01_fetch.R:121` does: the five, `bcc72`, and the three controls. It runs
       `fly::fly_rotation_calibrate()` with fly's defaults (as 02's `fly_georef()` call uses them)
       into `data/logs/rotation_overlap/<UTC stamp>/` (the review estimates about 6 GB of trial
@@ -136,59 +130,60 @@ here from Phase 4; the stop branch says what does not land.
       was decisive, verdict, margin, pairs scored, the mean score at each rotation, the roll's
       state); and `data-raw/rotation_roll_overlap_pairs.csv` (every scored pair, from which a
       verdict can be recomputed)
-- [ ] Controls in the script, checked before anything is written. On `bc5301` (0), `bc7325`
+- [x] Controls in the script, checked before anything is written. On `bc5301` (0), `bc7325`
       (90) and `bc5688` (180), each `reviewed` by a person in `rotation_roll.csv`: any decisive
       leg naming another rotation than the table's is a miss, and at least two of the three
       rolls must reach `shipped` at their table value. `bc4261` must give fly's shipped 270; it
       is a replay of the method that built fly's table, not an independent answer.
       `thumbnails_unavailable` on any roll means run again, not a result. On a miss the script
       writes nothing and stops
-- [ ] Run it on the build machine. Record per roll: state, rotation, decisive legs and their
+- [x] Run it on the build machine. Record per roll: state, rotation, decisive legs and their
       bearings. `bcc72` gets its row only at `shipped` and 270, the value fly ships for it;
       anything else writes no row for it, leaves its five frames alone, and is recorded for
       the issue Phase 4 then files. Commit the script and the three CSVs
-- [ ] If the script stops on a control, or two decided `bc4xxx` rolls disagree: land no table,
+- [x] (Did not apply in the end: the gate stopped the first run, and the owner's two answers above
+      settled it.) If the script stops on a control, or two decided `bc4xxx` rolls disagree: land no table,
       no reader and no default, and do not run Phase 3. Write the result under
       `## Open decisions` for the owner. A miss on a reviewed control also puts that roll's
       published frames in question (`bc7325` is 1971, 305 mm, and fly's shipped values for 305 mm
       rolls of 1964 to 1973 are 270): say so there. Go on to Phase 2 and to Phase 4's records of
       what was found
-- [ ] `aoi_rotation_table()` (`scripts/aoi.R`) reads both tables, needs both files, and stops on
+- [x] `aoi_rotation_table()` (`scripts/aoi.R`) reads both tables, needs both files, and stops on
       a roll in both. Its roxygen (`scripts/aoi.R:174-180`) and `aoi_rotation_for()`'s (`:243`)
       say where a `measured` value can come from
-- [ ] Now the value is known, the default's tests first: `aoi_rotation_default("bc4261", 1964)`
+- [x] Now the value is known, the default's tests first: `aoi_rotation_default("bc4261", 1964)`
       and `("bc4239", 1964)` give it, `("bc4134", 1963)` gives `NA`. Then
       `aoi_rotation_default()` gains the series rule: `bc4` + three digits, flown 1964, takes
       the value every decided 1964 `bc4xxx` roll gave (fly ships three at 270; ours add up to
       four). Its roxygen table gains the row with the roll count behind it
-- [ ] Text under `scripts/` and `data-raw/` that this move makes stale: the report's
+- [x] Text under `scripts/` and `data-raw/` that this move makes stale: the report's
       `no_rotation_rule` paragraph (`scripts/aoi.R:2289-2292`), the `aoi_rotation_withheld()`
       comment (`:310`), and the vocabulary comment in
       `data-raw/tables_import-georef_validate.R:69-75`, where `measured` is "the correlator"
-- [ ] Write `scripts/cog_render-beside.py`, with a test beside the render tests: given pairs of
+- [x] Write `scripts/cog_render-beside.py`, with a test beside the render tests: given pairs of
       ids, it draws the two local COGs of each pair side by side on their common north-up
       extent, one PNG a pair, under `data/logs/render/<UTC stamp>-beside/`. It reads only
-- [ ] `Rscript tests/test_aoi.R` passes with none skipped; `uv run pytest` passes
+- [x] `Rscript tests/test_aoi.R` passes with none skipped; `uv run pytest` passes
 
 ## Phase 2: The two `bcd13305` frames (#63)
 
 Changed by the Plan review: the cause is mostly known by reading (Context), so the probe
 confirms it; the probe is handed what 02 hands fly; the expected outcome is named.
 
-- [ ] Before building: the backlog's members re-check for batch 4, as /planning-init step 4 gives it
-- [ ] Reproduce the skip with every warning kept (`withCallingHandlers`), writing to a temp dir:
+- [x] Before building: the backlog's members re-check for batch 4, as /planning-init step 4 gives it
+- [x] Reproduce the skip with every warning kept (`withCallingHandlers`), writing to a temp dir:
       hand `fly::fly_georef()` what 02 hands it, the whole `morr_ff04` window and the AOI's DEM,
       with the fetch result cut to frames 099, 100 and 101 (099 is the working case). Rows
       alone, or no DEM, size another footprint. The review reads `aoi_georef_inputs()` as
       stopping unless `require_fly = FALSE` while the windows carry the older fly stamp; check
       that before relying on it. Record fly's own message for each frame
-- [ ] Decide by the message. Expected: fly's inferred format for focal length 92 does not fit
+- [x] Decide by the message. Expected: fly's inferred format for focal length 92 does not fit
       this camera's 884 x 972 thumbnail, so the cause is in fly. File an issue in fly with the
       reprex, the versions and the exact lines, described by the catalogue condition (a digital
       frame with neither a calibration link nor a PAT-B link, between neighbours that have
       both); the frames stay `georef_failed` this build. Only if the message shows the cause is
       in what this pipeline passes: fix it here, failing test first, before Phase 3
-- [ ] Record the cause where the next build's reader sees it: a "Frames that fail to warp"
+- [x] Record the cause where the next build's reader sees it: a "Frames that fail to warp"
       section in `research/collection_history.md` (ids, roll, the catalogue gap, fly's message,
       what would publish them), and one line under Known issues in `CLAUDE.md` pointing to it
 
@@ -199,7 +194,9 @@ reads every difference, not the 20 the script prints; `se_c`'s 11 rows are expec
 are compared by outcome, with doubles to a tolerance; counts are taken after 02; the
 collection file is the named exception to "nothing moved"; all five reports are committed.
 Changed by the owner's answer on `bcc72`: its rows in `se_a` and `se_b` are expected to move,
-and its five published frames are the second named exception.
+and its five published frames are the second named exception. Changed by the answer on `bc5688`:
+wherever the boxes below allow for `bcc72`, its rows in the `neexdzii_kwa` and `morr_ff04`
+windows and its 31 published frames move too, to rotation 0, still `reviewed`.
 
 - [ ] Before building: the backlog's members re-check for batch 4, as /planning-init step 4 gives it
 - [ ] `/code-check` over the branch's code so far, fixes landed. From here on, any commit that

@@ -83,3 +83,20 @@ Start Phase 1 and run every phase to the PR (/code-check branch, /planning-archi
 /gh-pr-push). This message is the resume instruction that starts the run-to-PR
 mandate; the merge stays with me.
 ```
+
+## Session 2026-12-24 (UTC): the build
+
+- Resumed: nothing had moved on main since the park.
+- **Phase 1.** The overlap script's gate stopped the first run: control `bc5688` measured 0 against a
+  reviewed 180, and one leg of `bc4269` said 180. Frames drawn beside digital ones settled both
+  (findings, "Phase 1"); the owner chose to publish all 81 at 270 and to turn `bc5688` in this move.
+  The second run (03:46 to about 04:33 UTC, on a loaded machine) gave the same return bit for bit and was
+  refused by a bug in the gate: `paste()` over a roll with no decisive legs made one phantom value.
+  Fixed with a test that failed first, and the tables were written from that run's saved return
+  with a new `--from`. Its `calibration.rds` was wrapped by hand with the fly that measured it
+  (0.24.3, b563e4a39108); the bare return is beside it as `calibration_bare.rds`.
+- The `bc5688` value was corrected in the private orthophoto catalogue repo on a branch, with its own
+  PR, and re-imported from that commit. That PR must merge with a merge commit.
+- **Phase 2.** Cause recorded; filed as fly#121. The false leg is fly#122. Follow-ups here: #81 (rolls on
+  an assumed rotation) and #82 (`bc5688`'s positions).
+- `fresh` updated 0.56.0 to 0.63.1; the Neexdzii Kwa outline is identical, vertex for vertex.

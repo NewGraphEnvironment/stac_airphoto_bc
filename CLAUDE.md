@@ -49,8 +49,9 @@ moved out of this file are indexed in `research/README.md`.
 
 `fly_fetch()` (thumbnails, flight logs; `workers`), `fly_footprint()` (ground rectangles from
 centroid and scale), `fly_filter()` (by footprint or centroid), `fly_select()` (greedy set
-cover; `component_ensure`) and `fly_georef()` (warp to the footprint, BC Albers 3005, with a
-`rotation` column).
+cover; `component_ensure`), `fly_georef()` (warp to the footprint, BC Albers 3005, with a
+`rotation` column) and `fly_rotation_calibrate()` (a film roll's scanning rotation from its own
+overlapping frames).
 
 ### Pipeline
 
@@ -78,6 +79,12 @@ draws the same ones, plus any ids named. A sync that changes other frames shows
 nothing here, so name the frames the change was about. The whole-collection check
 is still `stac_validate.py`, plus the spot check of checksums in `04_s3_upload.R`.
 Output goes to `data/logs/render/<stamp>/`.
+Neither it nor any other check sees a frame published turned: alone, a turned frame looks
+right. After a rotation changes, draw a frame beside one already placed on the same ground
+and judge it on a bend or a junction, never a straight road (#75):
+```bash
+uv run python scripts/cog_render-beside.py NEW:KNOWN ...
+```
 
 **Rewrite check, right after any change to the Python environment** (#44). The COG
 bytes are written by the GDAL inside rasterio's wheel, so a `uv.lock` bump can change
@@ -314,7 +321,7 @@ properties disagree.
 
 | property | note |
 |---|---|
-| `airphoto:rotation`, `airphoto:rotation_source` | film only. `measured` / `reviewed` / `disputed` (`bc81050`, `bcc668`) from `data-raw/rotation_roll.csv`; `assumed_by_series` from `aoi_rotation_default()` (the series rule: `research/rotation_placement.md`); a roll with no rule has none, and a frame on it is withheld as `no_rotation_rule` unless already published (#54) |
+| `airphoto:rotation`, `airphoto:rotation_source` | film only. `measured` (a measurement decided it and no person has looked: the orthophoto correlator, or the roll's own overlapping frames) / `reviewed` / `disputed` (`bc81050`, `bcc668`) from `aoi_rotation_table()`, which reads `data-raw/rotation_roll.csv` (imported) and `data-raw/rotation_roll_overlap.csv` (written by `data-raw/rotation_calibrate-overlap.R`, #60) and refuses a roll in both; `assumed_by_series` from `aoi_rotation_default()` (the series rule: `research/rotation_placement.md`); a roll with no rule has none, and a frame on it is withheld as `no_rotation_rule` unless already published (#54) |
 | `airphoto:placement_source`, `airphoto:shift_x_m_3005`, `airphoto:shift_y_m_3005` | from `data-raw/placement_frame.csv`: `manual` / `correlator` / `roll_model` / `none`; metres east/north, applied to the raster after georeferencing, never to the centroids |
 | `airphoto:height_source` | fly's: `reported`, `corrected_unit_slip` (fly#54), `corrected_roll_table` (fly#60, logbook-read roll heights), `implausible`; absent where fly did not judge a height (GSD-sized digital). Open vocabulary: fly owns it |
 | `processing:software`, `processing:version` | what wrote the raster (processing extension v1.2.0, #47), from the frame's georef manifest row since #53, so a frame reused across a fly bump keeps its own. `processing:software` is `{"fly": "<fly_version>+<fly_sha>"}`, semver build metadata; `processing:version` is `pipeline_sha`, the last commit that changed the code (`scripts/`, `data-raw/`, markdown excluded), so a docs commit between a run and its publish does not relabel it; `<commit>-dirty-<hash>` when that code had uncommitted changes (`scripts/pipeline_sha.sh`, shared by R and Python). `03_cog.py` refuses windows stamped with another |
@@ -356,9 +363,9 @@ not item bodies, so a run that rebuilds only some items leaves the rest in their
 old shape on S3; `--require-all-published` refuses that.
 
 `file:checksum` (sha256 multihash, `1220…`) and `file:size` on the `thumbnail`
-asset, file extension v2.1.0. The measured tables are imported from a private
-orthophoto catalogue repo by `data-raw/tables_import-georef_validate.R`, which stamps
-the source commit on line 1 of each CSV.
+asset, file extension v2.1.0. `rotation_roll.csv` and `placement_frame.csv` are imported
+from a private orthophoto catalogue repo by `data-raw/tables_import-georef_validate.R`,
+which stamps the source commit on line 1 of each CSV; correct a value there, never here.
 
 ### Caching strategy
 
@@ -379,6 +386,7 @@ the source commit on line 1 of each CSV.
 ### Known issues
 
 - Frames whose footprint reaches the AOI but have no thumbnail URL in the catalogue are ledgered `no_thumbnail_url` and not published (counts per AOI: `research/collection_history.md`)
+- `2073143` and `2073144` (`bcd13305` 100 and 101) are `georef_failed` at every build until fly sizes them: the catalogue links no calibration, and fly's focal-length 92 fallback is another camera's shape (NewGraphEnvironment/fly#121; `research/collection_history.md`)
 - **PAT-B files are linked, not parsed** (#21): they come in several spellings and keys,
   and are shared bundles, so an asset href does not identify which record inside the
   file is this frame. Reading the exterior orientation directly is still open
