@@ -92,6 +92,20 @@ What exploration found (2026-12-23, fly 0.24.3, read-only):
   the parity checks (neither stage's parallel path changes). `run_pipeline.sh` and
   `test_pipeline.R` are not run either: both end in the S3 upload.
 
+## Open decisions
+
+The script's gate stopped on 2026-12-24 (UTC); evidence in `findings.md`, "Phase 1".
+
+1. **The four Morice rolls.** `bc4261` and `bc4277` measured 270. `bc4262` and `bc4269` did not
+   decide, and one `bc4269` leg says 180, but all four match digital frames at 270 by eye.
+   (a) All 81 publish at 270: two rolls `measured`, `bc4262` and `bc4269` on the series default,
+   with the `bc4269` leg recorded as a checked exception; (b) the same, but the two undecided rolls
+   are labelled `reviewed` on the owner's look at the pictures; (c) only the two decided rolls
+   publish (38 frames), and the other 43 stay withheld.
+2. **`bc5688`, published a half turn out.** (a) Turn its 31 frames to 0 in this move, correcting the
+   reviewed value at its source, and file the position error as its own issue; (b) leave them
+   and file one issue for both.
+
 ## Phase 1: Measure the five rolls (#60)
 
 All four phases are batch 4 of the move. Everything this phase changes under `scripts/` or

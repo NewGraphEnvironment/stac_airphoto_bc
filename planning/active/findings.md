@@ -135,3 +135,61 @@ selected), `morr_ff04` 6 (these two, and 4 on `bcd12004` that miss the AOI). 01 
 - Not checked in the planning session: the reviewer's count of qualifying legs per roll, its
   6 GB estimate for the trial GeoTIFFs, that `aoi_georef_inputs()` needs `require_fly = FALSE`,
   and that `index.html` renders from `README.Rmd`.
+
+## Phase 1: the overlap measurement, and why its gate stopped it (2026-12-24 UTC, fly 0.24.3)
+
+Run `data/logs/rotation_overlap/20261224T020747Z/` (13 minutes, about 6 GB of trial GeoTIFFs); fly's return is
+`calibration.rds`. Nothing was written to `data-raw/`.
+
+| roll | state | rotation | decisive legs |
+|---|---|---|---|
+| `bc4260` | `no_decisive_leg` | | none of 6 |
+| `bc4261` | `shipped` | 270 | 3 of 6, all 270 |
+| `bc4262` | `one_decisive_leg` | | 1 of 6, at 270 |
+| `bc4269` | `one_decisive_leg` | | 1 of 6, at **180** (margin 0.082) |
+| `bc4277` | `shipped` | 270 | 3 of 6, all 270 |
+| `bcc72` | `shipped` | 270 | 2 of 2 |
+| `bc5301` (control, 0) | `shipped` | 0 | 2 of 6 |
+| `bc7325` (control, 90) | `shipped` | 90 | 4 of 6 |
+| `bc5688` (control, reviewed 180) | `shipped` | **0** | 4 of 6, all 0 |
+
+Two refusals: `bc5688` against its reviewed value, and `bc4269`'s one decisive leg against the
+series.
+
+**Looked at beside frames whose placement owes nothing to a roll's rotation** (digital frames,
+which fly maps with a measured constant; for `bcc72`, frames of three other film rolls on the
+series value). Pictures in the run's `look/` folder. This is the session's reading, not a
+person's review:
+
+- `bc4261`, `bc4262`, `bc4269`, `bc4277`: 270 matches and the other three do not (lakes, creeks,
+  avalanche tracks), on 2 to 4 frames a roll. So `bc4269`'s decisive 180 leg is a false verdict of
+  the overlap method.
+- `bcc72`: 270 matches (an airstrip, a road, a river) on three of the five published frames; the
+  published 90 is a half turn out.
+- `bc5688`: **the reviewed 180 is wrong; 0 is right.** Frame 136 shows a rail junction, a river
+  bend and two bridges that match a 2013 digital frame at 0 and are reversed at 180. The review
+  rested on one frame, where "the highway continues" at 180: a straight highway continues at 0
+  as well. Its 31 published frames (123 to 153, in both Neexdzii Kwa and `morr_ff04`) are a half
+  turn out. Frame 136 is also about 1.4 km from its true place, by the catalogue's own centroid.
+  Whether the roll's other frames are, was not measured.
+- Correlating frames with reviewed film rolls of other years did not discriminate (margins under
+  0.05 on 41 of 42 comparisons, the control included), so it was dropped.
+
+The other 18 rolls decided by eye were marked right as shown, or agree with the correlator's own
+value; `bc5688` is the only one a reviewer turned with no correlator value behind it.
+
+## Phase 2: why the two `bcd13305` frames fail (2026-12-24 UTC, fly 0.24.3)
+
+Handed what 02 hands fly (the roll's 53 window rows and the AOI's DEM), frame 099 is written and
+100 and 101 are skipped, each with this one warning:
+
+> bcd13305_100_rgb_thumb.jpg: image is 0.909:1 but the corner mapping would stretch it by 0.624x.
+> Skipped rather than written squashed.
+
+- The catalogue links no calibration and no PAT-B file for the two, so fly falls back to its
+  `focal_length` 92 row: 100.34 x 56.91 mm, its `width_spread_pct` 15.2 over 2 cameras.
+- The roll's camera, by the other 51 rows, is calibration `121201_2011`: DMC II, 87.09 x 79.21 mm
+  at 92.01 mm, which is 0.909:1, the image's own shape. fly's table holds both.
+- So the cause is the missing catalogue link and then fly's 92 mm fallback, which the image's
+  shape contradicts. Nothing this pipeline passes is wrong. `aoi_georef_inputs()` does refuse the
+  older fly's windows unless `require_fly = FALSE`, as the review read it.
