@@ -138,7 +138,7 @@ selected), `morr_ff04` 6 (these two, and 4 on `bcd12004` that miss the AOI). 01 
 
 ## Phase 1: the overlap measurement, and why its gate stopped it (2026-12-24 UTC, fly 0.24.3)
 
-Run `data/logs/rotation_overlap/20261224T020747Z/` (13 minutes, about 6 GB of trial GeoTIFFs); fly's return is
+Run `data/logs/rotation_overlap/20261224T020747Z/` (13 minutes, 8.4 GB of trial files by `du`); fly's return is
 `calibration.rds`. Nothing was written to `data-raw/`.
 
 | roll | state | rotation | decisive legs |

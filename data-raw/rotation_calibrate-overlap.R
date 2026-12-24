@@ -20,8 +20,9 @@
 #   data-raw/rotation_roll_overlap_pairs.csv  every scored pair, from which a verdict recomputes
 #
 # Nothing is written unless the measurement first reproduces what is already known:
-# three rolls a person has reviewed and one fly has already measured. No roll known to
-# either table is at 180, so no control covers that value.
+# at least two of three rolls a person has reviewed, with no decisive leg of any of them
+# against its value, and one roll fly has already measured. No roll in either table is at
+# 180, so no control covers that value.
 # A roll reviewed in rotation_roll.csv never gets a row here: aoi_rotation_table() refuses a
 # roll in both. fly's full return is kept, pass or fail, in the run's folder under
 # data/logs/rotation_overlap/, with the thumbnails and trial GeoTIFFs.
@@ -41,9 +42,10 @@ CONTROLS <- c("bc5301", "bc7325", "bc5688")
 REPLAY <- "bc4261"
 # The other 1964 bc4xxx rolls fly has measured, which ours must agree with.
 FLY_SERIES <- c("bc4218", "bc4234")
-# Decisive legs known to be wrong, each looked at beside digital frames of the same ground,
-# whose placement owes nothing to a roll's rotation. This leg's roll scores 0 and 180 alike
-# on every line, and its frames match at 270 (#75; owner, 2026-12-24).
+# Decisive legs known to be wrong, because the roll was looked at beside digital frames of
+# the same ground, whose placement owes nothing to a roll's rotation. bc4269 scores 0 and
+# 180 alike on every line. Its frames 123, 128, 133 and 137 match at 270; they are on two other lines,
+# and a roll has one rotation, so this line's 180 is wrong too (#75; owner, 2026-12-24).
 FALSE_LEGS <- data.frame(film_roll = "bc4269", first_frame = 233, rotation = 180L)
 
 OUT <- c(rolls = "data-raw/rotation_roll_overlap.csv",
@@ -53,8 +55,7 @@ OUT <- c(rolls = "data-raw/rotation_roll_overlap.csv",
 #' Why this run may not be written, one line each; character(0) when it may
 #'
 #' `known`, `replay` and `series` are named by roll and hold the rotation each is
-#' already known to have. `false_legs` are the series legs already looked at and found
-#' wrong; each excuses that leg at that rotation, and nothing else.
+#' already known to have. `false_legs` are the series legs already found wrong; each excuses that leg at that rotation, and nothing else.
 overlap_refusals <- function(cal, known, replay, series, series_rolls = SERIES_ROLLS,
                              false_legs = FALSE_LEGS) {
   state <- function(roll) {

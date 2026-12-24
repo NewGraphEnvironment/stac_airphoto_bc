@@ -235,14 +235,17 @@ aoi_rotation_needs_review <- function(film_roll, year) {
 #'   | `bc5xxx`, 1975-76                  | 1  | 2  | 0   | 90, review each  |
 #'   | every other (`bc7xxx` on, bcb, bcc)| 0  | 53 | 0   | 90               |
 #'
-#' `bcc72` (1972), measured at 270 the same way, is the one roll known to break the last
-#' row; its own row in the table decides it.
+#' The last row's default is known to be wrong for some rolls. `bcc72` (1972) measured 270
+#' the same way, and its own row in the table decides it; fly's table has seven more at 270
+#' (`bc7012`, `bc7049`, `bcc16`, `bcc23`, `bcc24`, `bcc87`, `bcc00116`), none in a window
+#' here. The published rolls to doubt are listed in #81.
 #'
 #' Anything else — a `bc5xxx` roll outside those years, a 1963 `bc4xxx` roll, a series this table has
 #' never seen — is `NA`, not a guess. `01_fetch.R` withholds a film frame left
 #' `NA` as `no_rotation_rule` (`aoi_rotation_withheld()`, #54), and stops the run
 #' if one is already published, rather than shipping a quarter turn. A wrong
-#' default is at least visible: 90 degrees off, not subtly wrong.
+#' default is a quarter or half turn, which shows only beside a frame already placed on the
+#' same ground (`scripts/cog_render-beside.py`).
 aoi_rotation_default <- function(film_roll, year) {
   year <- as.integer(year)
   old  <- !is.na(film_roll) & grepl("^bc5[0-9]{3}$", film_roll)

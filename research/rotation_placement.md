@@ -58,8 +58,8 @@ common ground agrees. `fly::fly_rotation_calibrate()` warps each line at all fou
 and scores that. A line is decisive when one rotation beats each of the others on enough pairs (a
 sign test at 0.05), and a roll is decided when at least two decisive lines agree, two of
 them on bearings 90° or more apart. No orthophoto is needed.
-`data-raw/rotation_calibrate-overlap.R` runs it on whole rolls and writes only if its controls
-reproduce.
+`data-raw/rotation_calibrate-overlap.R` runs it on whole rolls and writes only if at least two of
+its three controls reproduce and no decisive line of any of them disagrees.
 
 Measured 2026-12-24 (UTC) on fly 0.24.3, up to six lines a roll:
 
@@ -76,10 +76,11 @@ Measured 2026-12-24 (UTC) on fly 0.24.3, up to six lines a roll:
 | `bc5688` (control) | 1975 | 4 of 6, all 0 | 0; the reviewed value was 180 |
 
 **The method and the reviewer were each wrong once, and pictures settled both.** Frames were
-drawn at all four rotations beside a digital frame of the same ground, whose placement owes
-nothing to a roll's rotation:
+drawn beside a digital frame of the same ground, whose placement owes nothing to a roll's
+rotation: the 1964 rolls at all four rotations, `bc5688` at 0 and 180:
 
-- **`bc4269` is 270, not 180.** A lake, a creek and avalanche tracks match at 270 on four frames.
+- **`bc4269` is 270, not 180.** A lake, a creek and avalanche tracks match at 270 on four frames,
+  on two lines other than the one that said 180; a roll has one rotation.
   Every line of the roll scores 0 and 180 alike and well above 270, and one of them passed the
   sign test. The script names that line as a checked exception (`FALSE_LEGS`), and the roll
   takes the series default. Filed as NewGraphEnvironment/fly#122.

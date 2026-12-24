@@ -100,3 +100,10 @@ mandate; the merge stays with me.
 - **Phase 2.** Cause recorded; filed as fly#121. The false leg is fly#122. Follow-ups here: #81 (rolls on
   an assumed rotation) and #82 (`bc5688`'s positions).
 - `fresh` updated 0.56.0 to 0.63.1; the Neexdzii Kwa outline is identical, vertex for vertex.
+- **Phase 3, started.** Code review round 1 (`review-round1.md`): five findings, all inaccurate statements,
+  none a wrong rotation; fixed before the snapshot of the code. `data/_pre75/` holds the windows,
+  ledgers, reports, manifest and `stac_sha256.txt` (every COG, item JSON and receipt).
+- **Next:** review rounds 2 and 3 (`/code-check branch`; round 2's prompt names the sentences round
+  1 reworded: the bcc72 and wrong-default paragraphs in `scripts/aoi.R`, the controls and
+  `FALSE_LEGS` comments in the overlap script, and their copies in the research file and
+  `scripts/README.md`). Then, on a clean tree, 01 for every AOI and the rest of Phase 3.
