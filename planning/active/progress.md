@@ -121,7 +121,7 @@ mandate; the merge stays with me.
 ### Phase 3: 01 run and compared (2026-12-24)
 
 - 01 for all five AOIs on `3ed9de4`, 05:21 to 09:12 UTC, exit 0, no `fetch_failed`.
-- Windows against `data/_pre75`: 35,220 frames compared, 319 in-window rows moved, all of them
+- Windows against `data/_pre75`: 35,220 in-window rows (31,468 frames) compared, 319 rows (249 frames) moved, all of them
   expected and in rotation alone: 1964 `bc4xxx` to 270 (154 in `morr_ff04`, 11 in `se_c`),
   `bc5688` 180 to 0 (48 and 59), `bcc72` 90 to 270 (25 in `se_a`, 22 in `se_b`). 0 unexpected.
 - Ledgers: `morr_ff04` 81 rows `no_rotation_rule` to `selected` and the two `bcd13305` rows back
@@ -149,3 +149,6 @@ mandate; the merge stays with me.
 - Review round 5, an enumeration of the 49 statements this phase wrote: 2 false, both fixed. NEWS
   put all 31 `bc5688` frames on the wrong ground when five were checked, and three texts said no
   rotation was known for the 1964 rolls when fly's table held `bc4261` (#60's body corrected too).
+- Review round 6 read 58 statements: the round 5 fixes, #60, #82 and the draft archive summary. The
+  fixes are true. 7 findings, five in the draft and one in #60, corrected. The seventh, a clause in
+  the released v1.2.0 notes, stays as released.

@@ -288,8 +288,8 @@ of the published collection wait for the sync.
 ## Owed at the end (reported, done after merge)
 
 - [ ] Publish, by the owner: look at the side-by-side pictures first. If a new frame sits
-      turned against its neighbour, or the rebuilt `bcc72` frame does (it looked right as
-      published, which would mean the overlap method is wrong on a roll), do not sync. Otherwise back up the
+      turned against its neighbour, or a rebuilt `bcc72` frame does (which would mean the published
+      90 was right and the overlap method wrong on that roll), do not sync. Otherwise back up the
       collection and item JSONs, sync to the bucket, register only what changed, verify, run the
       render check expecting the published copy to match on the named frames, cut the next tag
       once the sync publishes, and refresh the published-id snapshot
@@ -301,12 +301,12 @@ of the published collection wait for the sync.
 ## Validation
 
 - [x] Tests pass
-- [ ] `/code-check` clean (once over the branch's code before the rebuild, Phase 3, and once
+- [x] `/code-check` clean (once over the branch's code before the rebuild, Phase 3, and once
       over the records with `/code-check branch`)
-- [ ] The PR body uses no closing keyword for #75, #60 or #63: they are done at the publish.
+- [x] The PR body uses no closing keyword for #75, #60 or #63: they are done at the publish.
       This holds for a headless run too, whatever its resume instruction says about one
-- [ ] PWF checkboxes match landed work
-- [ ] `/planning-archive` on completion
+- [x] PWF checkboxes match landed work
+- [x] `/planning-archive` on completion
 
 How each change is proved:
 
