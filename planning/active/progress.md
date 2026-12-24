@@ -117,3 +117,12 @@ mandate; the merge stays with me.
   `bc5688` frame 136 was 1.4 km by eye and is about 1.6 km by correlation, corrected in #82 too.
 - Round 4 (`review-round4.md`) read the 23 sentences round 3's fixes changed: one false, wrong for the second
   time, so it was cut. 01 had run about four minutes and written nothing; it was stopped and restarted.
+
+### Phase 3: 01 run and compared (2026-12-24)
+
+- 01 for all five AOIs on `3ed9de4`, 05:21 to 09:12 UTC, exit 0, no `fetch_failed`.
+- Windows against `data/_pre75`: 35,220 frames compared, 319 in-window rows moved, all of them
+  expected and in rotation alone: 1964 `bc4xxx` to 270 (154 in `morr_ff04`, 11 in `se_c`),
+  `bc5688` 180 to 0 (48 and 59), `bcc72` 90 to 270 (25 in `se_a`, 22 in `se_b`). 0 unexpected.
+- Ledgers: `morr_ff04` 81 rows `no_rotation_rule` to `selected` and the two `bcd13305` rows back
+  to `selected`; no other outcome moved in any AOI.

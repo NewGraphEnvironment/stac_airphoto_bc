@@ -208,17 +208,17 @@ windows and its 31 published frames move too, to rotation 0, still `reviewed`.
 - [x] With every code and table change committed and the tree clean, snapshot what the build
       must not move into `data/_pre75/`: `data/window`, `data/select`, the georef manifest, and
       a sha256 list of every COG, item JSON and receipt under `data/stac`
-- [ ] `Rscript scripts/01_fetch.R` for every AOI. A `fetch_failed` among the newly selected
+- [x] `Rscript scripts/01_fetch.R` for every AOI. A `fetch_failed` among the newly selected
       frames: run 01 once more; one that still fails is reported, and every count below is
       taken from the ledgers
-- [ ] Compare the windows with the snapshot through `window_agree-check.py`'s own
+- [x] Compare the windows with the snapshot through `window_agree-check.py`'s own
       `snapshot_differences()`, imported as `tests/test_window_agree.py` does: the command line
       prints 20 lines and a count. Accept only if the frames that differ are exactly the
       in-window rows on 1964 `bc4xxx` rolls (154 in `morr_ff04`, 11 in `se_c`, on 2026-12-23)
       and, where `bcc72` got a row, its in-window rows in `se_a` and `se_b` (count them from
       the snapshot), and each differs in `ROTATION` and `ROTATION_SOURCE` alone. Anything
       else is a stop
-- [ ] Ledgers after 01, against the snapshot: `airp_id`, `selection_basis` and
+- [x] Ledgers after 01, against the snapshot: `airp_id`, `selection_basis` and
       `rejected_reason` compared exactly, doubles to a tolerance (this is the first run since
       doubles are parsed exactly, which moves last digits once). Expected to differ: in
       `morr_ff04`, 81 rows from `no_rotation_rule` to `selected` and the two `bcd13305` rows
