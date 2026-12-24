@@ -198,14 +198,14 @@ and its five published frames are the second named exception. Changed by the ans
 wherever the boxes below allow for `bcc72`, its rows in the `neexdzii_kwa` and `morr_ff04`
 windows and its 31 published frames move too, to rotation 0, still `reviewed`.
 
-- [ ] Before building: the backlog's members re-check for batch 4, as /planning-init step 4 gives it
-- [ ] `/code-check` over the branch's code so far, fixes landed. From here on, any commit that
+- [x] Before building: the backlog's members re-check for batch 4, as /planning-init step 4 gives it
+- [x] `/code-check` over the branch's code so far, fixes landed. From here on, any commit that
       changes `scripts/` or `data-raw/` (markdown aside) means 01 through 05 again
-- [ ] Update `fresh` to its newest release and report both versions (0.56.0 installed, 0.63.1
+- [x] Update `fresh` to its newest release and report both versions (0.56.0 installed, 0.63.1
       newest on 2026-12-23). Since 0.58.0 `frs_watershed_at_measure()` returns 2D geometry, so
       before 01, resolve the Neexdzii Kwa outline and compare its XY with
       `data/aoi/neexdzii_kwa.gpkg`. If it moved, stop and write it under `## Open decisions`
-- [ ] With every code and table change committed and the tree clean, snapshot what the build
+- [x] With every code and table change committed and the tree clean, snapshot what the build
       must not move into `data/_pre75/`: `data/window`, `data/select`, the georef manifest, and
       a sha256 list of every COG, item JSON and receipt under `data/stac`
 - [ ] `Rscript scripts/01_fetch.R` for every AOI. A `fetch_failed` among the newly selected

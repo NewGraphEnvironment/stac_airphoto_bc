@@ -24,9 +24,9 @@
 # at least two of three rolls a person has reviewed, with no decisive leg of any of them
 # against its value, and one roll fly has already measured. No roll in either table is at
 # 180, so no control covers that value.
-# A roll once reviewed in rotation_roll.csv comes off the lists below: this script does not
-# check, and aoi_rotation_table() refuses a roll in both tables. fly's full return is kept, pass or fail, in the run's folder under
-# data/logs/rotation_overlap/, with the thumbnails and trial GeoTIFFs.
+# aoi_rotation_table() refuses a roll in both tables. fly's full return is kept, pass or
+# fail, in the run's folder under data/logs/rotation_overlap/, with the thumbnails and
+# trial GeoTIFFs.
 
 BCDC_CENTROIDS <- "0af7544c-f2ad-4553-bb37-889c94d4c571"  # AIMG_PHOTO_CENTROIDS_SP
 

@@ -115,3 +115,5 @@ mandate; the merge stays with me.
 - Code review round 3 (`review-round3.md`), an enumeration: 330 added sentences, 9 changed facts, 34 code
   branches. No code branch was wrong; eight groups of false or stale sentences, fixed. The offset of
   `bc5688` frame 136 was 1.4 km by eye and is about 1.6 km by correlation, corrected in #82 too.
+- Round 4 (`review-round4.md`) read the 23 sentences round 3's fixes changed: one false, wrong for the second
+  time, so it was cut. 01 had run about four minutes and written nothing; it was stopped and restarted.
