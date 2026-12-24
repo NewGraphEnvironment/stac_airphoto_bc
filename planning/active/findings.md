@@ -170,7 +170,7 @@ person's review:
   bend and two bridges that match a 2013 digital frame at 0 and are reversed at 180. The review
   rested on one frame, where "the highway continues" at 180: a straight highway continues at 0
   as well. Its 31 published frames (123 to 153, in both Neexdzii Kwa and `morr_ff04`) are a half
-  turn out. Frame 136 is also about 1.4 km from its true place, by the catalogue's own centroid.
+  turn out. Frame 136 is also about 1.6 km from its true place (1.55 to 1.68 km against three digital frames), by the catalogue's own centroid.
   Whether the roll's other frames are, was not measured.
 - Correlating frames with reviewed film rolls of other years did not discriminate (margins under
   0.05 on 41 of 42 comparisons, the control included), so it was dropped.

@@ -6,7 +6,8 @@
 # The rebuild needs two facts measured in the private `stac_orthophoto_bc` repo against
 # provincial orthophotos and the catalogue's published photogrammetric solutions:
 #
-#   data-raw/rotation_roll.csv     one row per film roll whose scanning rotation is known
+#   data-raw/rotation_roll.csv     one row per film roll whose scanning rotation was
+#                                  measured there
 #   data-raw/placement_frame.csv   one row per catalogue frame on those rolls: the
 #                                  translation to apply to its georeferenced footprint
 #

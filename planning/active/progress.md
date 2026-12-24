@@ -112,3 +112,6 @@ mandate; the merge stays with me.
 - Code review round 2 (`review-round2.md`): two false sentences in `research/rotation_placement.md`, one
   inside a sentence round 1 reworded, so that clause was cut and the loop ends on an enumeration.
   The code did not change after round 1's fixes.
+- Code review round 3 (`review-round3.md`), an enumeration: 330 added sentences, 9 changed facts, 34 code
+  branches. No code branch was wrong; eight groups of false or stale sentences, fixed. The offset of
+  `bc5688` frame 136 was 1.4 km by eye and is about 1.6 km by correlation, corrected in #82 too.

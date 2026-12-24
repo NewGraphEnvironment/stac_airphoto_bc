@@ -268,7 +268,7 @@ for (id in ids) {
 
   # A selected film frame with no rotation can now only be one already published,
   # whose roll has lost the rotation it was built with (a table edit). Handing fly
-  # NA sends it to fly's refusal, and guessing ships a quarter turn, so stop and
+  # NA sends it to fly's refusal, and guessing can ship it turned, so stop and
   # name the rolls.
   norot <- window$airp_id %in% sel_ids & film & is.na(window$rotation)
   if (any(norot)) {

@@ -212,21 +212,9 @@ unchanged — all six of them, which is what `aoi_footprint_cols()` declares. Wi
 the DEM off the last two are empty on every row, which the report says rather
 than showing a blank table.
 
-`georef_failed` is currently the outcome for most film frames, and that is
-deliberate rather than a fault. fly 0.9.0 refuses a rotated film frame without
-its roll's measured rotation, `aoi_rotation_ok()` no longer supplies one that
-would suppress that refusal, and issue #23 carries the table. Measured cold on
-`se_c`: 11 of 88 georeference — the digital frames plus one unrotated film
-frame. Note `fly_georef(overwrite = FALSE)` skips GeoTIFFs already on disk, so
-re-running over a populated tree reports success for frames it did not write.
-
-**The committed reports under `data/reports/` still use the old vocabulary, and
-that is deliberate.** They are the only tracked artifact under `data/`, and they
-describe the collection as *published* — a fly 0.5.0 selection. Regenerating them
-here would have them describe a selection nobody published, so they are
-regenerated when #23 rebuilds and republishes. Until then, expect
-`digital_unknown_format` in the committed reports and `no_footprint` from the
-code.
+`georef_failed` marks a selected frame fly could not warp. The two there are, and why, are in
+`research/collection_history.md`. `fly_georef(overwrite = FALSE)` skips GeoTIFFs already on
+disk, so a re-run over a populated tree reports success for frames it did not write.
 
 ## Prerequisites
 

@@ -81,7 +81,7 @@ rotation:
 
 - **`bc4269` is 270, not 180.** A lake, a creek and avalanche tracks match at 270 on four frames,
   on two lines other than the one that said 180; a roll has one rotation.
-  Every line of the roll scores 0 and 180 alike and well above 270, and one of them passed the
+  Zero and 180 are the two highest scores on all six lines, and on one of them 180 passed the
   sign test. The script names that line as a checked exception (`FALSE_LEGS`), and the roll
   takes the series default. Filed as NewGraphEnvironment/fly#122.
 - **`bc5688` is 0, not 180.** The review had read one frame, where a straight highway lines up at
@@ -93,7 +93,7 @@ So the lesson for a review by eye: judge a rotation on something with no symmetr
 junction or a shoreline, never on a straight line.
 
 What the method cannot see: a scan mirrored about the flight line, which agrees with itself
-exactly; and anything about where the roll lies. Frame 136 of `bc5688` is about 1.4 km from the
+exactly; and anything about where the roll lies. Frame 136 of `bc5688` is about 1.6 km from the
 ground it shows, by the catalogue's own centroid (#82). No roll in either table is at 180, so
 no control covers that value.
 

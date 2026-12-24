@@ -243,7 +243,7 @@ aoi_rotation_needs_review <- function(film_roll, year) {
 #' Anything else — a `bc5xxx` roll outside those years, a 1963 `bc4xxx` roll, a series this table has
 #' never seen — is `NA`, not a guess. `01_fetch.R` withholds a film frame left
 #' `NA` as `no_rotation_rule` (`aoi_rotation_withheld()`, #54), and stops the run
-#' if one is already published, rather than shipping a quarter turn. A wrong
+#' if one is already published, rather than shipping it turned. A wrong
 #' default is a quarter or half turn, which shows only beside a frame already placed on the
 #' same ground (`scripts/cog_render-beside.py`).
 aoi_rotation_default <- function(film_roll, year) {
@@ -340,7 +340,8 @@ aoi_rotation_for <- function(media, footprint_terrain, film_roll, photo_year,
 #'
 #' A film roll with no measured rotation and no series default (the 1963 `bc4xxx`
 #' rolls in morr_ff04's window) has an unknown scan orientation, and a
-#' guess is a quarter turn: withheld until the roll is measured (owner, 2026-12-04).
+#' wrong guess is a quarter or half turn: withheld until the roll has a
+#' rotation (owner, 2026-12-04).
 #' Keyed on publication itself, not on `selection_basis`, which labels a published
 #' frame that still reaches the AOI "footprint": a frame already published is never
 #' withheld here, and falls through to 01's refusal of a selected frame with no
@@ -2320,8 +2321,8 @@ aoi_report_write <- function(ledger, id) {
     "  the picture as though the aircraft flew due north, so it is withheld.",
     "- `no_rotation_rule` — a film frame on a roll with no measured rotation and",
     "  no series default (`aoi_rotation_default()`), such as the 1963 `bc4xxx`",
-    "  rolls. Its scan orientation is unknown and a guess is a quarter turn, so it",
-    "  is withheld until the roll is measured (#54).",
+    "  rolls. Its scan orientation is unknown and a wrong guess turns the picture a",
+    "  quarter or half turn, so it is withheld until the roll has a rotation (#54).",
     "- `no_thumbnail_url` — the catalogue has no thumbnail for this frame.",
     "- `fetch_failed` / `georef_failed` — the frame was selected and the",
     "  pipeline could not produce an asset for it."

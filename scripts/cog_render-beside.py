@@ -5,9 +5,9 @@ Usage:
 
 A frame turned a quarter or half turn is a valid picture on its own, so the render check
 (`cog_render-compare.py`) cannot show it. Beside a frame known to be right, over the same
-ground, it shows: rivers, roads and lakes run the same way in both panels or they do not.
-Give each pair as `NEW:KNOWN`; the known frame should be from a roll a person reviewed,
-or one measured against orthophotos (#60).
+ground, it shows. Judge on a bend, a junction or a shoreline, never on a straight road or
+river, which lines up after a half turn too. Give each pair as `NEW:KNOWN`; the best known
+frame is a digital one, whose placement owes nothing to a roll's rotation (#75).
 
 Both panels cover the overlap of the two frames, north up, and are drawn through their
 alpha over a checkerboard. Reads only. Writes one PNG per pair under
