@@ -51,7 +51,7 @@ The 1964 value rests on four measured rolls, all 270: `bc4261` and `bc4277` here
 `bc4234` in fly's shipped table. The rolls that publish on a default, and which to doubt
 first, are listed in #81.
 
-## Measuring a roll from its own overlap (#60)
+## Measuring a roll from its own overlap
 
 Neighbouring frames on a flight line overlap by about 60%, so at the right rotation their
 common ground agrees. `fly::fly_rotation_calibrate()` warps each line at all four rotations
