@@ -206,11 +206,9 @@ frames which fly 0.5.0 refused, leaving 15 genuinely unsizeable. Those 15 all
 gain footprints when terrain correction is switched on — see
 `aoi_dem_enabled()`.
 
-`footprint_terrain`, `width_source`, `footprint_bearing`, `height_agl` and
-`dem_coverage` are `fly`'s own reporting columns and land in the ledger
-unchanged — all six of them, which is what `aoi_footprint_cols()` declares. With
-the DEM off the last two are empty on every row, which the report says rather
-than showing a blank table.
+`fly`'s own reporting columns land in the ledger unchanged; `aoi_footprint_cols()`
+lists them. With the DEM off, `height_agl` and `dem_coverage` are empty on every
+row, which the report says rather than showing a blank table.
 
 `georef_failed` marks a selected frame fly could not warp. The two there are, and why, are in
 `research/collection_history.md`. `fly_georef(overwrite = FALSE)` skips GeoTIFFs already on

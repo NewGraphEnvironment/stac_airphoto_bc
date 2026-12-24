@@ -172,6 +172,9 @@ person's review:
   as well. Its 31 published frames (123 to 153, in both Neexdzii Kwa and `morr_ff04`) are a half
   turn out. Frame 136 is also about 1.6 km from its true place (1.55 to 1.68 km against three digital frames), by the catalogue's own centroid.
   Whether the roll's other frames are, was not measured.
+  Shift and best score at rotation 0 (and the score at 180), each a correlation of frame 136
+  against one digital frame: `bcd13306_255` 1,609 m, 0.238 (0.192); `bcd13306_254` 1,554 m, 0.248
+  (0.189); `bcd19503_441` 1,678 m, 0.291 (0.249). The shift is nearly due north each time.
 - Correlating frames with reviewed film rolls of other years did not discriminate (margins under
   0.05 on 41 of 42 comparisons, the control included), so it was dropped.
 
@@ -193,3 +196,10 @@ Handed what 02 hands fly (the roll's 53 window rows and the AOI's DEM), frame 09
 - So the cause is the missing catalogue link and then fly's 92 mm fallback, which the image's
   shape contradicts. Nothing this pipeline passes is wrong. `aoi_georef_inputs()` does refuse the
   older fly's windows unless `require_fly = FALSE`, as the review read it.
+
+## A comment edit costs a rebuild
+
+`pipeline_sha` moves with any non-markdown change under `scripts/` or `data-raw/`, a comment
+included, and 02 refuses windows built on another commit. Cutting one false sentence from a
+comment stopped a run of 01 four minutes in. The next run took 3 h 51 min. So the review's
+pass over comments ends before 01 starts.
