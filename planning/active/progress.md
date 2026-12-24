@@ -107,3 +107,5 @@ mandate; the merge stays with me.
   1 reworded: the bcc72 and wrong-default paragraphs in `scripts/aoi.R`, the controls and
   `FALSE_LEGS` comments in the overlap script, and their copies in the research file and
   `scripts/README.md`). Then, on a clean tree, 01 for every AOI and the rest of Phase 3.
+- 2026-12-24 04:50 UTC: compacted and captured. HEAD `828487c`, pushed. The `stac_sha256.txt` snapshot was
+  still being written (62,998 files expected); it must be complete, and `data/stac` untouched, before 03 runs.

@@ -245,6 +245,12 @@ windows and its 31 published frames move too, to rotation 0, still `reviewed`.
       which draws published, local and what differs. Name the pairs and the stamps in the
       archive README: these are what the owner looks at before the sync
 
+## Merge order
+
+The PR in the private orthophoto catalogue repo that corrects `bc5688` merges first or together with
+this branch's PR, by merge commit: line 1 of both imported tables names its commit. The PR body and
+the final report both say so.
+
 ## Phase 4: Records
 
 Markdown and issues only, so nothing here moves `pipeline_sha`. Changed by the Plan review: the
