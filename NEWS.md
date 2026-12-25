@@ -1,5 +1,12 @@
 # stac_airphoto_bc
 
+## Unreleased
+
+- `certifi` is 2026.11.20 in `uv.lock`, past the bundle that trusted emSign's compromised
+  intermediates (#84). Every COG rewrites byte for byte under the new lock. The next 05 run
+  rewrites every receipt's `context.lockfile_sha256`, and so every item's receipt checksum;
+  no recipe moves.
+
 ## v1.4.0 (2026-12-25)
 
 - The 81 withheld frames of the Morice floodplain are published, all from 1964, so the collection
