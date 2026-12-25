@@ -1,9 +1,9 @@
 # stac_airphoto_bc
 
-## Unreleased
+## v1.4.0 (2026-12-25)
 
-- The 81 withheld frames of the Morice floodplain are built, all from 1964, so the collection
-  will hold 21,080 frames from 1964 to 2019 (#60, #75). Two of their four film rolls are measured
+- The 81 withheld frames of the Morice floodplain are published, all from 1964, so the collection
+  holds 21,080 frames from 1964 to 2019 (#60, #75). Two of their four film rolls are measured
   at rotation 270 from their own overlapping frames (`data-raw/rotation_calibrate-overlap.R`,
   through `fly::fly_rotation_calibrate()`). The other two did not decide and take 270 as the
   new default for `bc4xxx` rolls flown in 1964, labelled `assumed_by_series`.

@@ -40,7 +40,7 @@ rmarkdown::render(
 ![photos](https://img.shields.io/badge/photos-20999-blue)
 ![api](https://img.shields.io/badge/api-images.a11s.one-orange)
 
-The goal of [`stac_airphoto_bc`](https://github.com/NewGraphEnvironment/stac_airphoto_bc) is to serve georeferenced historical aerial photograph thumbnails for British Columbia as a [STAC](https://stacspec.org/) collection.  Currently covering the Neexdzii Kwa (Upper Bulkley River) watershed, the upper Wedzin Kwa (Morice River) floodplain and three small southeast BC areas, 20,999 photos spanning 1967--2019.  Queryable by location and time via [`rstac`](https://brazil-data-cube.github.io/rstac/) and [QGIS (v3.42+)](https://qgis.org/) at [https://images.a11s.one](https://images.a11s.one).
+The goal of [`stac_airphoto_bc`](https://github.com/NewGraphEnvironment/stac_airphoto_bc) is to serve georeferenced historical aerial photograph thumbnails for British Columbia as a [STAC](https://stacspec.org/) collection.  Currently covering the Neexdzii Kwa (Upper Bulkley River) watershed, the upper Wedzin Kwa (Morice River) floodplain and three small southeast BC areas, 21,080 photos spanning 1964--2019.  Queryable by location and time via [`rstac`](https://brazil-data-cube.github.io/rstac/) and [QGIS (v3.42+)](https://qgis.org/) at [https://images.a11s.one](https://images.a11s.one).
 
 <br>
 
@@ -172,7 +172,7 @@ knitr::include_graphics("fig/stac_qgis.png")
 
 ## Roadmap
 
-- **Area expansion** — the collection covers the Neexdzii Kwa watershed, the upper Wedzin Kwa (Morice River) floodplain and three small southeast BC areas (20,999 photos, 1967–2019). The pipeline is parameterized by AOI, so adding an area is mostly a fetch + georef + register cycle; a floodplain is read from its [stac-floodplains-bc](https://images.a11s.one/collections/stac-floodplains-bc) item.
+- **Area expansion** — the collection covers the Neexdzii Kwa watershed, the upper Wedzin Kwa (Morice River) floodplain and three small southeast BC areas (21,080 photos, 1964–2019). The pipeline is parameterized by AOI, so adding an area is mostly a fetch + georef + register cycle; a floodplain is read from its [stac-floodplains-bc](https://images.a11s.one/collections/stac-floodplains-bc) item.
 - **Measured placement beyond the validated area** — per-frame shifts, and most measured rotations, come from a validation against orthophotos in and around Neexdzii Kwa; a few rolls are measured from their own overlapping frames; elsewhere rotation follows a per-series default, labelled `assumed_by_series`, and frames stay where the catalogue puts them. A film roll with no measured rotation and no series default is not published until it has one or the other. Extending the measurement is how those labels change.
 - **Shared STAC-infrastructure direction** — improvements landing in the sister `stac_*_bc` repos (true-footprint geometry, uv-based Python dependency management, structured logging + benchmarking) apply here too.
 

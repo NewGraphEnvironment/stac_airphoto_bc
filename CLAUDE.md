@@ -12,16 +12,14 @@ STAC pipeline for BC historical air photos — fetch, georef, COG, S3, STAC cata
 
 ## Current State
 
-- 20,999 georeferenced thumbnail COGs, 1967–2019, in three regions counted by unique
+- 21,080 georeferenced thumbnail COGs, 1964–2019, in three regions counted by unique
   frame: the Neexdzii Kwa watershed (10,601), three small southeast BC AOIs (276), and
-  the upper Wedzin Kwa (Morice) ff04 floodplain, `morr_ff04` (12,552, of which 2,430 are
+  the upper Wedzin Kwa (Morice) ff04 floodplain, `morr_ff04` (12,633, of which 2,430 are
   also Neexdzii Kwa frames). 01 selects for `neexdzii_kwa` every published frame in its
-  window (basis `published`), so its selection holds MORR frames that miss the watershed
-- Built and awaiting the sync (#75): 81 `morr_ff04` frames on 1964 `bc4xxx` rolls, which makes
-  21,080 frames from 1964 on, and 36 published frames turned a half turn
-  (`research/collection_history.md`)
-- 69.5 GiB of thumbnails on S3 (`s3://stac-airphoto-bc`, 20,999 objects, measured
-  2026-12-05). Backups of `collection.json`, and from #23 on of every item JSON, are under
+  window (basis `published`), so its selection holds MORR frames that miss the watershed.
+  What each rebuild and publish did: `research/collection_history.md`
+- 69.7 GiB of thumbnails on S3 (`s3://stac-airphoto-bc`, 21,080 objects, measured
+  2026-12-25). Backups of `collection.json`, and from #23 on of every item JSON, are under
   `backup/`; `research/collection_history.md` lists them and what each rebuild did
 - Registered on pgstac via `images.a11s.one`
 - Versioned as a catalogue: a tag names a **published** state, cut when a sync publishes, never by a PR merge. `NEWS.md` carries `## Unreleased` until then; `pyproject.toml`'s `version` is not the release

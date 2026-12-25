@@ -34,13 +34,17 @@ counts that described it at the time. The current state, and the rules a run fol
   Neexdzii Kwa joined `neexdzii_kwa`'s selection with basis `published`, since 01 selects for
   it every published frame in its window (9,825 → 10,601; the overlap 1,654 → 2,430, measured
   from the ledgers). The total did not change.
-- **#75**, built 2026-12-24 on fly 0.24.3, not yet published: the 81 withheld `morr_ff04`
+- **#75**, built 2026-12-24 on fly 0.24.3, published 2026-12-25 as v1.4.0: the 81 withheld `morr_ff04`
   frames, on `bc4261` (28), `bc4262` (28), `bc4269` (15) and `bc4277` (10), all at rotation 270.
   `morr_ff04` selects 12,633 and the collection holds 21,080 items, from 1964 to 2019. 36
   published frames were warped again a half turn round: `bcc72` 125 to 129 (90 to 270) and
   `bc5688` 123 to 153 (180 to 0). Against a sha256 list taken before the build, their COGs,
   items and receipts and `collection.json` are the only published files that moved
-  (`rotation_placement.md`).
+  (`rotation_placement.md`). The sync uploaded those 117 COGs and every JSON; `stacs register
+  --mode drift` sent the 117 items (81 missing, 36 changed), `stacs verify` reads 21,080
+  published, 21,080 registered, 0 changed, no orphans, and the render check after the sync
+  reads 16 of 16 frames byte-identical, two on each changed roll. The bucket holds 21,080
+  thumbnails, 69.7 GiB, and 06 re-run the same day: the snapshot holds all 21,080 published ids (2026-12-25).
 
 ## Backups
 
@@ -58,6 +62,7 @@ collection and item JSONs from before each republish:
 | #53 | `backup/*20261204T145321*` |
 | #54 | `backup/*20261205T002313*` |
 | #52 | `backup/*20261217T212422*` |
+| #75 | `backup/*20261224T232938*` |
 
 ## Frames with no thumbnail URL
 

@@ -13,7 +13,7 @@ is to serve georeferenced historical aerial photograph thumbnails for
 British Columbia as a [STAC](https://stacspec.org/) collection.
 Currently covering the Neexdzii Kwa (Upper Bulkley River) watershed, the
 upper Wedzin Kwa (Morice River) floodplain and three small southeast BC
-areas, 20,999 photos spanning 1967–2019. Queryable by location and time
+areas, 21,080 photos spanning 1964–2019. Queryable by location and time
 via [`rstac`](https://brazil-data-cube.github.io/rstac/) and [QGIS
 (v3.42+)](https://qgis.org/) at <https://images.a11s.one>.
 
@@ -194,7 +194,7 @@ Browsing the airphoto collection in QGIS STAC Data Source Manager
 
 - **Area expansion** — the collection covers the Neexdzii Kwa watershed,
   the upper Wedzin Kwa (Morice River) floodplain and three small
-  southeast BC areas (20,999 photos, 1967–2019). The pipeline is
+  southeast BC areas (21,080 photos, 1964–2019). The pipeline is
   parameterized by AOI, so adding an area is mostly a fetch + georef +
   register cycle; a floodplain is read from its
   [stac-floodplains-bc](https://images.a11s.one/collections/stac-floodplains-bc)

@@ -27,7 +27,7 @@ counts them): run `/backlog-sweep` again, the backlog is not finished.
 |---|---|---|---|---|---|---|
 | - [x] 1 | #73 | 1, 2: repo front matter; CLAUDE.md and the scripts README (5 issues) | done: https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/77 | A | — | sonnet |
 | - [x] 2 | #74 | 3: georef code before the next build (5 issues) | done: https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/79 | B | — | opus |
-| - [ ] 3 | #75 | 4: the Morice floodplain gaps (2 issues) | open | B | 2 | fable then opus |
+| - [x] 3 | #75 | 4: the Morice floodplain gaps (2 issues) | done: https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/83 | B | 2 | fable then opus |
 | - [ ] 4 | #76 | 5: receipt follow-ups (2 issues) | **waiting** on a stacs release that maps crate's receipt mapping v1.2.0 or carries a raster fingerprint | C | — | opus |
 
 ## Order
@@ -75,7 +75,7 @@ stays. Ends with a fly 0.24.3 reuse check. Members: #70, #57, #59, #64, #68.
 
 ### 4. The Morice floodplain gaps
 
-- [ ] Carried by move 3, #75
+- [x] Carried by move 3, #75 (merged in https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/83, published as v1.4.0)
 
 **Touches:** `data-raw/rotation_roll.csv`, `data-raw/placement_frame.csv`, `data-raw/rotation_roll_overlap.csv`, `data-raw/rotation_calibrate-overlap.R`, `data-raw/tables_import-georef_validate.R`, `scripts/aoi.R`, `scripts/01_fetch.R`, `scripts/cog_render-beside.py`, `scripts/README.md`, `tests/test_aoi.R`, `tests/test_render_beside.py`, `data/reports/`, `README.Rmd`, `CLAUDE.md`, `research/rotation_placement.md`, `research/collection_history.md`, `NEWS.md`
 
