@@ -97,6 +97,8 @@ digest of every georef manifest value a receipt reads (`MANIFEST_READ`, not the 
 bytes, which hold columns no receipt reads), both taken before its first write
 (`data/cog_env.json`). 05 refuses to write receipts under any other, so after a lock
 bump, or a run of 02 that changed one of those values, 03 must run before 05 (#52).
+Each receipt records the lock's hash in `context`, so the first 05 after a lock bump
+rewrites every receipt, and so every item's receipt checksum, with no recipe moved (#84).
 A lock-only bump does not move `pipeline_sha` (#45), so 03 will not refuse to run:
 ```bash
 uv run python scripts/cog_rewrite-check.py   # ~11 min for 10,100 frames on 8 workers (2026-10); scales with the frame count
