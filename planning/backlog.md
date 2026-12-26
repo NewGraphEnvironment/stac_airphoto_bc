@@ -6,6 +6,12 @@ above the conventions marker (`head -481 CLAUDE.md | wc -c`); installed fly 0.24
 tag 0.24.3; stacs pinned at its newest tag v0.6.0, whose `register --dryrun` probes the API and
 the host; open work searched in the fly, stacs and crate repositories
 
+**Verified:** 2026-12-26 against 7 open issues · **Produced by:** a read of the four unbatched
+open issue bodies and their comments, after move 3 published as v1.4.0 · installed fly 0.24.3,
+fly's newest tag; stacs pinned at its newest tag v0.6.0, so move 4 still waits (the receipt
+mapping and the raster fingerprint are both open in stacs and crate) · open work searched in fly:
+the border mask and the rotation calibration each have an open issue, neither in flight
+
 How to use this file: `/backlog-sweep` writes it. Take the first move in **Moves** that is not
 ticked and not **waiting**; `/planning-init <umbrella>` plans it, one phase per batch, one PR.
 A move that waits only on other moves is `open`, with them in `waits on`; `**waiting**` is for
@@ -29,6 +35,7 @@ counts them): run `/backlog-sweep` again, the backlog is not finished.
 | - [x] 2 | #74 | 3: georef code before the next build (5 issues) | done: https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/79 | B | — | opus |
 | - [x] 3 | #75 | 4: the Morice floodplain gaps (2 issues) | done: https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/83 | B | 2 | fable then opus |
 | - [ ] 4 | #76 | 5: receipt follow-ups (2 issues) | **waiting** on a stacs release that maps crate's receipt mapping v1.2.0 or carries a raster fingerprint | C | — | opus |
+| - [ ] 5 | #87 | 6, 7, 8, 9: frames drawn wrong, rebuilt and published once (4 issues) | open: start here | A | — | fable then opus |
 
 ## Order
 
@@ -39,6 +46,10 @@ counts them): run `/backlog-sweep` again, the backlog is not finished.
 | 3 | #74 | georef code before the next build: #70, #57, #59, #64, #68 | 5 | pad roll neighbours to ±2 (moves the Neexdzii Kwa window, so a reuse check) or leave ±1 and check only | — | every member edits 02 or its helpers, so `pipeline_sha` moves once and one fly 0.24.3 reuse check covers them |
 | 4 | #75 | the Morice floodplain gaps: #60, #63 | 2 | how the five bc4xxx rolls are measured, and whether the series gets a default | — | both add withheld frames to `morr_ff04`, so one rebuild and one publish |
 | 5 | #76 | receipt follow-ups: #69, #71 | 2 | carry only the one stacs has released, if only one | — | one stacs pin bump, one rewrite check, one republish of item JSONs and receipts |
+| 6 | #87 | the backup guard before the next sync: #86 | 1 | — | — | the move's publish is the next sync, and the guard must count items alone before it runs |
+| 7 | #87 | rolls on an assumed rotation: #81 | 1 | which rolls to measure in this move, most doubtful first; a roll that measures off its default moves published frames | — | the same beside-a-digital-frame check as batch 8, and one rebuild and publish |
+| 8 | #87 | roll bc5688's positions: #82 | 1 | a shift per flight line in the placement table (corrected at its source and imported) or a flag on the items | — | measured against the same digital frames as batch 7; moves 31 published frames |
+| 9 | #87 | film collars kept: #78 | 1 | `srcnodata` for the 22 frames, a lower mask threshold, or leave them as a known issue | — | changes the pinned `fly_georef()` call, so a reuse check or regenerated GeoTIFFs, then the same publish |
 
 ### 1. Repo front matter
 
@@ -92,6 +103,52 @@ rebuilds `morr_ff04` on move 2's code and publishes. Members: #60, #63.
 Pins the stacs that implements either piece, links each item to its thumbnail, fingerprints each
 COG in its receipt, and republishes item JSONs and receipts; no COG changes. Waits on stacs and
 crate. Members: #69, #71.
+
+### 6. The backup guard before the next sync
+
+- [ ] Carried by move 5, #87
+
+**Touches:** `scripts/04_s3_upload.R`, `NEWS.md`
+
+Counts only the item JSONs at the top of the backup prefix, so the guard no longer counts the
+receipts folder as an item and passes with one item missing; optionally checks the receipts'
+count too. Lands before the move's sync. Members: #86.
+
+### 7. Rolls on an assumed rotation
+
+- [ ] Carried by move 5, #87
+
+**Touches:** `data-raw/rotation_calibrate-overlap.R`, `data-raw/rotation_roll_overlap.csv`, `scripts/aoi.R`, `tests/test_aoi.R`, `research/rotation_placement.md`
+
+Measures the rolls that publish on their series default, the 1972-73 305 mm rolls like `bcc72`
+first, from their own overlapping frames, then draws a frame of each beside a digital frame of the
+same ground. The gate is which rolls this move takes. Members: #81.
+
+### 8. Roll bc5688's positions
+
+- [ ] Carried by move 5, #87
+
+**Touches:** `data-raw/placement_frame.csv`, `data-raw/tables_import-georef_validate.R`, `research/rotation_placement.md`
+
+Measures two frames on each of the roll's three flight lines against digital frames of the same
+ground, checks whether the offset is frames numbered out of place along the line, and either
+shifts each line in the placement table or flags the items. Members: #82.
+
+### 9. Film collars kept
+
+- [ ] Carried by move 5, #87
+
+**Touches:** `scripts/02_georef.R`, `tests/test_aoi.R`, `research/build_checks.md`, `research/collection_history.md`, `CLAUDE.md`, `README.Rmd`, `README.md`
+
+Looks at the 22 frames fly's border mask declined on, decides how to drop their collar, and
+regenerates them. The move then rebuilds on every batch's change and publishes once. Members: #78.
+
+### Singles, tracks and closures, 2026-12-26
+
+- Placed: the four issues no move held (#78, #81, #82, #86) form move 5; move 4 keeps #69 and #71,
+  still waiting on stacs. No closures.
+- Lanes: move 5 shares `CLAUDE.md` and `NEWS.md` with move 4, which is waiting; neither needs the
+  other's code, so neither waits on the other.
 
 ## Singles
 
