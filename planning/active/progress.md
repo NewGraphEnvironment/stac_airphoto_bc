@@ -121,3 +121,4 @@ mandate; the merge stays with me.
 - Round 3 (against `281f7b7`): nothing in the code, one average in the notes stated as every frame's step.
   Rounds 2 and 3 both found the code clean, so it is frozen at `34eff7c` and Phase 6 starts. Round 4
   covers the notes the build adds, and the verdict is written after it
+- Phase 6 started 2026-12-28 16:27 UTC: 01 in three processes, logs in `data/logs/rebuild87/`
