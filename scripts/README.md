@@ -220,7 +220,7 @@ disk, so a re-run over a populated tree reports success for frames it did not wr
 |-----------|---------------|
 | R packages | `fly`, `fresh`, `flooded`, `terra`, `sf`, `dplyr`, `arrow`, `purrr`. fly 0.24.3 or later: `aoi_require_fly()` refuses an older one, and asserts that `dem` reaches `fly_filter()`, `fly_footprint()` and `fly_georef()`. Take the latest fly. |
 | Python (uv) | [uv](https://docs.astral.sh/uv/). `pyproject.toml` + `uv.lock` declare `pystac`, `rasterio`, `shapely`, `pyarrow`, and [`stacs`](https://github.com/NewGraphEnvironment/stacs) at the tag `pyproject.toml` pins; `uv run` builds `.venv/` on first use |
-| geopro | For pgstac registration: tailnet SSH to `root@geopro` with a key that logs in non-interactively. stacs runs on this machine and loads through `pypgstac` on the host; the database password stays there |
+| catalogue host | For pgstac registration: tailnet SSH to `<user>@<host>` with a key that logs in non-interactively. stacs runs on this machine and loads through `pypgstac` on the host; the database password stays there |
 | AWS CLI | Configured with write access to `s3://stac-airphoto-bc` |
 
 ## After the Pipeline

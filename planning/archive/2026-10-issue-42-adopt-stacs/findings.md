@@ -63,7 +63,7 @@ probe, so it proves less than `verify`). G5 and S2 declined with reasons in `tas
 - `stacs register --mode all --dryrun` (15:51:50Z): fetched collection.json, 10,100 to
   register, returned before the API and ssh probes (`register.py:461-467`).
 - `stacs register --mode drift`, no dryrun (15:51:53Z): API probe and ssh probe to
-  `root@geopro` passed, every body fetched and compared, "nothing to register -- already in
+  `<user>@<host>` passed, every body fetched and compared, "nothing to register -- already in
   sync", exit 0, 1m07s. No write.
 - **Not exercised** (A3): the remote load path (`env_file`, `workdir`, `path_prepend`, the PG
   exports, `uv run pypgstac`, `STACS_LOADED`). stac_dem_bc#49 did not exercise it either

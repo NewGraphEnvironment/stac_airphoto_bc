@@ -71,7 +71,7 @@ echo ""
 echo "=== DONE ==="
 cat <<'EOF'
 Register into pgstac to make it searchable. From the repo root; stacs reaches the
-STAC host (root@geopro) over ssh, upserts only, and deletes nothing:
+STAC host (<user>@<host>) over ssh, upserts only, and deletes nothing:
 
   uv run stacs register --config stacs.toml --mode all
   uv run stacs verify   --config stacs.toml

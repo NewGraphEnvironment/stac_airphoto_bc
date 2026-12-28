@@ -82,7 +82,7 @@ another). Source lines are v0.1.1 unless they name a file in this repo.
 | 1 | 27-28 | registered into pgstac with stacs | T | register.py:8-11 (ssh + `pypgstac load`) |
 | 2 | 55-56 | `05_stac_register.py` runs before the sync; pgstac registration after | T | run_pipeline.sh:55-60, heredoc 64-75 |
 | 3 | 77-79 | stacs pinned to a tag in environment.yml | T | environment.yml:23 `@v0.1.1` |
-| 4 | 79-81 | stacs.toml declares API, collection id, bucket, required `thumbnail`, STAC host `root@geopro` over the tailnet | T | stacs.toml:11-13,18,30 |
+| 4 | 79-81 | stacs.toml declares API, collection id, bucket, required `thumbnail`, STAC host `<user>@<host>` over the tailnet | T | stacs.toml:11-13,18,30 |
 | 5 | 81-83 | the test pins collection id, bucket and asset key to `05_stac_register.py` | T | test_stacs_config.py:68-77; mutation above |
 | 6 | 82-83 | API and host are in no module, so only a live run checks them | T | no `a11s`/`geopro` in 05_stac_register.py (grep); `--dryrun` skips both probes (register.py:461-474) |
 | 7 | 85 | `stacs register --config stacs.toml --mode all` | T, runs | cli.py:293-300; dryrun measured |
@@ -111,7 +111,7 @@ another). Source lines are v0.1.1 unless they name a file in this repo.
 | 25 | 67 | ... and runs `stacs audit` over items shaped like ours | T | test:116-125 `stacs_main(["audit", ...])` |
 | 26 | 98-100 | re-register with `stacs register --config stacs.toml --mode all` | T, runs | cli.py:297 |
 | 27 | 222 | Python env has stacs at the tag environment.yml pins | T | environment.yml:23 |
-| 28 | 223 | tailnet ssh to `root@geopro` with a key that logs in non-interactively | T | register.py:278 `BatchMode=yes` |
+| 28 | 223 | tailnet ssh to `<user>@<host>` with a key that logs in non-interactively | T | register.py:278 `BatchMode=yes` |
 | 29 | 223 | stacs runs here and loads through `pypgstac` on the host | T | register.py:263-264, 319 |
 | 30 | 223 | the database password stays on the host | T | register.py:257-262 (`password_env` expanded remotely, no `--dsn`) |
 | 31 | 228 | register after the S3 sync, from the repo root | T | config path is relative |
@@ -136,7 +136,7 @@ another). Source lines are v0.1.1 unless they name a file in this repo.
 | # | line | claim | verdict | source |
 |---|---|---|---|---|
 | 47 | 16 | "Registration runs BEFORE the S3 sync" | **P** (true of `05_stac_register.py`; contradicts line 65's pgstac registration) | Finding 3 |
-| 48 | 65-66 | from the repo root; stacs reaches the STAC host (`root@geopro`) over ssh | T | register.py:278; stacs.toml:30 |
+| 48 | 65-66 | from the repo root; stacs reaches the STAC host (`<user>@<host>`) over ssh | T | register.py:278; stacs.toml:30 |
 | 49 | 66 | upserts only and deletes nothing | T | as #13 |
 | 50 | 68-69 | the two commands | T, run | as #7, #8 |
 | 51 | 71-73 | drift compares bodies, sends the collection and only items lacking or different, which includes every item this run rebuilt | T in effect (an item rebuilt byte-identically is not sent, and needs no sending) | register.py:505, 565 |
@@ -164,7 +164,7 @@ another). Source lines are v0.1.1 unless they name a file in this repo.
 | 63 | 16-17 | every item carries its thumbnail COG; `visual` and metadata assets only where they exist | T | 05_stac_register.py:205 (always), 217 (`visual` conditional) |
 | 64 | 21 | host shared with stac_dem_bc: same machine, database and loader | T | stac_dem_bc `origin/main:stacs.toml` [transport] identical |
 | 65 | 22 | MagicDNS over the tailnet, root-only | T | an internal issue body: `/root/.ssh/authorized_keys`, no user account |
-| 66 | 23-24 | reserved IP is the same machine: `stacs register --config stacs.toml --host root@146.190.12.8 --mode all` | T, parses | cli.py:263 `--host`; `dig images.a11s.one` = 146.190.12.8 |
+| 66 | 23-24 | reserved IP is the same machine: `stacs register --config stacs.toml --host <user>@<host> --mode all` | T, parses | cli.py:263 `--host`; `dig images.a11s.one` = `<address>` |
 | 67 | 25-34 | the transport keys | T, accepted | cli.py:32-33 `CONFIG_KEYS`; `pypgstac` a list (cli.py:123) |
 
 ### tests/test_stacs_config.py

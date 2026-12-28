@@ -30,7 +30,7 @@ Live, read-only, 2026-10-07, with the committed `stacs.toml`:
   tree only.
 - `stacs verify`: IN SYNC, 10,100/10,100, 0 missing / orphaned / changed, collection
   `same`, 1m11s. The verify line the script prints, run verbatim: IN SYNC, exit 0.
-- `stacs register --mode drift`: the API probe and the ssh probe to `root@geopro` passed,
+- `stacs register --mode drift`: the API probe and the ssh probe to `<user>@<host>` passed,
   nothing to register, 1m07s, no write.
 - **Not exercised:** the remote `pypgstac` load path. The first real `--mode all` is its
   first live test, here and for stac_dem_bc.
