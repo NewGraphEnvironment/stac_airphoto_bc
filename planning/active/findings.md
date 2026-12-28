@@ -69,8 +69,8 @@ the 2019 and the 2013 digital frames, apart. Rotation 0 wins on 30 of 31 against
 270) and on 29 of 31 against 2013 (134 and 137 do not).
 
 - **A first version compared one film frame with one digital frame at the footprint's own scale and
-  found nothing** (best scores 0.10 to 0.15 at every turn). The footprints are 4 to 7% too large
-  against 2019, and a frame that much too large matches nowhere. With scale and bearing free the
+  found nothing** (best scores 0.10 to 0.15 at every turn). The best scale against 2019 is 0.88 to 1.02,
+  median 0.94. With scale and bearing free the
   same frames score 0.2 to 0.34 against at most 0.18 elsewhere.
 - Control: frame 136 gives 1,752 m (2019) and 1,667 m (2013), nearly due north. Move 3 had 1,554,
   1,609 and 1,678 m from single digital frames.
@@ -141,4 +141,4 @@ Pictures: `data/logs/render/20261228-rotation/` (`a` to `d`: frame | valley floo
 
 **Seen on the way, not fixed here:** `bc7483` 268 and 274 lie about 1.0 and 1.2 km off the ground the
 2012 frames show, `bc7328` 239 about 1.4 km and `bc7434` 124 about 1.9 km. `bc5688`'s footprints are
-also 4 to 7% too large.
+also too large, by a median of 6% against 2019.

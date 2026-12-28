@@ -110,7 +110,7 @@ The most doubtful of the 243 that did. 229 still take a default (#88).
 | `bc7327`, `bc7329`, `bc7361`, `bc7483` | 1971, 1973 | 3, 2, 2 and 2, all 90, on one bearing | not decided; pictures match at 90, so they stay assumed |
 | `bc5675` | 1975 | 2 of 6, both 0 | 0; published at 90 until then |
 | `bcc74` | 1972 | 2 of 5, both 270 | 270; published at 90 until then |
-| `bc5674` | 1975 | 4 of 6, all 0, on one bearing | not decided; **0** by eye, `reviewed` |
+| `bc5674` | 1975 | 4 of 6, all 0, on two bearings 85° apart, short of the 90° fly asks | not decided; **0** by eye, `reviewed` |
 | `bcc73` | 1972 | 0 of 2, both best at 270 | not decided; **270** by eye, `reviewed` |
 
 Each roll was also drawn, or scored at all four turns, beside another frame of the same ground: a
@@ -132,8 +132,9 @@ covers that value.
 The catalogue puts the roll's 31 published frames (1975, 123 to 153) 1.3 to 2.0 km south of the ground
 they show. `data-raw/placement_measure-digital.py` lays each on the 2013 and on the 2019 digital
 frames of the same ground, over every shift up to 2.5 km, at all four turns, and over a small range of
-scales and bearings. That range is what makes it work: the footprints are 4 to 7% too large, and at
-their own size the same frames match nowhere.
+scales and bearings. Most footprints are too large: the best scale against 2019 is 0.88 to 1.02, median
+0.94 (0.88 against 2013, where the search stops). A first version that held the size fixed found no
+clear match on any of the five frames it was tried on.
 
 | line | frames | mean shift east, north (m) | farthest two frames apart (m) | off a steady change along the line, at most (m) |
 |---|---:|---|---:|---:|

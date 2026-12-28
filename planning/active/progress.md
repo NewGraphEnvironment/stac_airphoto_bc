@@ -116,3 +116,5 @@ mandate; the merge stays with me.
 - Phase 6's scripts are written, in `data/logs/scratch87/`: `p6_01.sh` (01, three processes), then
   `p6_window.py` (what moved, per roll) and `p6_window.py --move` (moves the GeoTIFFs aside), then
   `p6_rest.sh` (02, 03, 05, validate; it refuses if the code moved since 01)
+- Round 2 (against `34eff7c`): nothing in `scripts/`, `data-raw/` or `tests/`; three claims in the prose
+  stated more firmly than the tables support, reworded

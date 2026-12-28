@@ -392,7 +392,7 @@ which stamps the source commit on line 1 of each CSV; correct a value there, nev
 - 22 frames (`bc89069` 16, `bcb01002` 5, `bcc07062` 1) keep their black film collar: fly's border mask declines on
   them, and `srcnodata = "0"` was tried and dropped, since it makes holes in dark ground
   (#78, `research/build_checks.md`)
-- 229 published rolls still take a series rotation nobody checked, and one that did (`bcb00003`) was a half
+- 229 published rolls still take a series rotation, few of them ever looked at, and one that did (`bcb00003`) was a half
   turn out (#88). Film is a safe reference for another roll only when its own rotation is known
 - Frames whose footprint reaches the AOI but have no thumbnail URL in the catalogue are ledgered `no_thumbnail_url` and not published (counts per AOI: `research/collection_history.md`)
 - `2073143` and `2073144` (`bcd13305` 100 and 101) are `georef_failed` at every build until fly sizes them: the catalogue links no calibration, and fly's focal-length 92 fallback is another camera's shape (NewGraphEnvironment/fly#121; `research/collection_history.md`)
