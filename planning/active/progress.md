@@ -122,3 +122,12 @@ mandate; the merge stays with me.
   Rounds 2 and 3 both found the code clean, so it is frozen at `34eff7c` and Phase 6 starts. Round 4
   covers the notes the build adds, and the verdict is written after it
 - Phase 6 started 2026-12-28 16:27 UTC: 01 in three processes, logs in `data/logs/rebuild87/`
+- 01 finished 2026-12-28 21:41 UTC, rc 0 in all three processes. Windows agree on all 3,752 shared
+  frames. `p6_window.py`: 1,182 published frames changed, all expected, none unexpected: 21 turned
+  (`bc5674`, `bc5675`, `bcc73`, `bcc74`, `bcb00003`), 1,161 by label or shift only. Those 1,161
+  GeoTIFFs are in `data/_pre87/georef`; the ids are in `data/_pre87/expected_changed.txt`
+- 21:42 UTC: `p6_rest.sh` started (02, 03, 05 with `--require-all-published`, validate). Each step
+  writes `data/logs/rebuild87/<step>.log` and its start and end times. It never uploads
+- `data/reports/*.md` stay uncommitted until 02 ends: 01 counts `2073143` and `2073144` as selected,
+  and 02 ledgers them `georef_failed`
+- **Next:** COG hashes against `data/_pre87/stac_sha256.txt`, the pictures, then Phase 7

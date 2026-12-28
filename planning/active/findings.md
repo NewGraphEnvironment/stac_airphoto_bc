@@ -142,3 +142,10 @@ Pictures: `data/logs/render/20261228-rotation/` (`a` to `d`: frame | valley floo
 **Seen on the way, not fixed here:** `bc7483` 268 and 274 lie about 1.0 and 1.2 km off the ground the
 2012 frames show, `bc7328` 239 about 1.4 km and `bc7434` 124 about 1.9 km. `bc5688`'s footprints are
 also too large, by a median of 6% against 2019.
+
+### The test suites, run in parts (2026-12-28)
+
+`tests/test_aoi.R` spends most of its time starting worker clusters, about 30 s each on a busy
+machine. Run as 7 independent parts it takes 75 to 106 s against 272 s, with every assertion
+accounted for; the Python suite, one process a file, 57 s against 163 s. The two runners are helpers
+under the ignored `data/logs/scratch87/`, so they are not in the repo.
