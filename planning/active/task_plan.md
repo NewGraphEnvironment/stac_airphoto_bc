@@ -188,18 +188,18 @@ What exploration found, which shaped the phases:
 
 ## Phase 6: one rebuild, on the build machine
 
-- [ ] Install `fresh`'s current release and report the versions
-- [ ] Copy to `data/_pre87/`: `window`, `select`, `reports`, the manifest, `reuse_checked.csv`, every
+- [x] Install `fresh`'s current release and report the versions (0.66.0 to 0.67.0; fly 0.24.3 unchanged)
+- [x] Copy to `data/_pre87/`: `window`, `select`, `reports`, the manifest, `reuse_checked.csv`, every
       item JSON and receipt, `collection.json`, and a sha256 list of every file in `data/stac`
-- [ ] `Rscript scripts/01_fetch.R` for every AOI (about four hours; it reads the live
+- [ ] `Rscript scripts/01_fetch.R` for every AOI, as three processes at once (`neexdzii_kwa`; `morr_ff04`; the three `se_*`), since each AOI writes its own files (about four hours in one; it reads the live
       floodplain item first)
 - [ ] `uv run python scripts/window_agree-check.py --snapshot data/_pre87/window`: the
       only rows that changed are the measured rolls' rotation and label and `bc5688`'s 31
       shifts and labels; list the count per roll with a
       comparison of the two folders (the check prints 20 lines and exits 1, as expected here;
       a frame in two windows is listed twice)
-- [ ] Move aside the GeoTIFFs of each roll newly `measured` at an unchanged value and of
-      `bc5688` 123 to 153, leaving their COGs, so 02 regenerates them
+- [ ] Move aside the GeoTIFFs of each roll newly `measured` at an unchanged value (`bc7328`, `bc7359`,
+      `bc7360`, `bc7362`, `bc7363`, `bc7364`, `bc7381`, `bc7434`, `bc7481`) and of `bc5688` 123 to 153, leaving their COGs, so 02 regenerates them
 - [ ] `Rscript scripts/02_georef.R`, `uv run python scripts/03_cog.py`,
       `uv run python scripts/05_stac_register.py --require-all-published`,
       `uv run python scripts/stac_validate.py`. Never `run_pipeline.sh` or
@@ -215,7 +215,7 @@ What exploration found, which shaped the phases:
 
 ## Phase 7: the record
 
-- [ ] `research/rotation_placement.md`: the 17 rolls' results and pictures, `bc5688`'s
+- [x] `research/rotation_placement.md`: the 17 rolls' results and pictures, `bc5688`'s
       offsets per line, the numbering-slip answer, the new `roll_model` counts
 - [ ] `research/collection_history.md` (the build and its counts) and
       `research/build_checks.md` (`srcnodata` and the reuse check, if kept)

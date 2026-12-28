@@ -386,6 +386,14 @@ which stamps the source commit on line 1 of each CSV; correct a value there, nev
 
 ### Known issues
 
+- **A changed rotation label or placement shift does not reach a COG by itself** (#87): 02's reuse key holds neither, so it
+  keeps the GeoTIFF, and 03 then refuses the reused frame. Move those frames' GeoTIFFs aside, not
+  their COGs, after 01 and before 02. A changed rotation *value* is in the key and needs nothing
+- 22 frames (`bc89069` 16, `bcb01002` 5, `bcc07062` 1) keep their black film collar: fly's border mask declines on
+  them, and `srcnodata = "0"` was tried and dropped, since it makes holes in dark ground
+  (#78, `research/build_checks.md`)
+- 229 published rolls still take a series rotation nobody checked, and one that did (`bcb00003`) was a half
+  turn out (#88). Film is a safe reference for another roll only when its own rotation is known
 - Frames whose footprint reaches the AOI but have no thumbnail URL in the catalogue are ledgered `no_thumbnail_url` and not published (counts per AOI: `research/collection_history.md`)
 - `2073143` and `2073144` (`bcd13305` 100 and 101) are `georef_failed` at every build until fly sizes them: the catalogue links no calibration, and fly's focal-length 92 fallback is another camera's shape (NewGraphEnvironment/fly#121; `research/collection_history.md`)
 - **PAT-B files are linked, not parsed** (#21): they come in several spellings and keys,
@@ -407,7 +415,7 @@ which stamps the source commit on line 1 of each CSV; correct a value there, nev
   disarms fly's refusal**: a wrong value writes a valid GeoTIFF turned a quarter or half
   turn with `success = TRUE`. So it is measured or series-assumed per roll, labelled, never
   derived per frame, and a frame with **no bearing** is withheld as `no_bearing`. `bc5xxx`
-  rolls flown 1975-76 take 90 but have no reliable default, and every one is listed in the
+  rolls flown 1975-76 take 90 but have no reliable default (three of five known are 0), and every one is listed in the
   AOI report for review by eye. `roll_model` placements are extrapolated past what was measured.
   The reasoning and the counts: `research/rotation_placement.md`.
 - **`scripts/run_pipeline.sh` and `scripts/test_pipeline.R` both end in the S3

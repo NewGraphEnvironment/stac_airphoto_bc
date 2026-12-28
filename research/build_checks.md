@@ -63,6 +63,21 @@ recorded two pairs into 0.24.3: from 0.19.0 (9,828 frames) and from 0.24.2 (11,1
 
 R prints only a count past 50, so read them with `options(warn = 1)`.
 
+**`srcnodata = "0"` for those 22 was tried and dropped** (2026-12-28, #78). fly applies it only where
+the mask declined, so it would have reached them alone. Warped into a temp folder without it, all 22
+match the published build's GeoTIFF byte for byte; with it:
+
+| roll | frames | what happens | exactly-black pixels in the middle 80% of the thumbnail |
+|---|---:|---|---:|
+| `bc89069` | 16 | most of the collar goes, and shaded forest is speckled with holes | 311 to 6,711 (0.03 to 0.67%) |
+| `bcb01002` | 5 | the collar stays, with ragged scraps cut out of it | 8 to 43 |
+| `bcc07062` | 1 | part of the collar goes, and dark ground is speckled | 231 |
+
+A JPEG collar is near black, not black, and `srcnodata` matches one value exactly. None of the 117
+frames written between 2026-12-22 and 2026-12-28 had its mask declined, so the 22 are all of them.
+A change that moves only some rasters fails the reuse check by design, and a failure withdraws every
+recorded fly pair: take those frames out of the manifest first, and prove them apart.
+
 **Dry run** of 01, 02, 03 and 05 for every AOI, on a copy-on-write clone of `data/`:
 
 | stage | result |

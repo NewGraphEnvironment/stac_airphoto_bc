@@ -91,3 +91,19 @@ mandate; the merge stays with me.
   folded into `task_plan.md`
 - Phase 1 done: the upload's backup guard compares ids. On the real v1.4.0 listing (20,999 items,
   one `PRE receipts/` line) with one item taken out, the old guard passes and the new one refuses
+- Phase 2 done: 26 rolls measured in 68 minutes. 11 of the 17 decided (`bc5675` to 0 and `bcc74` to 270
+  move; nine stay at 90, now `measured`). `bc5674` to 0 and `bcc73` to 270 by eye, and `bcb00003`
+  (not one of the 17) to 270 by eye: the owner, same day
+- Phase 3 done: all 31 `bc5688` frames measured; each moves by its own shift (30) or its line's (147).
+  Upstream pull request #57 in the private orthophoto catalogue holds the inputs; both tables here are
+  imported from its commit `c62d0ad`, so it merges by merge commit, first or together
+- Phase 4 done: `srcnodata` dropped, so no reuse check
+- Filed #88: check the 229 rolls still on an assumed rotation against the terrain
+- Suites: 345 R assertions in 85 s run as parallel parts (`data/logs/scratch87/aoi_split.py`, which
+  fails if any assertion in the file did not run; the file alone takes 270 s here), 246 Python tests
+- **Now, Phase 5:** `/code-check branch` round 1 was spawned at 16:00 UTC against `59617ab`; it writes
+  `review-round1.md`. `data/logs/scratch87/cc_prep.sh <round>` prepares a round. Nothing under
+  `scripts/` or `data-raw/` may change once 01 starts
+- `data/_pre87/` holds the before copy; its `stac_sha256.txt` appears when the hash job ends
+- **Then Phase 6.** Frames expected to change: the rolls above that are newly `measured` or `reviewed`,
+  and `bc5688`'s 31. Every item and receipt also changes by the lock hash (#84)
