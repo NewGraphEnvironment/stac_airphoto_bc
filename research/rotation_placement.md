@@ -97,7 +97,9 @@ rotation:
 So the lesson for a review by eye: judge a rotation on something with no symmetry, a bend, a
 junction or a shoreline, never on a straight line.
 
-### The 17 rolls that published on a default (2026-12-28, #81)
+### 17 of the rolls that published on a default (2026-12-28, #81)
+
+The most doubtful of the 243 that did. 229 still take a default (#88).
 
 | roll | year | decisive lines | result |
 |---|---|---|---|

@@ -36,7 +36,8 @@ SERIES_ROLLS <- c("bc4260", "bc4261", "bc4262", "bc4269", "bc4277")
 # Published at 90 on the series assumption, and at another value in fly's table. It gets a
 # row only if this run gives fly's value.
 CHECK_ROLLS <- "bcc72"
-# Every other roll that publishes on a series default (#81). One that decides gets a row at
+# The 17 rolls #81 lists, the most doubtful of the 243 that published on a series default
+# (the rest are #88). One that decides gets a row at
 # whatever value it decides, so it is looked at beside a digital frame before the row is
 # committed: this measurement cannot see a mirrored scan, and has been wrong (FALSE_LEGS).
 ASSUMED_ROLLS <- c("bcc73", "bcc74", "bc7434", "bc7481", "bc7483",            # 1972-73, 305 mm

@@ -107,3 +107,6 @@ mandate; the merge stays with me.
 - `data/_pre87/` holds the before copy; its `stac_sha256.txt` appears when the hash job ends
 - **Then Phase 6.** Frames expected to change: the rolls above that are newly `measured` or `reviewed`,
   and `bc5688`'s 31. Every item and receipt also changes by the lock hash (#84)
+- `/code-check branch` round 1 (against `59617ab`): one bug in the confidence rule, which moves none of
+  the 31 corrections, one wrong count and two stale comments. All fixed. The Python suite runs as one process a file,
+  57 s against 163 s (`data/logs/scratch87/py_split.sh`)

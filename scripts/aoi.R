@@ -2231,8 +2231,8 @@ aoi_terrain_lines <- function(ledger) {
 #'
 #' The point of `rotation_source` is that assumed frames can be found and checked
 #' by eye, so the report names the rolls rather than counting them: every roll at
-#' `assumed_by_series` or `disputed`, and the 1975-76 `bc5xxx` rolls, whose three
-#' measured neighbours disagree, as "review each".
+#' `assumed_by_series` or `disputed`, and the 1975-76 `bc5xxx` rolls, whose five
+#' known neighbours disagree, as "review each".
 aoi_provenance_lines <- function(ledger) {
   sel <- ledger[ledger$rejected_reason == "selected", ]
   if (!nrow(sel)) return("No frames selected.")

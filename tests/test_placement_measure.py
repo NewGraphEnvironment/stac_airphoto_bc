@@ -49,7 +49,7 @@ def test_the_returned_shift_moves_the_film_frame_onto_its_ground():
     col = (film[2] + r["shift_x_m_3005"] - W) / pm.RES_M
     row = (N - (film[3] + r["shift_y_m_3005"])) / pm.RES_M
     assert (round(row), round(col)) == (80, 90)
-    assert pm.confident([r])
+    assert pm.confident([{**r, "survey": "2019"}])
 
 
 def test_a_frame_too_large_and_off_its_bearing_is_still_found():
@@ -66,29 +66,37 @@ def test_a_frame_scanned_a_quarter_turn_out_is_reported_at_its_turn_and_not_used
     (a, m, west, north), ref = pair()
     r = pm.measure((np.rot90(a), np.rot90(m), west, north), ref)  # drawn 90 anticlockwise
     assert r["turn"] == 90
-    assert not pm.confident([r])
+    assert not pm.confident([{**r, "survey": "2019"}])
 
 
 def test_unrelated_ground_gives_no_confident_answer():
     rows = [pm.measure(*pair(seed_film=s, seed_ref=s + 10)) for s in (1, 2)]
-    assert not pm.confident(rows)
-    assert not any(pm.confident([r]) for r in rows)
+    assert not pm.confident([{**r, "survey": v} for r, v in zip(rows, pm.SURVEYS)])
+    assert not any(pm.confident([{**r, "survey": "2019"}]) for r in rows)
 
 
-def row(x, y, turn=0, score=0.2, other=0.18):
-    return {"turn": turn, "shift_x_m_3005": x, "shift_y_m_3005": y, "score_elsewhere": other,
+def row(x, y, turn=0, score=0.2, other=0.18, survey="2019"):
+    return {"survey": survey, "turn": turn, "shift_x_m_3005": x, "shift_y_m_3005": y, "score_elsewhere": other,
             **{f"score_{t}": score if t == turn else other for t in pm.TURNS}}
 
 
+def other(*args, **kw):
+    return row(*args, survey="2013", **kw)
+
+
 @pytest.mark.parametrize("rows, want", [
-    ([row(0, 1600), row(90, 1650)], True),                             # two weak ones agree
-    ([row(0, 1600), row(400, 1600)], False),                           # two weak ones do not
-    ([row(0, 1600, score=0.3), row(900, 0)], True),                    # one clear, one weak
-    ([row(0, 1600, score=0.3), row(900, 0, score=0.3)], False),        # two clear, apart
-    ([row(0, 1600, score=0.3), row(220, 1600, score=0.3)], True),      # two clear, a survey apart
-    ([row(0, 1600), row(220, 1600)], False),                           # two weak, a survey apart
-    ([row(0, 1600)], False),                                           # one weak one
-    ([row(0, 1600, turn=90, score=0.3), row(0, 1600, turn=90)], False),  # another turn
+    ([row(0, 1600), other(90, 1650)], True),                             # two weak ones agree
+    ([row(0, 1600), other(400, 1600)], False),                           # two weak ones do not
+    ([row(0, 1600, score=0.3), other(900, 0)], True),                    # ours clear, the other weak
+    ([row(900, -900), other(0, 1600, score=0.3)], False),                # the other clear, ours elsewhere
+    ([row(200, 1600), other(0, 1600, score=0.3)], True),                 # the other clear, ours with it
+    ([row(0, 1600, turn=90), other(0, 1600, score=0.3)], False),         # the other clear, ours turned
+    ([other(0, 1600, score=0.3)], False),                                # no row of ours to use
+    ([row(0, 1600, score=0.3), other(900, 0, score=0.3)], False),        # two clear, apart
+    ([row(0, 1600, score=0.3), other(220, 1600, score=0.3)], True),      # two clear, a survey apart
+    ([row(0, 1600), other(220, 1600)], False),                           # two weak, a survey apart
+    ([row(0, 1600)], False),                                             # one weak one
+    ([row(0, 1600, turn=90, score=0.3), other(0, 1600, turn=90)], False),  # another turn
     ([], False),
 ])
 def test_confident(rows, want):

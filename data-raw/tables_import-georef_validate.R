@@ -8,8 +8,10 @@
 #
 #   data-raw/rotation_roll.csv     one row per film roll whose scanning rotation was
 #                                  measured there
-#   data-raw/placement_frame.csv   one row per catalogue frame on those rolls: the
-#                                  translation to apply to its georeferenced footprint
+#   data-raw/placement_frame.csv   one row per catalogue frame on the rolls that repo's area
+#                                  touches: the translation to apply to its georeferenced
+#                                  footprint. A roll outside that area, whose rotation was
+#                                  set by eye, has none
 #
 # Reduced on purpose. The source tables carry reviewer notes and per-roll diagnostics that
 # stay private; what ships here is the value, where it came from, and the source commit,

@@ -14,7 +14,8 @@ after the merge, as in move 3.
 
 ## Decided at the gate
 
-By the owner, 2026-12-27:
+By the owner, 2026-12-27 (the 17 were called "all" the rolls on a default; review round 1 counted 243,
+of which 229 remain, #88):
 
 - **Rolls (#81): all 17 that publish on a default.** The five 1972-73 rolls (`bcc73`,
   `bcc74`, `bc7434`, `bc7481`, `bc7483`; 102 published frames), `bc5674` and `bc5675`

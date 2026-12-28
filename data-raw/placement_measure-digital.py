@@ -177,9 +177,10 @@ def measure(film: tuple, ref: tuple) -> dict:
 
 
 def confident(rows: list[dict]) -> bool:
-    """Whether one frame's rows give an answer that may be used: at the turn it is published
-    at, and either a survey stands clear by `MARGIN` of every other turn and place, or two that
-    do not stand clear give the same shift.
+    """Whether one frame's `SHIFT_SURVEY` row, the one `shifts()` uses, may be used: at the turn
+    the frame is published at, and either a survey stands clear by `MARGIN` of every other turn
+    and place, or two that do not stand clear give the same shift. The `SHIFT_SURVEY` row is
+    held to the answer whichever survey stands clear, so another survey cannot vouch for it.
 
     Two surveys that both stand clear have found the same ground if they are within
     `SURVEYS_M`: over frames 123 and 141 to 146 each is unmistakable, and they are 205 to
@@ -189,10 +190,11 @@ def confident(rows: list[dict]) -> bool:
         return r[f"score_{r['turn']}"] - max(others) >= MARGIN
 
     sure = [r for r in rows if clear(r)]
-    use, within = (sure, SURVEYS_M) if sure else (list(rows), SAME_M)
+    ours = [r for r in rows if r["survey"] == SHIFT_SURVEY]
+    use, within = (sure + ours, SURVEYS_M) if sure else (list(rows), SAME_M)
     apart = max((np.hypot(p["shift_x_m_3005"] - q["shift_x_m_3005"],
                           p["shift_y_m_3005"] - q["shift_y_m_3005"]) for p in use for q in use), default=0)
-    return bool((sure or len(use) > 1) and all(r["turn"] == 0 for r in use) and apart <= within)
+    return bool(ours and (sure or len(use) > 1) and all(r["turn"] == 0 for r in use) and apart <= within)
 
 
 def shifts(rows: list[dict]) -> list[dict]:
