@@ -1,6 +1,6 @@
 # se_b — Southeast BC B
 
-Generated 2026-12-24
+Generated 2026-12-28
 
 ## Summary
 
@@ -40,8 +40,9 @@ Generated 2026-12-24
 
 |rotation_source   | frames|
 |:-----------------|------:|
-|assumed_by_series |    166|
-|measured          |      5|
+|assumed_by_series |    135|
+|measured          |     17|
+|reviewed          |     19|
 
 |placement_source | frames|
 |:----------------|------:|
@@ -53,7 +54,7 @@ Generated 2026-12-24
 |implausible         |      5|
 |reported            |    160|
 
-- Rolls at `assumed_by_series`: `bc5674`, `bc5675`, `bc7434`, `bc77033`, `bc77034`, `bc77108`, `bc78107`, `bc78142`, `bc79058`, `bc80055`, `bc80108`, `bc81034`, `bc81035`, `bc81106`, `bc82035`, `bc88029`, `bc88030`, `bcb00003`, `bcb93015`, `bcb93018`, `bcb95088`, `bcc04024`, `bcc04025`, `bcc05001`, `bcc273`, `bcc73`, `bcc74`, `bcc837`, `bcc838`, `bcc839`
+- Rolls at `assumed_by_series`: `bc77033`, `bc77034`, `bc77108`, `bc78107`, `bc78142`, `bc79058`, `bc80055`, `bc80108`, `bc81034`, `bc81035`, `bc81106`, `bc82035`, `bc88029`, `bc88030`, `bcb93015`, `bcb93018`, `bcb95088`, `bcc04024`, `bcc04025`, `bcc05001`, `bcc273`, `bcc837`, `bcc838`, `bcc839`
 - Rolls at `disputed`: none
 - `bc5xxx` rolls flown 1975-76, **review each by eye**: `bc5674`, `bc5675`
 

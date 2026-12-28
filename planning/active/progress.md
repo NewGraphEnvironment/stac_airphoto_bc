@@ -134,3 +134,9 @@ mandate; the merge stays with me.
 - `NEWS.md`, `README.md` and `index.html` done while 02 runs. The comparison is written:
   `uv run --locked python data/logs/scratch87/p6_compare.py`, after `p6_rest.sh` ends with rc 0
   for all four steps. It hashes every file in `data/stac` and exits 1 on anything unexpected
+
+### 02 done, 03 running (2026-12-28 23:10 UTC)
+
+- 02 ended 22:59:51 UTC, rc 0. It wrote 1,182 GeoTIFFs, the number expected (21 turned, 1,161 moved aside), and reused the rest.
+- `data/reports/` no longer changes, so it is committed here. The two `bcd13305` frames are back to `georef_failed`, as at every build.
+- 03 started 22:59:51 UTC: 21,080 COGs on 8 workers. 05 and the validation follow in the same script, then `p6_compare.py`.
