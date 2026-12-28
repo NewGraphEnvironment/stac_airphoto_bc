@@ -131,3 +131,6 @@ mandate; the merge stays with me.
 - `data/reports/*.md` stay uncommitted until 02 ends: 01 counts `2073143` and `2073144` as selected,
   and 02 ledgers them `georef_failed`
 - **Next:** COG hashes against `data/_pre87/stac_sha256.txt`, the pictures, then Phase 7
+- `NEWS.md`, `README.md` and `index.html` done while 02 runs. The comparison is written:
+  `uv run --locked python data/logs/scratch87/p6_compare.py`, after `p6_rest.sh` ends with rc 0
+  for all four steps. It hashes every file in `data/stac` and exits 1 on anything unexpected
