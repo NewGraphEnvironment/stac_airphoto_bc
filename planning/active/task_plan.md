@@ -124,21 +124,21 @@ What exploration found, which shaped the phases:
 
 ## Phase 3: roll bc5688's positions (#82, batch 8)
 
-- [ ] Before building: the backlog's members re-check for batch 8, as /planning-init step 4 gives it
-- [ ] Tests first (`tests/`, pytest): a measurement of one COG's offset against another by
+- [x] Before building: the backlog's members re-check for batch 8, as /planning-init step 4 gives it
+- [x] Tests first (`tests/`, pytest): a measurement of one COG's offset against another by
       correlation recovers a known shift on a synthetic pair, and gives no confident answer
       on an unrelated pair
-- [ ] `data-raw/placement_measure-digital.py`: reads `bc5688` from `data/raw/georef/`
+- [x] `data-raw/placement_measure-digital.py`: reads `bc5688` from `data/raw/georef/`
       (never shifted, so it still measures after the build) and the digital COGs, writes one row per
       measured frame and digital frame (shift east and north, score at each rotation) to a
       committed table beside the placement table. Control: frame 136 (`1284866`) against
       `bcd13306_255`, `bcd13306_254` and `bcd19503_441` reproduces 1,609, 1,554 and
       1,678 m, each within a stated tolerance, with rotation 0 scoring best. A test applies the
       returned shift and checks that the frames line up
-- [ ] Measure two frames on each line (123 to 135, 136 to 143, 144 to 153) against the
+- [x] Measure two frames on each line (all 31 were measured) (123 to 135, 136 to 143, 144 to 153) against the
       digital frames over the same ground; 127, 131, 136, 147 and 152 have known partners.
       A line with no second confident fit counts as not agreeing: not moved, and asked about
-- [ ] Check for a numbering slip: compare each line's shift with the line's frame spacing
+- [x] Check for a numbering slip (there is none): compare each line's shift with the line's frame spacing
       along its bearing. If the along-line part is a whole number of frames and the
       across-line part is near zero, record it, and file an
       issue in this repo for a look at other rolls
@@ -152,17 +152,17 @@ What exploration found, which shaped the phases:
 
 ## Phase 4: the film collars (#78, batch 9)
 
-- [ ] Before building: the backlog's members re-check for batch 9, as /planning-init step 4 gives it
-- [ ] List any of the 81 frames added 2026-12-24 whose mask also declined: "the 22" predates them
-- [ ] Look first: `uv run python scripts/cog_render-compare.py` on the 22 frames; record
+- [x] Before building: the backlog's members re-check for batch 9, as /planning-init step 4 gives it
+- [x] List any of the 81 frames added 2026-12-24 whose mask also declined: "the 22" predates them
+- [x] Look first: `uv run python scripts/cog_render-compare.py` on the 22 frames; record
       how much collar each shows
-- [ ] Trial outside the data tree: warp the 22 with `srcnodata = "0"` into a temp dir, as
+- [x] Trial outside the data tree: warp the 22 with `srcnodata = "0"` into a temp dir, as
       the parity checks do; draw each before and after; record the collar removed and the
       interior pixels lost
-- [ ] Apply the owner's rule. If the collar is gone and the image has no holes: add
+- [x] Apply the owner's rule (dropped: holes in the image). If the collar is gone and the image has no holes: add
       `srcnodata = "0"` to `aoi_georef_job()` (`scripts/aoi.R`) and update the pinned call
       in `tests/test_aoi.R`. If not: change no code, and Phase 7 records the 22 as a known issue
-- [ ] If kept: copy aside the manifest, `reuse_checked.csv` and the 22 GeoTIFFs, take the 22 out of
+- [x] (not kept, so not run) If kept: copy aside the manifest, `reuse_checked.csv` and the 22 GeoTIFFs, take the 22 out of
       `data/raw/georef/` and the manifest, then `Rscript scripts/georef_reuse-check.R --n=30000`,
       before 01. It must pass on every other frame. If dropped: do not run it
 

@@ -47,3 +47,70 @@ When the plan finds that a batch, or one of its members, is more than one PR's w
 | issue | title |
 |---|---|
 | #78 | 22 published frames keep their black film collar: fly's border mask declined on them |
+
+## Phase 4: `srcnodata` on the 22 collar frames (2026-12-28, fly 0.24.3)
+
+Warped into a temp folder with and without `srcnodata = "0"`. Without it all 22 match the GeoTIFF on
+disk byte for byte, so the trial is the build's own warp. **Dropped, by the owner's rule: it makes
+holes in the image.** Pictures: `data/logs/render/20261228-collar/` (before | after).
+
+| roll | frames | what it does | exactly-black pixels in the middle 80% of the thumbnail |
+|---|---:|---|---:|
+| `bc89069` | 16 | most of the collar goes; shaded forest is speckled with holes | 311 to 6,711 (0.03 to 0.67%) |
+| `bcb01002` | 5 | the collar stays, with ragged scraps cut out of it | 8 to 43 |
+| `bcc07062` | 1 | part of the collar goes; dark ground is speckled | 231 |
+
+None of the 117 frames written since 2026-12-22 had its mask declined, so "the 22" is complete.
+
+## Phase 3: where `bc5688` lies (2026-12-28)
+
+`data-raw/placement_digital.csv`, by `data-raw/placement_measure-digital.py`: all 31 frames against
+the 2019 and the 2013 digital frames, apart. Rotation 0 wins on 30 of 31 against 2019 (147 locks at
+270) and on 29 of 31 against 2013 (134 and 137 do not).
+
+- **A first version compared one film frame with one digital frame at the footprint's own scale and
+  found nothing** (best scores 0.10 to 0.15 at every turn). The footprints are 4 to 7% too large
+  against 2019, and a frame that much too large matches nowhere. With scale and bearing free the
+  same frames score 0.2 to 0.34 against at most 0.18 elsewhere.
+- Control: frame 136 gives 1,752 m (2019) and 1,667 m (2013), nearly due north. Move 3 had 1,554,
+  1,609 and 1,678 m from single digital frames.
+
+Against 2019, the frames that lock at rotation 0:
+
+| line | frames | mean shift east, north (m) | farthest two apart | off the mean, max | off a straight-line change along the line, max |
+|---|---:|---|---:|---:|---:|
+| 123 to 135 | 13 | -262, 1689 | 753 | 425 | 109 |
+| 136 to 143 | 8 | -300, 1671 | 110 | 71 | 55 |
+| 144 to 153 | 9 | -709, 1595 | 482 | 267 | 52 |
+
+- Only the middle line passes the owner's 200 m rule. On the other two the shift changes steadily,
+  by about 66 and 55 m a frame: the catalogue spaces the frames about 13% too far apart.
+- **Not a numbering slip.** The part of the shift along the line is 2.5 to 3.9, 1.4 to 1.5 and 0 to
+  0.9 frames, and the part across it is 230 to 357, about 1,550 and about 1,740 m.
+- The 2013 frames differ from the 2019 ones by 0 to 240 m, their own placement error included.
+
+## Phase 2: the 17 rolls beside other frames (2026-12-28)
+
+Drawn beside a digital frame (12 rolls), or beside `bcc72` and scored against film flown from 1977 on
+(the five southeast rolls, where no digital frame exists). Score at each extra turn of the published
+frame, best shift within 2.5 km; "0" means right as published.
+
+| roll | frames | best turn | score there, and the best other turn |
+|---|---|---:|---|
+| `bc7481` | 131, 122 | 0 | 0.253, 0.051; 0.108, 0.040 |
+| `bc7483` | 268, 274 | 0 | 0.176, 0.047; 0.228, 0.046 (about 1.0 and 1.2 km off its ground) |
+| `bc7434` | 124, 241 | 0 | 0.055, 0.045; 0.049, 0.043 |
+| `bc7327` | 247, 262 | 0 | 0.089, 0.035; 0.052, 0.051 |
+| `bc7328` | 239 | 0 | 0.116, 0.059 (about 1.4 km off); 245 does not decide |
+| `bc7329` | 19, 26 | 0 | 0.058, 0.039; 0.128, 0.037 |
+| `bc7359` | 180, 206 | 0 | 0.131, 0.040; 0.139, 0.049 |
+| `bc7362` | 2 | 0 | 0.117, 0.040; 92 does not decide |
+| `bc7360`, `bc7361`, `bc7363`, `bc7364` | 111 and 103, 256, 288, 50 and 111 | 0 | by eye: lakes, a meadow, a gullied ridge, a river bend |
+| `bc7381` | 114, 96 | 0 | 0.056, 0.043; 0.047, 0.041 |
+| `bc5674` | 264, 254 | 270 | 0.046, 0.040; 0.053, 0.040: rotation 0, not 90 |
+| `bc5675` | 2 | 270 | 0.050, 0.044: rotation 0, not 90 |
+| `bcc73` | 19 | 180 | 0.063, 0.036: rotation 270, not 90; 23 barely decides (0.044, 0.043) |
+| `bcc74` | 38 | 180 | 0.055, 0.040: rotation 270, not 90 |
+
+By eye, the valley in `bc5674` 264 and `bc5675` 2 runs southeast from the town where `bcc72` 125 shows
+it running northeast: a quarter turn.
