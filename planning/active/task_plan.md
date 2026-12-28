@@ -50,6 +50,18 @@ By this plan (mechanism):
 - **`fresh` is one release behind on this machine** (0.66.0 installed, 0.67.0 released);
   the build installs it before 01 and reports it. fly is current (0.24.3).
 
+By the owner, 2026-12-28, during the build:
+
+- **`bc5688`: each frame its own shift.** Two of the three lines failed the 200 m rule, because the
+  shift changes steadily along them. A frame with a confident match moves by its own measured
+  shift (`correlator`); one without takes the shift its line's steady change gives (`roll_model`).
+  Asked as 23 and 8 frames; it is 30 and 1. Seven of the 8 had been called unconfident only
+  because the two digital surveys differ by about 220 m there, and each match is unmistakable.
+- **`bc5674` to 0 and `bcc73` to 270, as `reviewed`.** The overlap did not decide them; the
+  pictures beside modern frames and the terrain did.
+- **`bcb00003` (8 frames, 2000) joins the build, at 270, as `reviewed`.** Found a half turn out
+  while checking the others. Not one of the 17.
+
 Corrected by the plan review, 2026-12-28 (`review-87.md`, each checked in the code first):
 
 - **Relabelled and shifted frames are regenerated.** 02's reuse key holds neither a label nor
@@ -104,14 +116,14 @@ What exploration found, which shaped the phases:
 - [x] `data-raw/rotation_calibrate-overlap.R`: the 17 rolls as a named list beside
       `SERIES_ROLLS`, `CHECK_ROLLS` and `CONTROLS`; the header line names #81 beside #60;
       a named list of rolls held back by picture, each with its reason, read by `overlap_rows()`
-- [ ] Run it once (about two hours; commit first and touch nothing it reads). Record the
+- [x] Run it once (68 minutes, on six workers) (about two hours; commit first and touch nothing it reads). Record the
       run folder and each roll's state, decisive lines and value
-- [ ] Draw the pictures from the COGs already built (`scripts/cog_render-beside.py`): for
+- [x] Draw the pictures from the COGs already built (`scripts/cog_render-beside.py`): for
       each of the 7 doubtful rolls, and each roll that decides off its default, one or two
       published frames beside a digital frame of the same ground, judged on a bend, a
       junction or a shoreline; for every 1971 roll, decided or not, one. Where no digital
       frame covers the ground, a frame of a measured or reviewed roll, said so
-- [ ] Write a row only where the overlap and the picture agree:
+- [x] Write a row only where the overlap and the picture agree:
       decides at its default and the picture matches: `measured` at that value;
       decides off its default and the picture shows that turn: `measured` at the new value;
       overlap and picture disagree: no row, the roll stays as published, and the
@@ -119,7 +131,7 @@ What exploration found, which shaped the phases:
       does not decide and the picture matches: stays `assumed_by_series`;
       does not decide and the picture shows it turned: ask the owner (a value set by eye is
       `reviewed`, at the private source), and go on with the other phases
-- [ ] Commit `data-raw/rotation_roll_overlap.csv` and its legs and pairs tables; `tests/test_aoi.R`
+- [x] Commit `data-raw/rotation_roll_overlap.csv` and its legs and pairs tables; `tests/test_aoi.R`
       for `aoi_rotation_table()` over the new rows
 
 ## Phase 3: roll bc5688's positions (#82, batch 8)
@@ -142,12 +154,12 @@ What exploration found, which shaped the phases:
       along its bearing. If the along-line part is a whole number of frames and the
       across-line part is near zero, record it, and file an
       issue in this repo for a look at other rolls
-- [ ] Apply the owner's rule per line (two frames within 200 m: the line moves by their
+- [x] Apply the owner's rule per line (then the owner's answer of 2026-12-28) (two frames within 200 m: the line moves by their
       mean). Open the pull request in the private orthophoto catalogue that adds those
       rows as an input its placement script reads, and regenerates the table (31 rows differ); import from its commit with
       `data-raw/tables_import-georef_validate.R`, updating the import's guarded counts to
       the new ones in the same commit
-- [ ] Confirm 03 and `stac_validate.py` accept a shift of this size, and that an item's
+- [x] Confirm 03 and `stac_validate.py` accept a shift of this size, and that an item's
       geometry follows the shifted COG, on one frame in a temp dir
 
 ## Phase 4: the film collars (#78, batch 9)
@@ -168,7 +180,7 @@ What exploration found, which shaped the phases:
 
 ## Phase 5: review and freeze the code
 
-- [ ] `Rscript tests/test_aoi.R` and `uv run pytest`, all passing
+- [x] `Rscript tests/test_aoi.R` and `uv run pytest`, all passing
 - [ ] `/code-check branch` over the code and tables, three rounds at least, every fix
       landed, before Phase 6 starts
 - [ ] Re-read origin (`git fetch`, `git log HEAD..origin/main`); merge `origin/main` if it

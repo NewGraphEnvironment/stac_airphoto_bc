@@ -213,7 +213,7 @@ aoi_placement_table <- function(path = "data-raw/placement_frame.csv") {
 
 #' Film rolls of the old `bc5xxx` series, flown 1975-76
 #'
-#' The three measured rolls in this bin disagree — two at 90, one at 0 — so no
+#' The five rolls known in this bin disagree — three at 0, two at 90 — so no
 #' default fits them. They take 90 and every one is listed for review by eye.
 aoi_rotation_needs_review <- function(film_roll, year) {
   !is.na(film_roll) & grepl("^bc5[0-9]{3}$", film_roll) &
@@ -224,21 +224,21 @@ aoi_rotation_needs_review <- function(film_roll, year) {
 #'
 #' Follows the roll **series**, not the decade (stac_orthophoto_bc research §14).
 #' A first rule set it by decade and the placement review proved it wrong for
-#' `bc5420`, `bc5440` and `bc5688`, 1970s rolls of the older series. Over the 67
-#' imported rolls, and the 1964 rolls measured from their own overlap (#60: two here,
-#' `bc4261` and `bc4277`, and `bc4218` and `bc4234` in fly's table):
+#' `bc5420`, `bc5440` and `bc5688`, 1970s rolls of the older series. Over the 70
+#' imported rolls and the 14 measured from their own overlap (#60, #81), with `bc4218` and
+#' `bc4234` from fly's table:
 #'
 #'   | series                             | 0  | 90 | 270 | default          |
 #'   |------------------------------------|----|----|-----|------------------|
 #'   | `bc4xxx`, 1964                     | 0  | 0  | 4   | 270              |
 #'   | `bc5xxx`, through 1974             | 11 | 0  | 0   | 0                |
-#'   | `bc5xxx`, 1975-76                  | 1  | 2  | 0   | 90, review each  |
-#'   | every other (`bc7xxx` on, bcb, bcc)| 0  | 53 | 0   | 90               |
+#'   | `bc5xxx`, 1975-76                  | 3  | 2  | 0   | 90, review each  |
+#'   | every other (`bc7xxx` on, bcb, bcc)| 0  | 62 | 4   | 90               |
 #'
-#' The last row's default is known to be wrong for some rolls. `bcc72` (1972) measured 270
-#' the same way, and its own row in the table decides it; fly's table has seven more at 270
-#' (`bc7012`, `bc7049`, `bcc16`, `bcc23`, `bcc24`, `bcc87`, `bcc00116`), none in a window
-#' here. The published rolls to doubt are listed in #81.
+#' The last row's default is known to be wrong for some rolls: `bcc72`, `bcc73` and `bcc74`
+#' (1972) and `bcb00003` (2000) are 270, and their own rows decide them. fly's table has
+#' seven more at 270 (`bc7012`, `bc7049`, `bcc16`, `bcc23`, `bcc24`, `bcc87`, `bcc00116`),
+#' none in a window here. A roll still `assumed_by_series` can be one of these.
 #'
 #' Anything else — a `bc5xxx` roll outside those years, a 1963 `bc4xxx` roll, a series this table has
 #' never seen — is `NA`, not a guess. `01_fetch.R` withholds a film frame left

@@ -114,3 +114,31 @@ frame, best shift within 2.5 km; "0" means right as published.
 
 By eye, the valley in `bc5674` 264 and `bc5675` 2 runs southeast from the town where `bcc72` 125 shows
 it running northeast: a quarter turn.
+
+**Corrected the same day.** Frames 123 and 141 to 146 were first called unconfident because the 2013
+and 2019 answers differ by 205 to 237 m there; each survey's match stands 0.09 to 0.28 clear of every
+other place and turn. Only 147 has no match. Off the 2019 answer, the line fit would have been 40 to
+160 m worse for them.
+
+### What the overlap measured, and the terrain (2026-12-28)
+
+Run `data/logs/rotation_overlap/20261228T142951Z`, fly 0.24.3, 68 minutes. The controls, the replay and
+all three rows already in the table reproduced.
+
+| result | rolls |
+|---|---|
+| decided at the published value, 90 | `bc7328`, `bc7359`, `bc7360`, `bc7362`, `bc7363`, `bc7364`, `bc7381`, `bc7434`, `bc7481` |
+| decided at another value | `bc5675` 0 (was 90), `bcc74` 270 (was 90) |
+| did not decide; the picture matches | `bc7327`, `bc7329`, `bc7361`, `bc7483`: stay `assumed_by_series` at 90 |
+| did not decide; the picture shows it turned | `bc5674` 0, `bcc73` 270: `reviewed`, the owner |
+
+Every roll that decided agrees with its picture, so none is held back.
+
+**A modern frame is not a safe reference while its own roll is only assumed.** `bcc73` 19 matched a 1980
+frame when turned and `bcc73` 23 matched a 2000 frame as published, which cannot both be. The terrain
+model settled it: `bcb00003`, the 2000 roll, is itself a half turn out in all 8 published frames.
+Pictures: `data/logs/render/20261228-rotation/` (`a` to `d`: frame | valley floor in blue).
+
+**Seen on the way, not fixed here:** `bc7483` 268 and 274 lie about 1.0 and 1.2 km off the ground the
+2012 frames show, `bc7328` 239 about 1.4 km and `bc7434` 124 about 1.9 km. `bc5688`'s footprints are
+also 4 to 7% too large.

@@ -85,9 +85,54 @@ def row(x, y, turn=0, score=0.2, other=0.18):
     ([row(0, 1600), row(400, 1600)], False),                           # two weak ones do not
     ([row(0, 1600, score=0.3), row(900, 0)], True),                    # one clear, one weak
     ([row(0, 1600, score=0.3), row(900, 0, score=0.3)], False),        # two clear, apart
+    ([row(0, 1600, score=0.3), row(220, 1600, score=0.3)], True),      # two clear, a survey apart
+    ([row(0, 1600), row(220, 1600)], False),                           # two weak, a survey apart
     ([row(0, 1600)], False),                                           # one weak one
     ([row(0, 1600, turn=90, score=0.3), row(0, 1600, turn=90)], False),  # another turn
     ([], False),
 ])
 def test_confident(rows, want):
     assert pm.confident(rows) is want
+
+
+def table(n, x, y, confident=True, turn=0, survey="2019"):
+    return {"airp_id": str(1000 + n), "frame_number": str(n), "survey": survey, "turn": str(turn),
+            "shift_x_m_3005": str(x), "shift_y_m_3005": str(y), "confident": str(confident)}
+
+
+def test_shifts_keep_a_confident_frame_and_put_the_rest_on_their_line(monkeypatch):
+    monkeypatch.setattr(pm, "LINES", ((1, 5),))
+    rows = [table(1, 9999, 9999, confident=False, turn=270), table(2, -20, 1100), table(3, -30, 1200),
+            table(4, -40, 1300), table(5, 0, 0, confident=False), table(2, 7, 7, survey="2013")]
+    got = {r["frame_number"]: r for r in pm.shifts(rows)}
+    assert [got[n]["placement_source"] for n in range(1, 6)] == [
+        "roll_model", "correlator", "correlator", "correlator", "roll_model"]
+    assert (got[2]["shift_x_m_3005"], got[2]["shift_y_m_3005"]) == (-20, 1100)
+    assert (got[1]["shift_x_m_3005"], got[1]["shift_y_m_3005"]) == pytest.approx((-10, 1000))
+    assert (got[5]["shift_x_m_3005"], got[5]["shift_y_m_3005"]) == pytest.approx((-50, 1400))
+
+
+def test_shifts_refuse_a_line_with_too_few_or_turned_frames(monkeypatch):
+    monkeypatch.setattr(pm, "LINES", ((1, 3),))
+    with pytest.raises(SystemExit, match="2 confident"):
+        pm.shifts([table(1, 0, 0), table(2, 0, 0), table(3, 0, 0, confident=False)])
+    with pytest.raises(SystemExit, match="not at turn 0"):
+        pm.shifts([table(1, 0, 0), table(2, 0, 0), table(3, 0, 0, turn=90)])
+
+
+def test_the_committed_corrections_come_from_the_committed_table():
+    root = Path(__file__).parents[1]
+    read = lambda p: list(pm.csv.DictReader(x for x in (root / p).open() if not x.startswith("#")))
+    got = read(pm.SHIFTS)
+    assert got == [{k: str(v) for k, v in r.items()} for r in pm.shifts(read(pm.OUT))]
+    assert [int(r["frame_number"]) for r in got] == list(pm.FRAMES)
+
+
+def test_the_committed_table_calls_a_frame_confident_by_the_rule():
+    with (Path(__file__).parents[1] / pm.OUT).open() as f:
+        rows = list(pm.csv.DictReader(x for x in f if not x.startswith("#")))
+    num = lambda r: {k: v if k in ("survey", "confident") else float(v) for k, v in r.items()} | {
+        "turn": int(r["turn"])}
+    for n in pm.FRAMES:
+        mine = [r for r in rows if r["frame_number"] == str(n)]
+        assert {r["confident"] for r in mine} == {str(pm.confident([num(r) for r in mine]))}, n

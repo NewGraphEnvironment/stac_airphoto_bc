@@ -665,6 +665,19 @@ ok("every overlap row is measured, a quarter turn, and a roll once",
 # The real table reads and uses the committed vocabulary.
 real_tab <- aoi_rotation_table()
 ok("the committed table holds every overlap row", all(over$film_roll %in% real_tab$film_roll))
+ok("rolls found turned are at the value found, not their series default (#75, #81)",
+   identical(real_tab$rotation[match(c("bcc72", "bcc73", "bcc74", "bcb00003", "bc5674", "bc5675", "bc5688"),
+                                     real_tab$film_roll)], c(270L, 270L, 270L, 270L, 0L, 0L, 0L)))
+real_pl <- aoi_placement_table()
+bc5688 <- real_pl[real_pl$airp_id %in% as.character(1284853:1284883), ]
+ok("bc5688's 31 published frames move north by 1.2 to 2.1 km (#82)",
+   nrow(bc5688) == 31L && all(bc5688$shift_y_m_3005 > 1200 & bc5688$shift_y_m_3005 < 2100) &&
+     identical(sum(bc5688$placement_source == "correlator"), 30L))
+own <- utils::read.csv("data-raw/placement_digital_shift.csv", comment.char = "#", colClasses = "character")
+ok("  ... by exactly the corrections measured here, back through the import",
+   identical(bc5688$placement_source[match(own$airp_id, bc5688$airp_id)], own$placement_source) &&
+     all(bc5688$shift_x_m_3005[match(own$airp_id, bc5688$airp_id)] == as.numeric(own$shift_x_m_3005)) &&
+     all(bc5688$shift_y_m_3005[match(own$airp_id, bc5688$airp_id)] == as.numeric(own$shift_y_m_3005)))
 ok("the committed rotation table carries only known sources",
    all(real_tab$rotation_source %in% c("measured", "reviewed", "disputed")))
 ok("  ... and only quarter turns",

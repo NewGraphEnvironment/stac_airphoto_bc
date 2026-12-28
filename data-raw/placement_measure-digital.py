@@ -2,6 +2,7 @@
 
 Usage (from the repo root):
     uv run python data-raw/placement_measure-digital.py [--frames N ...] [--workers N] [--out FILE]
+    uv run python data-raw/placement_measure-digital.py --shifts     # from the committed table
 
 Lays each published frame of `bc5688` on the ground that digital frames show, and writes one
 row per frame and digital survey to `data-raw/placement_digital.csv`: the shift, in EPSG:3005
@@ -17,6 +18,13 @@ Both images are flattened to local contrast and correlated where both have image
 shift up to `REACH_M`, at each quarter turn of the film frame and over a small range of
 scales and bearings: a frame 5% too large or 3 degrees off is smeared by several pixels at
 its edge and matches nowhere otherwise. `confident()` says when an answer may be used.
+
+`--shifts` turns the table into one correction per frame, `data-raw/placement_digital_shift.csv`
+(the owner, 2026-12-28): a confident frame takes its own shift against the 2019 survey, and is
+labelled `correlator`; the rest take the shift their flight line's confident frames give, a
+straight-line change along the line, and are labelled `roll_model`. The placement table these
+rows belong in is made in the repo `tables_import-georef_validate.R` imports from, so they are
+carried there and come back through that import.
 """
 
 import argparse
@@ -31,8 +39,11 @@ from rasterio.enums import Resampling
 
 ROLL, FRAMES = "bc5688", range(123, 154)
 SURVEYS = {"2019": "bcd19503_", "2013": "bcd1330"}  # published digital rolls over the roll's ground
+LINES = ((123, 135), (136, 143), (144, 153))  # flight lines, by their first and last frame
+SHIFT_SURVEY = "2019"  # 1:9,600, the finer and nearer of the two
 MANIFEST = Path("data/raw/georef/manifest.csv")
 OUT = Path("data-raw/placement_digital.csv")
+SHIFTS = Path("data-raw/placement_digital_shift.csv")
 RES_M = 12.0         # working grid; the frames are about 1.1 m
 SIZE = 640           # the mosaic's side, px: a frame plus REACH_M each way
 REACH_M = 2500.0     # farthest shift tried
@@ -42,6 +53,7 @@ TURNS = (0, 90, 180, 270)
 BEARINGS = (-6, -3, 0, 3, 6)
 SCALES = (0.88, 0.91, 0.94, 0.97, 1.0, 1.03)
 SAME_M = 150.0       # two answers this close are one answer
+SURVEYS_M = 300.0    # how far apart the two surveys can place one spot themselves
 MARGIN = 0.05        # how far one survey's score must stand clear to be used alone
 
 
@@ -166,21 +178,41 @@ def measure(film: tuple, ref: tuple) -> dict:
 
 def confident(rows: list[dict]) -> bool:
     """Whether one frame's rows give an answer that may be used: at the turn it is published
-    at, every survey that stands clear agreeing, and either one standing clear by `MARGIN` of
-    every other turn and place, or two surveys giving the same shift."""
+    at, and either a survey stands clear by `MARGIN` of every other turn and place, or two that
+    do not stand clear give the same shift.
+
+    Two surveys that both stand clear have found the same ground if they are within
+    `SURVEYS_M`: over frames 123 and 141 to 146 each is unmistakable, and they are 205 to
+    237 m apart, which is the digital frames' own placement and no doubt about the match."""
     def clear(r):
         others = [r[f"score_{t}"] for t in TURNS if t != r["turn"]] + [r["score_elsewhere"]]
         return r[f"score_{r['turn']}"] - max(others) >= MARGIN
 
-    def same(p, q):
-        return p["turn"] == q["turn"] and np.hypot(
-            p["shift_x_m_3005"] - q["shift_x_m_3005"],
-            p["shift_y_m_3005"] - q["shift_y_m_3005"]) <= SAME_M
+    sure = [r for r in rows if clear(r)]
+    use, within = (sure, SURVEYS_M) if sure else (list(rows), SAME_M)
+    apart = max((np.hypot(p["shift_x_m_3005"] - q["shift_x_m_3005"],
+                          p["shift_y_m_3005"] - q["shift_y_m_3005"]) for p in use for q in use), default=0)
+    return bool((sure or len(use) > 1) and all(r["turn"] == 0 for r in use) and apart <= within)
 
-    use = [r for r in rows if clear(r)] or list(rows)
-    if any(r["turn"] != 0 for r in use) or not all(same(p, q) for p in use for q in use):
-        return False
-    return len(use) > 1 or bool(use and clear(use[0]))
+
+def shifts(rows: list[dict]) -> list[dict]:
+    """One correction per frame, from the table's rows (as read, all text)."""
+    use = {int(r["frame_number"]): r for r in rows if r["survey"] == SHIFT_SURVEY}
+    xy = lambda n: (float(use[n]["shift_x_m_3005"]), float(use[n]["shift_y_m_3005"]))
+    out = []
+    for first, last in LINES:
+        line = [n for n in sorted(use) if first <= n <= last]
+        sure = [n for n in line if use[n]["confident"] == "True"]
+        off = [n for n in sure if use[n]["turn"] != "0"]
+        if len(sure) < 3 or off:
+            raise SystemExit(f"Line {first} to {last}: {len(sure)} confident frames, and {off} not at turn 0")
+        fit = np.polynomial.polynomial.polyfit(sure, [xy(n) for n in sure], 1)
+        for n in line:
+            x, y = xy(n) if n in sure else fit[0] + fit[1] * n
+            out.append({"airp_id": use[n]["airp_id"], "film_roll": ROLL, "frame_number": n,
+                        "placement_source": "correlator" if n in sure else "roll_model",
+                        "shift_x_m_3005": round(float(x), 1), "shift_y_m_3005": round(float(y), 1)})
+    return out
 
 
 def one_frame(job: tuple) -> list[dict]:
@@ -210,12 +242,27 @@ def jobs(frames) -> list[tuple]:
     return out
 
 
+def write(path: Path, header: str, rows: list[dict]) -> None:
+    with path.open("w", newline="") as f:
+        f.write(f"# {header}, by data-raw/placement_measure-digital.py, #82\n")
+        w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
+        w.writeheader()
+        w.writerows({k: round(v, 3) if isinstance(v, float) else v for k, v in r.items()} for r in rows)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--frames", type=int, nargs="+", default=list(FRAMES))
     ap.add_argument("--workers", type=int, default=5)
     ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--shifts", action="store_true", help=f"write {SHIFTS} from {OUT}; measure nothing")
     args = ap.parse_args(argv)
+    if args.shifts:
+        with OUT.open() as f:
+            rows = shifts(list(csv.DictReader(line for line in f if not line.startswith("#"))))
+        write(SHIFTS, f"Correction for each {ROLL} frame, EPSG:3005 metres east/north", rows)
+        print(f"{len(rows)} frames -> {SHIFTS}")
+        return 0
     rows = []
     with ProcessPoolExecutor(args.workers) as pool:
         for part in pool.map(one_frame, jobs(args.frames)):
@@ -224,12 +271,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(r["frame_number"], r["survey"], "turn", r["turn"],
                       f"({r['shift_x_m_3005']:.0f}, {r['shift_y_m_3005']:.0f}) m",
                       f"scale {r['scale']:.3f}", "confident" if r["confident"] else "-", flush=True)
-    with args.out.open("w", newline="") as f:
-        f.write("# Shift, EPSG:3005 metres east/north, that lays each frame on digital frames of the same "
-                "ground, by data-raw/placement_measure-digital.py, #82\n")
-        w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
-        w.writeheader()
-        w.writerows({k: round(v, 3) if isinstance(v, float) else v for k, v in r.items()} for r in rows)
+    write(args.out, "Shift, EPSG:3005 metres east/north, that lays each frame on digital frames of "
+          "the same ground", rows)
     print(f"{sum(r['confident'] for r in rows)} of {len(rows)} rows on a confident frame -> {args.out}")
     return 0
 
