@@ -81,7 +81,8 @@ says where its values came from, so frames can be filtered and checked:
 - `airphoto:placement_source` — a per-frame shift in EPSG:3005 metres
   (`airphoto:shift_x_m_3005`, `airphoto:shift_y_m_3005`): `correlator`
   (the frame’s own fit), `roll_model` (the roll’s measured bias, only
-  where held-out frames confirm it), `manual`, or `none` (where the
+  where held-out frames confirm it, or the shift of the measured frames
+  around it on its flight line), `manual`, or `none` (where the
   catalogue puts it).
 - `airphoto:height_source` — whether `fly` used the catalogue’s flying
   height, repaired a known unit slip, or refused an implausible one.
@@ -202,11 +203,12 @@ Browsing the airphoto collection in QGIS STAC Data Source Manager
 - **Measured placement beyond the validated area** — per-frame shifts,
   and most measured rotations, come from a validation against
   orthophotos in and around Neexdzii Kwa; a few rolls are measured from
-  their own overlapping frames; elsewhere rotation follows a per-series
-  default, labelled `assumed_by_series`, and frames stay where the
-  catalogue puts them. A film roll with no measured rotation and no
-  series default is not published until it has one or the other.
-  Extending the measurement is how those labels change.
+  their own overlapping frames, and one roll’s position against later
+  digital frames; elsewhere rotation follows a per-series default,
+  labelled `assumed_by_series`, and frames stay where the catalogue puts
+  them. A film roll with no measured rotation and no series default is
+  not published until it has one or the other. Extending the measurement
+  is how those labels change.
 - **Shared STAC-infrastructure direction** — improvements landing in the
   sister `stac_*_bc` repos (true-footprint geometry, uv-based Python
   dependency management, structured logging + benchmarking) apply here

@@ -9,6 +9,20 @@
 - The upload stops unless every published item has its JSON and its receipt in the backup, by
   id. It used to count the backup's lines, one of which was the receipts folder, so it would
   have passed with one item missing (#86).
+- 21 published frames were scanned a quarter or half turn from how they were drawn, and are
+  rebuilt the right way round: `bc5675` and `bc5674` (90 to 0), and `bcc73`, `bcc74` and `bcb00003`
+  (90 to 270). `bc5675` and `bcc74` are `measured` from their own overlapping frames; the other
+  three did not decide that way or were not measured, and are `reviewed`, set by eye against later
+  frames and the terrain (#81).
+- Nine more rolls that published on an assumed rotation are now `measured`, at the same value:
+  `bc7328`, `bc7359`, `bc7360`, `bc7362`, `bc7363`, `bc7364`, `bc7381`, `bc7434` and `bc7481`. Their
+  1,130 frames change label, not position. 229 rolls still take a series default (#81, #88).
+- Roll `bc5688`'s 31 frames (123 to 153) move 1.3 to 2.0 km, onto the ground they show. The
+  catalogue's positions for them are wrong. 30 carry a shift measured against 2019 or 2013 digital
+  frames of the same ground (`correlator`), and 147, which matched none, takes the shift of the
+  frames around it on its line (`roll_model`) (#82).
+- 22 frames keep their black film collar. Treating black as empty was tried on all 22 and
+  dropped, since it also made holes in dark ground (#78).
 
 ## v1.4.0 (2026-12-25)
 
