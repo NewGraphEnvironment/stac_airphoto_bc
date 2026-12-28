@@ -1,4 +1,4 @@
-# rotation_calibrate-overlap.R — measure rolls' scanning rotation from their own frames (#60)
+# rotation_calibrate-overlap.R — measure rolls' scanning rotation from their own frames (#60, #81)
 #
 # Usage (from the repo root):
 #   Rscript data-raw/rotation_calibrate-overlap.R
@@ -22,7 +22,8 @@
 #
 # Nothing is written unless the measurement first reproduces what is already known:
 # at least two of three rolls a person has reviewed, with no decisive leg of any of them
-# against its value, and one roll fly has already measured. No roll in either table is at
+# against its value, one roll fly has already measured, and every row already in the
+# table. No roll in either table is at
 # 180, so no control covers that value.
 # aoi_rotation_table() refuses a roll in both tables. fly's full return is kept, pass or
 # fail, in the run's folder under data/logs/rotation_overlap/, with the thumbnails and
@@ -35,6 +36,16 @@ SERIES_ROLLS <- c("bc4260", "bc4261", "bc4262", "bc4269", "bc4277")
 # Published at 90 on the series assumption, and at another value in fly's table. It gets a
 # row only if this run gives fly's value.
 CHECK_ROLLS <- "bcc72"
+# Every other roll that publishes on a series default (#81). One that decides gets a row at
+# whatever value it decides, so it is looked at beside a digital frame before the row is
+# committed: this measurement cannot see a mirrored scan, and has been wrong (FALSE_LEGS).
+ASSUMED_ROLLS <- c("bcc73", "bcc74", "bc7434", "bc7481", "bc7483",            # 1972-73, 305 mm
+                   "bc5674", "bc5675",                                        # 1975
+                   "bc7327", "bc7328", "bc7329", "bc7359", "bc7360", "bc7361", # 1971
+                   "bc7362", "bc7363", "bc7364", "bc7381")
+# Rolls that decided, and whose picture beside a digital frame disagrees: roll = reason.
+# They get no row and stay on their default. Add one, then write again with --from.
+HELD_BY_PICTURE <- character(0)
 # Reviewed by a person against orthophotos. bc5688 was in the table at 180 when this
 # script first ran, and the run refused it: a river bend and a rail junction in frame 136
 # then showed 0, and the table was corrected at its source (#75).
@@ -53,13 +64,18 @@ OUT <- c(rolls = "data-raw/rotation_roll_overlap.csv",
          legs  = "data-raw/rotation_roll_overlap_legs.csv",
          pairs = "data-raw/rotation_roll_overlap_pairs.csv")
 
+# Rolls measured at once. fly finds and scores each roll's lines from that roll alone.
+WORKERS <- 6L
+
 #' Why this run may not be written, one line each; character(0) when it may
 #'
 #' `known`, `replay` and `series` are named by roll and hold the rotation each is
 #' already known to have. `false_legs` are the series legs already found wrong; each excuses
-#' that leg at that rotation, and nothing else.
+#' that leg at that rotation, and nothing else. `rows` are the rows the table already has;
+#' each must come out the same, unless its roll is now `held`.
 overlap_refusals <- function(cal, known, replay, series, series_rolls = SERIES_ROLLS,
-                             false_legs = FALSE_LEGS) {
+                             false_legs = FALSE_LEGS, rows = integer(0),
+                             held = names(HELD_BY_PICTURE)) {
   state <- function(roll) {
     s <- cal$state[match(roll, cal$film_roll)]
     if (is.na(s)) "not returned" else s
@@ -107,6 +123,14 @@ overlap_refusals <- function(cal, known, replay, series, series_rolls = SERIES_R
     }
   }
 
+  for (roll in setdiff(names(rows), held)) {
+    got <- cal$rotation[cal$film_roll == roll]
+    if (!identical(state(roll), "shipped") || !identical(got, rows[[roll]])) {
+      add(roll, " (already in the table): at ", rows[[roll]], ", this run gave ",
+          if (length(got)) got else NA, " (", state(roll), ")")
+    }
+  }
+
   # The series default is one value, so every decisive leg in the series must name it:
   # a roll that decided nothing takes that value, and may not have evidence against it.
   # A false leg does not excuse its roll from the rule that decides a roll: fly's state
@@ -130,9 +154,10 @@ overlap_refusals <- function(cal, known, replay, series, series_rolls = SERIES_R
   why
 }
 
-#' The rows the table gets: decided series rolls, and a check roll at its one value
-overlap_rows <- function(cal, series_rolls, only_at) {
-  dec <- cal[cal$state == "shipped", ]
+#' The rows the table gets: decided series and assumed rolls, and a check roll at its one
+#' value, less any roll held back by its picture
+overlap_rows <- function(cal, series_rolls, only_at, held = names(HELD_BY_PICTURE)) {
+  dec <- cal[cal$state == "shipped" & !cal$film_roll %in% held, ]
   keep <- dec$film_roll %in% series_rolls |
     (dec$film_roll %in% names(only_at) & dec$rotation == unname(only_at[dec$film_roll]))
   dec <- dec[keep, ]
@@ -141,6 +166,9 @@ overlap_rows <- function(cal, series_rolls, only_at) {
              rotation_source = rep("measured", nrow(dec)))
 }
 
+#' Measure one roll, on a worker
+overlap_roll <- function(frames, dest_dir) fly::fly_rotation_calibrate(frames, dest_dir = dest_dir)
+
 #' Measure the rolls, and keep fly's return with the fly and the time it came from
 overlap_measure <- function() {
   fly_sha <- utils::packageDescription("fly")$RemoteSha
@@ -148,7 +176,7 @@ overlap_measure <- function() {
     stop("The installed fly records no RemoteSha, so the table could not name the fly that ",
          "measured it. Install it from GitHub.", call. = FALSE)
   }
-  rolls <- c(SERIES_ROLLS, CHECK_ROLLS, CONTROLS)
+  rolls <- c(SERIES_ROLLS, CHECK_ROLLS, ASSUMED_ROLLS, CONTROLS)
   frames <- bcdata::bcdc_query_geodata(BCDC_CENTROIDS) |>
     bcdata::filter(FILM_ROLL %in% !!rolls) |>
     bcdata::collect()
@@ -162,7 +190,13 @@ overlap_measure <- function() {
   now <- Sys.time()
   dir <- file.path("data", "logs", "rotation_overlap", format(now, "%Y%m%dT%H%M%SZ", tz = "UTC"))
   dir.create(dir, recursive = TRUE)
-  cal <- fly::fly_rotation_calibrate(frames, dest_dir = file.path(dir, "work"))
+  aoi <- new.env()
+  sys.source("scripts/aoi.R", envir = aoi)
+  cl <- aoi$aoi_georef_cluster(WORKERS)
+  on.exit(aoi$aoi_georef_cluster_stop(cl), add = TRUE)
+  jobs <- lapply(sort(rolls), function(roll) frames[which(frames$film_roll == roll), ])
+  cal <- dplyr::bind_rows(parallel::clusterApplyLB(cl, jobs, overlap_roll,
+                                                   dest_dir = file.path(dir, "work")))
   run <- list(cal = cal, fly_version = as.character(utils::packageVersion("fly")),
               fly_sha = substr(fly_sha, 1, 12), date = format(now, "%Y-%m-%d", tz = "UTC"))
   saveRDS(run, file.path(dir, "calibration.rds"))
@@ -202,14 +236,16 @@ main <- function(args = commandArgs(trailingOnly = TRUE)) {
   cal <- run$cal
   print(as.data.frame(cal[, c("film_roll", "state", "rotation", "legs_found", "legs_qualifying")]))
 
+  has <- utils::read.csv(OUT[["rolls"]], comment.char = "#")
   why <- overlap_refusals(cal, known = known, replay = fly_value(REPLAY),
-                          series = fly_value(FLY_SERIES))
+                          series = fly_value(FLY_SERIES),
+                          rows = stats::setNames(as.integer(has$rotation), has$film_roll))
   if (length(why)) {
     stop("Nothing written. fly's return is in ", run$dir, "/calibration.rds:\n  ",
          paste(why, collapse = "\n  "), call. = FALSE)
   }
 
-  rows <- overlap_rows(cal, SERIES_ROLLS, fly_value(CHECK_ROLLS))
+  rows <- overlap_rows(cal, c(SERIES_ROLLS, ASSUMED_ROLLS), fly_value(CHECK_ROLLS))
   flat <- function(col) {
     out <- do.call(rbind, lapply(seq_len(nrow(cal)), function(i) {
       x <- as.data.frame(cal[[col]][[i]])
@@ -221,7 +257,7 @@ main <- function(args = commandArgs(trailingOnly = TRUE)) {
     out
   }
   head <- sprintf(paste0("# %%s; measured from overlapping frames by fly_rotation_calibrate(), ",
-                         "fly %s@%s, %s, by data-raw/rotation_calibrate-overlap.R, #60"),
+                         "fly %s@%s, %s, by data-raw/rotation_calibrate-overlap.R, #60, #81"),
                   run$fly_version, run$fly_sha, run$date)
   tabs <- list(rolls = rows, legs = flat("legs"), pairs = flat("pairs"))
   what <- c(rolls = "Per-roll scanning rotation for fly_georef()",
@@ -235,7 +271,7 @@ main <- function(args = commandArgs(trailingOnly = TRUE)) {
   }
   message("Wrote ", nrow(rows), " roll(s): ",
           paste(rows$film_roll, rows$rotation, collapse = ", "))
-  undecided <- setdiff(c(SERIES_ROLLS, CHECK_ROLLS), rows$film_roll)
+  undecided <- setdiff(c(SERIES_ROLLS, CHECK_ROLLS, ASSUMED_ROLLS), rows$film_roll)
   if (length(undecided)) message("No row for: ", paste(undecided, collapse = ", "))
 }
 

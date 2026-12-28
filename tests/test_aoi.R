@@ -742,6 +742,30 @@ ok("  ... an undecided roll gets none, and bcc72 only at its one value",
                       cal_row("bcc72", "shipped", 90L)),
      series_rolls = c("bc4261", "bc4262"), only_at = c(bcc72 = 270L))$film_roll, "bc4261"))
 
+ok("a roll held back by its picture gets no row, though it decided (#81)",
+   identical(ovl$overlap_rows(good, series_rolls = c("bc4261", "bc4262"),
+                              only_at = c(bcc72 = 270L), held = "bc4262")$film_roll,
+             c("bc4261", "bcc72")))
+ok("an assumed roll gets a row at whatever value it decides (#81)",
+   identical(ovl$overlap_rows(swap("bc4262", "shipped", 90L), series_rolls = "bc4262",
+                              only_at = integer(0))$rotation, 90L))
+had <- function(cal, held = character(0)) {
+  ovl$overlap_refusals(cal, known = known, replay = c(bc4261 = 270L), series = c(bc4218 = 270L),
+                       false_legs = false, rows = c(bcc72 = 270L), held = held)
+}
+ok("a row already in the table that reproduces is accepted", length(had(good)) == 0L)
+ok("  ... at another value, undecided or not measured, it is refused by name",
+   any(grepl("bcc72", had(swap("bcc72", "shipped", 90L)))) &&
+     any(grepl("bcc72", had(swap("bcc72", "one_decisive_leg", NA, leg(270L))))) &&
+     any(grepl("bcc72", had(good[good$film_roll != "bcc72", ]))))
+ok("  ... unless its roll is now held", length(had(swap("bcc72", "shipped", 90L), "bcc72")) == 0L)
+lists <- with(ovl, c(SERIES_ROLLS, CHECK_ROLLS, ASSUMED_ROLLS, CONTROLS))
+ok("no roll is on two of the script's lists, and the 17 of #81 are there",
+   !anyDuplicated(lists) && length(ovl$ASSUMED_ROLLS) == 17L)
+ok("a held roll is one the script measures for a row, with a reason",
+   all(names(ovl$HELD_BY_PICTURE) %in% with(ovl, c(SERIES_ROLLS, CHECK_ROLLS, ASSUMED_ROLLS))) &&
+     all(nzchar(ovl$HELD_BY_PICTURE)))
+
 # NULL is a THIRD state: the column is absent. Without the guard every frame
 # would be classified digital and every film frame sent to fly's refusal.
 for (args in list(list(NULL, "dem_agl", "bc5282", 1968),

@@ -97,11 +97,11 @@ What exploration found, which shaped the phases:
 
 ## Phase 2: measure the 17 rolls (#81, batch 7)
 
-- [ ] Before building: the backlog's members re-check for batch 7, as /planning-init step 4 gives it
-- [ ] Tests first, in `tests/test_aoi.R`: `overlap_rows()` gives a roll on the new
+- [x] Before building: the backlog's members re-check for batch 7, as /planning-init step 4 gives it
+- [x] Tests first, in `tests/test_aoi.R`: `overlap_rows()` gives a roll on the new
       assumed-rolls list a row when it decides, at whatever value; `overlap_refusals()`
       refuses a run in which a row already in the table does not reproduce
-- [ ] `data-raw/rotation_calibrate-overlap.R`: the 17 rolls as a named list beside
+- [x] `data-raw/rotation_calibrate-overlap.R`: the 17 rolls as a named list beside
       `SERIES_ROLLS`, `CHECK_ROLLS` and `CONTROLS`; the header line names #81 beside #60;
       a named list of rolls held back by picture, each with its reason, read by `overlap_rows()`
 - [ ] Run it once (about two hours; commit first and touch nothing it reads). Record the
