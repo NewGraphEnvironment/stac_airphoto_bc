@@ -110,3 +110,6 @@ mandate; the merge stays with me.
 - `/code-check branch` round 1 (against `59617ab`): one bug in the confidence rule, which moves none of
   the 31 corrections, one wrong count and two stale comments. All fixed. The Python suite runs as one process a file,
   57 s against 163 s (`data/logs/scratch87/py_split.sh`)
+- Round 2 spawned 16:20 UTC against `34eff7c`, to `review-round2.md`. Rounds 1's findings were in code
+  as first written, not inside a fix. After round 2: fix, commit, round 3 (`cc_prep.sh 3`), then the
+  verdict block of `/code-check` step 4b, then Phase 6 in the order `task_plan.md` gives
