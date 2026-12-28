@@ -4,6 +4,8 @@
 # 05_stac_register.py just wrote are included. It used to run before, which meant a
 # run's own STAC output was never uploaded by that run.
 
+source("scripts/aoi.R")
+
 BUCKET <- "stac-airphoto-bc"
 LOCAL_DIR <- file.path("data", "stac")
 
@@ -54,23 +56,23 @@ message("Published collection backed up to s3://", BUCKET, "/", backup_key)
 # are deliberately not backed up (#30: known-wrong before #23, and rebuildable
 # from fly v0.3.0 and the openmaps JPGs); the item JSONs are the record of what
 # was published, and they are small. `backup/` is excluded so it never copies
-# into itself, and the count is checked against the collection's item links.
+# into itself. Every item the collection links must have its JSON and its receipt
+# in the backup before the sync overwrites them (#86).
 items_key <- sprintf("backup/items-%s/", stamp)
 run(sprintf(paste0("aws s3 cp s3://%s/ s3://%s/%s --recursive --only-show-errors ",
                    "--exclude '*' --include '*.json' --exclude 'backup/*' ",
                    "--exclude 'collection.json'"),
             BUCKET, BUCKET, items_key))
 
-published <- jsonlite::fromJSON(sprintf("data/backup/collection-%s.json", stamp))
-n_links <- sum(published$links$rel == "item")
-n_copied <- length(system(sprintf("aws s3 ls s3://%s/%s", BUCKET, items_key),
-                          intern = TRUE))
-if (n_copied < n_links) {
-  stop("Item backup holds ", n_copied, " JSONs for ", n_links, " published item ",
-       "links; refusing to overwrite them. Backup at s3://", BUCKET, "/", items_key,
-       call. = FALSE)
+backed_up <- function(key) {
+  system(sprintf("aws s3 ls s3://%s/%s", BUCKET, key), intern = TRUE)
 }
-message(n_copied, " item JSONs backed up to s3://", BUCKET, "/", items_key)
+item_ids <- aoi_collection_item_ids(sprintf("data/backup/collection-%s.json", stamp))
+n_copied <- aoi_backup_check(item_ids, backed_up(items_key),
+                             backed_up(paste0(items_key, "receipts/")))
+message(n_copied[["item JSON"]], " item JSONs and ", n_copied[["receipt"]],
+        " receipts backed up to s3://", BUCKET, "/", items_key, " for ",
+        length(item_ids), " item links")
 
 # --- Sync ------------------------------------------------------------------
 # Two passes, because the comparison that is right for one is wrong for the

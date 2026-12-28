@@ -1652,6 +1652,36 @@ ok("film with no rotation is withheld; with one, digital, or no media, it is not
 ok("a published frame is never withheld, whatever selected it (round 2)",
    identical(wh[c(2, 6)], c(FALSE, FALSE)))
 
+# --- aoi_backup_check() (#86) -----------------------------------------------
+# The listing is not recursive, so it prints one `PRE receipts/` line among the items.
+# Counted as a line, it stood in for a missing item JSON.
+
+message("\n# aoi_backup_check()\n")
+
+bk_ids  <- as.character(seq(1006039, length.out = 20999))
+bk_ls   <- function(ids) sprintf("2026-12-24 22:29:43       3532 %s.json", ids)
+bk_pre  <- "                           PRE receipts/"
+bk_full <- append(bk_ls(bk_ids), bk_pre, after = 20000)
+
+ok("the v1.4.0 listing holds 20,999 items, not 21,000",
+   identical(aoi_backup_ids(bk_full), bk_ids))
+ok("a whole backup passes",
+   is.na(refusal(aoi_backup_check(bk_ids, bk_full, bk_ls(bk_ids)))))
+msg <- refusal(aoi_backup_check(bk_ids, bk_full[-7], bk_ls(bk_ids)))
+ok("one item JSON missing is refused, and named",
+   !is.na(msg) && grepl("1 published item JSON", msg, fixed = TRUE) &&
+     grepl(bk_ids[7], msg, fixed = TRUE))
+ok("  ... an unlinked item JSON does not stand in for it",
+   !is.na(refusal(aoi_backup_check(bk_ids, c(bk_full[-7], bk_ls("99")), bk_ls(bk_ids)))))
+msg <- refusal(aoi_backup_check(bk_ids, bk_full, bk_ls(bk_ids)[-9]))
+ok("one receipt missing is refused, and named",
+   !is.na(msg) && grepl("1 published receipt", msg, fixed = TRUE) &&
+     grepl(bk_ids[9], msg, fixed = TRUE))
+ok("an empty listing is refused",
+   !is.na(refusal(aoi_backup_check(bk_ids, character(), character()))))
+ok("a collection with no item links is refused, not passed",
+   !is.na(refusal(aoi_backup_check(character(), bk_full, bk_ls(bk_ids)))))
+
 # --- Result ---------------------------------------------------------------
 
 message("")

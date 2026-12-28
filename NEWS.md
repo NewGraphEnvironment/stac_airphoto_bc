@@ -6,6 +6,9 @@
   intermediates (#84). Every COG rewrites byte for byte under the new lock. The next 05 run
   rewrites every receipt's `context.lockfile_sha256`, and so every item's receipt checksum;
   no recipe moves.
+- The upload stops unless every published item has its JSON and its receipt in the backup, by
+  id. It used to count the backup's lines, one of which was the receipts folder, so it would
+  have passed with one item missing (#86).
 
 ## v1.4.0 (2026-12-25)
 

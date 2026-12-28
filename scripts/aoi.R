@@ -415,6 +415,32 @@ aoi_collection_item_ids <- function(collection) {
   sub("\\.[^.]*$", "", basename(utils::URLdecode(hrefs)))
 }
 
+#' Item ids in an `aws s3 ls` listing: the `<id>.json` keys, nothing else
+#'
+#' The listing also prints a `PRE <folder>/` line for each folder under the prefix.
+aoi_backup_ids <- function(listing) {
+  key <- sub("^[0-9-]+ +[0-9:]+ +[0-9]+ ", "", listing)
+  sub("\\.json$", "", grep("^[0-9]+\\.json$", key, value = TRUE))
+}
+
+#' Refuse a backup that lacks any published item JSON or receipt (#86)
+#'
+#' By id, not by count: an item JSON the collection does not link would otherwise
+#' stand in for a missing one, as the `PRE receipts/` line did.
+aoi_backup_check <- function(ids, items, receipts) {
+  if (!length(ids)) stop("The published collection links no items", call. = FALSE)
+  held <- list("item JSON" = aoi_backup_ids(items), receipt = aoi_backup_ids(receipts))
+  for (what in names(held)) {
+    missing <- setdiff(ids, held[[what]])
+    if (length(missing)) {
+      stop("The backup lacks ", length(missing), " published ", what, "(s) of ",
+           length(ids), " (e.g. ", paste(utils::head(missing, 5), collapse = ", "),
+           "); refusing to overwrite them.", call. = FALSE)
+    }
+  }
+  invisible(lengths(held))
+}
+
 #' The live collection's item ids, downloaded to a tempfile first (a URL handed to
 #' a reader goes through R's 60 s connection timeout). Anything but HTTP 200 stops.
 aoi_live_item_ids <- function(url = aoi_collection_url()) {

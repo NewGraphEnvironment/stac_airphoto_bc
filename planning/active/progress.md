@@ -83,3 +83,11 @@ Start Phase 1 and run every phase to the PR (/code-check branch, /planning-archi
 /gh-pr-push). This message is the resume instruction that starts the run-to-PR
 mandate; the merge stays with me.
 ```
+
+## Session 2026-12-28
+
+- Resumed on the build machine; no open decision in the plan or the issue
+- Plan review ran beside Phase 1 (`review-87.md`): three blockers, each checked in the code and
+  folded into `task_plan.md`
+- Phase 1 done: the upload's backup guard compares ids. On the real v1.4.0 listing (20,999 items,
+  one `PRE receipts/` line) with one item taken out, the old guard passes and the new one refuses
