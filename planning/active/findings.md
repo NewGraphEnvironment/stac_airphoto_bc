@@ -84,7 +84,7 @@ Against 2019, the frames that lock at rotation 0:
 | 144 to 153 | 9 | -709, 1595 | 482 | 267 | 52 |
 
 - Only the middle line passes the owner's 200 m rule. On the other two the shift changes steadily,
-  by about 66 and 55 m a frame: the catalogue spaces the frames about 13% too far apart.
+  by about 67 and 55 m a frame on average: the catalogue spaces the frames about 13% too far apart.
 - **Not a numbering slip.** The part of the shift along the line is 2.5 to 3.9, 1.4 to 1.5 and 0 to
   0.9 frames, and the part across it is 230 to 357, about 1,550 and about 1,740 m.
 - The 2013 frames differ from the 2019 ones by 0 to 240 m, their own placement error included.

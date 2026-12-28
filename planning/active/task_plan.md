@@ -182,9 +182,9 @@ What exploration found, which shaped the phases:
 ## Phase 5: review and freeze the code
 
 - [x] `Rscript tests/test_aoi.R` and `uv run pytest`, all passing
-- [ ] `/code-check branch` over the code and tables, three rounds at least, every fix
+- [x] `/code-check branch` over the code and tables, three rounds at least, every fix
       landed, before Phase 6 starts
-- [ ] Re-read origin (`git fetch`, `git log HEAD..origin/main`); merge `origin/main` if it
+- [x] Re-read origin (`git fetch`, `git log HEAD..origin/main`); merge `origin/main` if it
       moved, before the build and not after. If that moves `uv.lock`, `cog_rewrite-check.py` first
 
 ## Phase 6: one rebuild, on the build machine

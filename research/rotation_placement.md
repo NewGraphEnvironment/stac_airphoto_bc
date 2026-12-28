@@ -143,7 +143,7 @@ clear match on any of the five frames it was tried on.
 | 144 to 153 | 9 of 10 | -709, 1595 | 482 | 52 |
 
 - **Each frame moves by its own shift against 2019, not its line's mean** (the owner): on two lines
-  the shift changes by 55 to 66 m from one frame to the next, so a mean would leave their ends up to
+  the shift changes by 55 and 67 m a frame on average, so a mean would leave their ends up to
   425 m out. 30 frames are labelled `correlator`. Frame 147 has no confident match, takes its line's
   steady change, and is `roll_model`.
 - **It is not frames numbered out of place.** That would put the shift along the line, by a whole
