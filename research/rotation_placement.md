@@ -120,7 +120,8 @@ Every roll that decided agrees with its picture.
 **Film is a safe reference only when its own roll is known.** `bcc73` 19 matched a 1980 frame a half
 turn round, and `bcc73` 23 matched a 2000 frame as published; a roll has one rotation. Drawn beside
 the valley floor from the terrain model, which owes nothing to any film, all five `bcc73` frames are
-a half turn out, and so is the 2000 frame: `bcb00003`, in all 8 published frames. It is 270 now, by
+a half turn out, and so is the 2000 frame: `bcb00003`, in all 8 published frames. The 1980 frame's
+roll, `bc80055`, is itself only on a series rotation, so neither modern frame was a measured reference. It is 270 now, by
 eye. Where the ground has relief, the terrain is the better reference.
 
 What the method cannot see: a scan mirrored about the flight line, which agrees with itself
