@@ -97,7 +97,7 @@ rotation:
 So the lesson for a review by eye: judge a rotation on something with no symmetry, a bend, a
 junction or a shoreline, never on a straight line.
 
-### 17 of the rolls that published on a default (2026-12-28, #81)
+### 17 of the rolls that published on a default
 
 The most doubtful of the 243 that did. 229 still take a default (#88).
 
@@ -127,7 +127,7 @@ What the method cannot see: a scan mirrored about the flight line, which agrees 
 exactly; and anything about where the roll lies. No roll in either table is at 180, so no control
 covers that value.
 
-## Where `bc5688` lies (2026-12-28, #82)
+## Where `bc5688` lies
 
 The catalogue puts the roll's 31 published frames (1975, 123 to 153) 1.3 to 2.0 km south of the ground
 they show. `data-raw/placement_measure-digital.py` lays each on the 2013 and on the 2019 digital
