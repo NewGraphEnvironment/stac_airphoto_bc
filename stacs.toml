@@ -25,7 +25,7 @@ require = "thumbnail"
 # The STAC host, shared with stac_dem_bc's catalogue: same machine, database and loader.
 # MagicDNS name over the tailnet, root-only by design. If the tailnet is the
 # suspect, the DigitalOcean reserved IP is the same machine:
-#   stacs register --config stacs.toml --host root@146.190.12.8 --mode all
+#   stacs register --config stacs.toml --host <user>@<host> --mode all
 host = "root@geopro"
 db = "stac"
 env_file = "/opt/geoserv/.env"

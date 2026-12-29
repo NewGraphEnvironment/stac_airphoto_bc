@@ -48,7 +48,7 @@ for this collection was measured 2026-10-06: 10,100 items, in sync.
         `collection_id = "stac-airphoto-bc"`,
         `bucket_url = "https://stac-airphoto-bc.s3.us-west-2.amazonaws.com"`
       - `[assets] require = "thumbnail"`
-      - `[transport]`: the same geopro values as stac_dem_bc's `stacs.toml` (`root@geopro`,
+      - `[transport]`: the same catalogue host values as stac_dem_bc's `stacs.toml` (`<user>@<host>`,
         db `stac`, `/opt/geoserv/.env`, `/opt/geoserv/scripts`, `/root/.local/bin`,
         `pg_user stac`, `password_env = "POSTGRES_PASSWORD"`, `uv run pypgstac`)
       - a header comment naming which module holds each value
@@ -83,7 +83,7 @@ for this collection was measured 2026-10-06: 10,100 items, in sync.
       - Known issues: retarget the pypgstac warning's "Register with … instead"
       - Architecture: one line that registration is `stacs`, pinned in `environment.yml`
 - [x] `scripts/README.md`:
-      - Prerequisites: the geopro row becomes tailnet ssh to `root@geopro` plus stacs in
+      - Prerequisites: the catalogue host row becomes tailnet ssh to `<user>@<host>` plus stacs in
         the conda env. The stac_dem_bc checkout and `.venv` requirement is dropped
       - "After the Pipeline": the stacs commands. The merged collection stays
         load-bearing. Drop the id-set-only claims
