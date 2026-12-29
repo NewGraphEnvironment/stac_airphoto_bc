@@ -211,8 +211,8 @@ What exploration found, which shaped the phases:
       once the receipt's lock hash and the item's receipt checksum are left out
 - [x] The pictures the owner looks at before the sync: `cog_render-compare.py` on two
       frames of every changed roll, the six `bc5688` frames measured and the 22 collar
-      frames; `cog_render-beside.py` for every turned roll and each `bc5688` line beside
-      its digital frame
+      frames; `cog_render-beside.py` for each `bc5688` line beside its digital frame. Ten frames of
+      the five turned rolls are drawn beside the terrain instead (`terrain.png`, `terrain2000.png`)
 
 ## Phase 7: the record
 

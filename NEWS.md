@@ -18,7 +18,7 @@
   `bc7328`, `bc7359`, `bc7360`, `bc7362`, `bc7363`, `bc7364`, `bc7381`, `bc7434` and `bc7481`. Their
   1,130 frames change label, not position. 229 rolls still take a series default (#81, #88).
 - Roll `bc5688`'s 31 frames (123 to 153) move 1.3 to 2.0 km, onto the ground they show. The
-  catalogue's positions for them are wrong. 30 carry a shift measured against 2019 or 2013 digital
+  catalogue's positions for them are wrong. 30 carry a shift measured against 2019 digital
   frames of the same ground (`correlator`), and 147, which matched none, takes the shift of the
   frames around it on its line (`roll_model`) (#82).
 - 22 frames keep their black film collar. Treating black as empty was tried on all 22 and

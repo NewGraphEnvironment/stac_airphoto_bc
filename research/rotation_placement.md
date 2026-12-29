@@ -154,7 +154,9 @@ clear match on any of the five frames it was tried on.
 - **Measured again on the built COGs** (2026-12-28), all 30 `correlator` frames lie within 17 m of their
   2019 ground, median 0. That shows each shift was applied, not that it is right, since the same survey gave
   it. The 2013 survey, which gave none of them, puts the 28 it can place a median of 109 m and at most 237 m off. Frame 147 still matches
-  neither survey clearly; beside 2019 frame `bcd19503_524` its highway, river bend and two ponds line up.
+  neither survey clearly. Frame 148 reads 0 m against 2019 but is no longer a confident match: neither
+  survey stands clear, and they put it 156 m apart, over the 150 m allowed. Beside 2019 frame
+  `bcd19503_524` the highway and two ponds line up in both.
 
 Correlating a roll's frames with reviewed film rolls of other years was tried on `bc5688` and
 `bc5301` on 2026-12-24 and dropped: the rotations scored too alike to tell apart. It did not search
