@@ -201,15 +201,15 @@ What exploration found, which shaped the phases:
       a frame in two windows is listed twice)
 - [x] Move aside the GeoTIFFs of each roll newly `measured` at an unchanged value (`bc7328`, `bc7359`,
       `bc7360`, `bc7362`, `bc7363`, `bc7364`, `bc7381`, `bc7434`, `bc7481`) and of `bc5688` 123 to 153, leaving their COGs, so 02 regenerates them
-- [ ] `Rscript scripts/02_georef.R`, `uv run python scripts/03_cog.py`,
+- [x] `Rscript scripts/02_georef.R`, `uv run python scripts/03_cog.py`,
       `uv run python scripts/05_stac_register.py --require-all-published`,
       `uv run python scripts/stac_validate.py`. Never `run_pipeline.sh` or
       `test_pipeline.R`: both end in the upload
-- [ ] Count what changed against the published copy by checksum: the frames of each
+- [x] Count what changed against the published copy by checksum: the frames of each
       relabelled or turned roll, `bc5688`'s 31, the collar frames if kept, and
       `collection.json`; none removed, no other COG. Items and receipts: no other difference
       once the receipt's lock hash and the item's receipt checksum are left out
-- [ ] The pictures the owner looks at before the sync: `cog_render-compare.py` on two
+- [x] The pictures the owner looks at before the sync: `cog_render-compare.py` on two
       frames of every changed roll, the six `bc5688` frames measured and the 22 collar
       frames; `cog_render-beside.py` for every turned roll and each `bc5688` line beside
       its digital frame
@@ -218,12 +218,12 @@ What exploration found, which shaped the phases:
 
 - [x] `research/rotation_placement.md`: the 17 rolls' results and pictures, `bc5688`'s
       offsets per line, the numbering-slip answer, the new `roll_model` counts
-- [ ] `research/collection_history.md` (the build and its counts) and
+- [x] `research/collection_history.md` (the build and its counts) and
       `research/build_checks.md` (`srcnodata` and the reuse check, if kept)
-- [ ] `CLAUDE.md`: known issues for `bc5688` and the collars as they now stand, the
+- [x] `CLAUDE.md`: known issues for `bc5688` and the collars as they now stand, the
       `roll_model` count, the backup guard; `README.Rmd` and its render where a statement
       moved; `data/reports/`; `NEWS.md` under `## Unreleased`
-- [ ] Update #86, #81, #82 and #78's bodies to what was built and measured
+- [x] Update #86, #81, #82 and #78's bodies to what was built and measured
 - [ ] `/code-check` over these markdown changes
 
 ## Owed at the end (reported, done after merge)

@@ -28,7 +28,8 @@ STAC pipeline for BC historical air photos — fetch, georef, COG, S3, STAC cata
 - Every item links a provenance receipt, `receipts/<id>.json`, and mirrors its `receipt:recipe_id` (Provenance receipts, below). `stacs.toml` declares `require_receipt = true`, so `stacs register` refuses an item without one
 - Every item carries `file:checksum` and its build provenance (#23, #30); versioning on
   the bucket is Suspended, so a sync overwrites COGs in place — `04_s3_upload.R` backs
-  up the collection and every item JSON first
+  up the collection, every item JSON and every receipt first, and stops unless each published
+  item has both in the backup, by id (#86)
 
 ## Architecture
 
@@ -392,6 +393,8 @@ which stamps the source commit on line 1 of each CSV; correct a value there, nev
 - 22 frames (`bc89069` 16, `bcb01002` 5, `bcc07062` 1) keep their black film collar: fly's border mask declines on
   them, and `srcnodata = "0"` was tried and dropped, since it makes holes in dark ground
   (#78, `research/build_checks.md`)
+- `bc5688`'s 31 frames carry a placement shift of 1.3 to 2.0 km, since the catalogue's positions for them are wrong;
+  most of their footprints are also a few percent too large, which nothing corrects (#82, `research/rotation_placement.md`)
 - 229 published rolls still take a series rotation, few of them ever looked at, and one that did (`bcb00003`) was a half
   turn out (#88). Film is a safe reference for another roll only when its own rotation is known
 - Frames whose footprint reaches the AOI but have no thumbnail URL in the catalogue are ledgered `no_thumbnail_url` and not published (counts per AOI: `research/collection_history.md`)
@@ -416,7 +419,7 @@ which stamps the source commit on line 1 of each CSV; correct a value there, nev
   turn with `success = TRUE`. So it is measured or series-assumed per roll, labelled, never
   derived per frame, and a frame with **no bearing** is withheld as `no_bearing`. `bc5xxx`
   rolls flown 1975-76 take 90 but have no reliable default (three of five known are 0), and every one is listed in the
-  AOI report for review by eye. `roll_model` placements are extrapolated past what was measured.
+  AOI report for review by eye. Many `roll_model` placements are extrapolated past what was measured.
   The reasoning and the counts: `research/rotation_placement.md`.
 - **`scripts/run_pipeline.sh` and `scripts/test_pipeline.R` both end in the S3
   upload.** Run the stages individually when the result must not be published.

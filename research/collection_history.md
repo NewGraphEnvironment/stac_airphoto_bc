@@ -1,7 +1,7 @@
 # What the collection was built from, and how it got here
 
 **Verified:** as of the dates each line gives; moved from `CLAUDE.md` on 2026-12-21, with
-#23's count corrected to 10,100 and the three earlier backups added from a bucket listing · **Issues:** #13, #23, #36, #47, #52, #53, #54, #60, #62, #63, #67, #75 ·
+#23's count corrected to 10,100 and the three earlier backups added from a bucket listing · **Issues:** #13, #23, #36, #47, #52, #53, #54, #60, #62, #63, #67, #75, #87 ·
 **Produced by:** the ledgers (`data/select/<aoi>.csv`), the local item JSONs and the bucket,
 each read on the date its line names
 
@@ -45,6 +45,15 @@ counts that described it at the time. The current state, and the rules a run fol
   published, 21,080 registered, 0 changed, no orphans, and the render check after the sync
   reads 16 of 16 frames byte-identical, two on each changed roll. The bucket holds 21,080
   thumbnails, 69.7 GiB, and 06 re-run the same day: the snapshot holds all 21,080 published ids (2026-12-25).
+- **#87**, built 2026-12-28 on fly 0.24.3 (`34eff7ccf3f3`), not yet published: 1,182 frames written again
+  and none added. 21 are turned (`bc5674` 6 and `bc5675` 1, 90 to 0; `bcc73` 5, `bcc74` 1 and `bcb00003` 8,
+  90 to 270), 1,130 on nine rolls change label from `assumed_by_series` to `measured`, and `bc5688`'s
+  31 move by their own shifts (`rotation_placement.md`). Against a sha256 list taken before the build, no
+  other COG moved, no file was added or removed, and `collection.json` is the same. Every item and
+  receipt was rewritten, because #84 moved the lock's hash: leaving that hash and the receipt's
+  checksum out, the other 19,898 did not change. After it, 11,521 frames on 229 rolls are
+  `assumed_by_series` (12,672 on 243 before) and 4,383 are `measured` (3,251). 02 took 77 minutes, 03
+  two hours, 05 36 minutes and the validation 6, on a busy machine.
 
 ## Backups
 

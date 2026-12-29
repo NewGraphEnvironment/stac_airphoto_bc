@@ -140,3 +140,18 @@ mandate; the merge stays with me.
 - 02 ended 22:59:51 UTC, rc 0. It wrote 1,182 GeoTIFFs, the number expected (21 turned, 1,161 moved aside), and reused the rest.
 - `data/reports/` no longer changes, so it is committed here. The two `bcd13305` frames are back to `georef_failed`, as at every build.
 - 03 started 22:59:51 UTC: 21,080 COGs on 8 workers. 05 and the validation follow in the same script, then `p6_compare.py`.
+
+### The build is done and checked (2026-12-29 01:50 UTC)
+
+- 02, 03, 05 and `stac_validate.py` all ended rc 0: 1,182 COGs written, 19,898 unchanged, 21,080 of 21,080
+  items pass. Nothing was uploaded.
+- `p6_compare.py` rc 0: the COGs that changed are exactly the 1,182 expected, no file added or removed,
+  `collection.json` the same, and the other items and receipts differ only by the lock's hash.
+- Two frames of each of the nine relabelled rolls (18) hold the published pixels on the published grid; the 22
+  collar frames are byte for byte the published files.
+- `bc5688` measured again on the built COGs: `research/rotation_placement.md`.
+- The backup guard, tried on the v1.4.0 backup in the bucket: passes on 20,999 items and receipts, and
+  refuses with one item, or one receipt, taken out.
+- Pictures: `data/logs/render/20261228-build/` (`turned`, `turned2000`, `bc5688`, `labels`, `collar`, `beside`,
+  and the turned frames beside the terrain).
+- Full R and Python suites pass again on the same code.
