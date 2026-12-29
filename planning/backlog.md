@@ -106,7 +106,7 @@ crate. Members: #69, #71.
 
 ### 6. The backup guard before the next sync
 
-- [x] Carried by move 5, #87 (merged in https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/90)
+- [x] Carried by move 5, #87 (merged in https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/90, published as v1.5.0)
 
 **Touches:** `scripts/04_s3_upload.R`, `NEWS.md`
 
@@ -116,7 +116,7 @@ count too. Lands before the move's sync. Members: #86.
 
 ### 7. Rolls on an assumed rotation
 
-- [x] Carried by move 5, #87 (merged in https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/90)
+- [x] Carried by move 5, #87 (merged in https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/90, published as v1.5.0)
 
 **Touches:** `data-raw/rotation_calibrate-overlap.R`, `data-raw/rotation_roll_overlap.csv`, `scripts/aoi.R`, `tests/test_aoi.R`, `research/rotation_placement.md`
 
@@ -126,7 +126,7 @@ same ground. The gate is which rolls this move takes. Members: #81.
 
 ### 8. Roll bc5688's positions
 
-- [x] Carried by move 5, #87 (merged in https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/90)
+- [x] Carried by move 5, #87 (merged in https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/90, published as v1.5.0)
 
 **Touches:** `data-raw/placement_frame.csv`, `data-raw/tables_import-georef_validate.R`, `research/rotation_placement.md`
 
@@ -136,7 +136,7 @@ shifts each line in the placement table or flags the items. Members: #82.
 
 ### 9. Film collars kept
 
-- [x] Carried by move 5, #87 (merged in https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/90)
+- [x] Carried by move 5, #87 (merged in https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/90, published as v1.5.0)
 
 **Touches:** `scripts/02_georef.R`, `tests/test_aoi.R`, `research/build_checks.md`, `research/collection_history.md`, `CLAUDE.md`, `README.Rmd`, `README.md`
 

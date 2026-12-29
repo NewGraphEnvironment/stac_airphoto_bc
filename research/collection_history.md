@@ -45,15 +45,21 @@ counts that described it at the time. The current state, and the rules a run fol
   published, 21,080 registered, 0 changed, no orphans, and the render check after the sync
   reads 16 of 16 frames byte-identical, two on each changed roll. The bucket holds 21,080
   thumbnails, 69.7 GiB, and 06 re-run the same day: the snapshot holds all 21,080 published ids (2026-12-25).
-- **#87**, built 2026-12-28 on fly 0.24.3 from pipeline commit `34eff7ccf3f3`, not yet published: 1,182 frames written again
-  and none added. 21 are turned (`bc5674` 6 and `bc5675` 1, 90 to 0; `bcc73` 5, `bcc74` 1 and `bcb00003` 8,
+- **#87**, built 2026-12-28 on fly 0.24.3 from pipeline commit `34eff7ccf3f3`, published 2026-12-29 as v1.5.0:
+  1,182 frames written again and none added. 21 are turned (`bc5674` 6 and `bc5675` 1, 90 to 0; `bcc73` 5, `bcc74` 1 and `bcb00003` 8,
   90 to 270), 1,130 on nine rolls change label from `assumed_by_series` to `measured`, and `bc5688`'s
   31 move, 30 by their own shifts and 147 by its line's (`rotation_placement.md`). Against a sha256 list taken before the build, no
   other COG moved, no file was added or removed, and `collection.json` is the same. Every item and
   receipt was rewritten, because #84 moved the lock's hash: leaving that hash and the receipt's
   checksum out, the other 19,898 did not change. After it, 11,521 frames on 229 rolls are
   `assumed_by_series` (12,672 on 243 before) and 4,383 are `measured` (3,251). 02 took 77 minutes, 03
-  two hours, 05 36 minutes and the validation 6, on a busy machine.
+  two hours, 05 36 minutes and the validation 6, on a busy machine. The sync uploaded those 1,182
+  COGs and every JSON, after the backup guard's first real use (#86) found all 21,080 items and
+  receipts in the backup. `stacs register --mode all` sent the 21,080 items, `stacs verify` reads
+  21,080 published, all registered with the published body, no orphans, and the render check after
+  the sync reads 20 of 20 frames byte-identical, among them frames of all six turned or moved rolls. The
+  bucket holds 21,080 thumbnails, 69.7 GiB, and 06 re-run the same day: the snapshot holds all
+  21,080 published ids (2026-12-29).
 
 ## Backups
 
@@ -72,6 +78,7 @@ collection and item JSONs from before each republish:
 | #54 | `backup/*20261205T002313*` |
 | #52 | `backup/*20261217T212422*` |
 | #75 | `backup/*20261224T232938*` |
+| #87 | `backup/*20261228T211032*` |
 
 ## Frames with no thumbnail URL
 

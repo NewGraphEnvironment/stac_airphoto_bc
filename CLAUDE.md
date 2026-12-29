@@ -19,7 +19,7 @@ STAC pipeline for BC historical air photos — fetch, georef, COG, S3, STAC cata
   window (basis `published`), so its selection holds MORR frames that miss the watershed.
   What each rebuild and publish did: `research/collection_history.md`
 - 69.7 GiB of thumbnails on S3 (`s3://stac-airphoto-bc`, 21,080 objects, measured
-  2026-12-25). Backups of `collection.json`, and from #23 on of every item JSON, are under
+  2026-12-29). Backups of `collection.json`, and from #23 on of every item JSON, are under
   `backup/`; `research/collection_history.md` lists them and what each rebuild did
 - Registered on pgstac via `images.a11s.one`
 - Versioned as a catalogue: a tag names a **published** state, cut when a sync publishes, never by a PR merge. `NEWS.md` carries `## Unreleased` until then; `pyproject.toml`'s `version` is not the release

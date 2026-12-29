@@ -1,11 +1,11 @@
 # stac_airphoto_bc
 
-## Unreleased
+## v1.5.0 (2026-12-29)
 
 - `certifi` is 2026.11.20 in `uv.lock`, past the bundle that trusted emSign's compromised
-  intermediates (#84). Every COG rewrites byte for byte under the new lock. The next 05 run
-  rewrites every receipt's `context.lockfile_sha256`, and so every item's receipt checksum;
-  no recipe moves.
+  intermediates (#84). Every COG rewrites byte for byte under the new lock. Every receipt's
+  `context.lockfile_sha256` is rewritten for it, and so every item's receipt checksum; the
+  lock moves no recipe.
 - The upload stops unless every published item has its JSON and its receipt in the backup, by
   id. It used to count the backup's lines, one of which was the receipts folder, so it would
   have passed with one item missing (#86).

@@ -41,6 +41,8 @@ These readings are the session's, not a person's.
 
 ## Owed
 
+All done 2026-12-29: published as v1.5.0 (`research/collection_history.md`, #87).
+
 - The pull request in the private orthophoto catalogue merges first or together with
       this one, by merge commit: line 1 of both imported tables names its commit
 - Publish, by the owner: look at the side-by-side pictures first, and do not sync if a
