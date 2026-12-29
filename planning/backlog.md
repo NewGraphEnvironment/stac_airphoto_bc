@@ -12,6 +12,13 @@ fly's newest tag; stacs pinned at its newest tag v0.6.0, so move 4 still waits (
 mapping and the raster fingerprint are both open in stacs and crate) · open work searched in fly:
 the border mask and the rotation calibration each have an open issue, neither in flight
 
+**Verified:** 2026-12-29 against 4 open issues · **Produced by:** a read of the one unbatched open
+issue body, after move 5 published as v1.5.0 · the 229 rolls on a series rotation counted from the
+windows and the published list: 11,521 frames; 198 rolls have a frame within 1.5 km of a digital
+one, 23 more have one within 1 km of film whose rotation is known, and 8 (28 frames) have neither ·
+stacs' newest tag is still v0.6.0 and its mapping v1.2.0 work is open, so move 4 waits · open work
+searched in fly: its overlap measurement has an open issue on one wrong flight line, not in flight
+
 How to use this file: `/backlog-sweep` writes it. Take the first move in **Moves** that is not
 ticked and not **waiting**; `/planning-init <umbrella>` plans it, one phase per batch, one PR.
 A move that waits only on other moves is `open`, with them in `waits on`; `**waiting**` is for
@@ -36,6 +43,7 @@ counts them): run `/backlog-sweep` again, the backlog is not finished.
 | - [x] 3 | #75 | 4: the Morice floodplain gaps (2 issues) | done: https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/83 | B | 2 | fable then opus |
 | - [ ] 4 | #76 | 5: receipt follow-ups (2 issues) | **waiting** on a stacs release that maps crate's receipt mapping v1.2.0 or carries a raster fingerprint | C | — | opus |
 | - [x] 5 | #87 | 6, 7, 8, 9: frames drawn wrong, rebuilt and published once (4 issues) | done: https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/90 | A | — | fable then opus |
+| - [ ] 6 | #88 | 10: rolls on an assumed rotation, against reliable ground (1 issue) | open: start here | A | — | fable then opus |
 
 ## Order
 
@@ -50,6 +58,7 @@ counts them): run `/backlog-sweep` again, the backlog is not finished.
 | 7 | #87 | rolls on an assumed rotation: #81 | 1 | which rolls to measure in this move, most doubtful first; a roll that measures off its default moves published frames | — | the same beside-a-digital-frame check as batch 8, and one rebuild and publish |
 | 8 | #87 | roll bc5688's positions: #82 | 1 | a shift per flight line in the placement table (corrected at its source and imported) or a flag on the items | — | measured against the same digital frames as batch 7; moves 31 published frames |
 | 9 | #87 | film collars kept: #78 | 1 | `srcnodata` for the 22 frames, a lower mask threshold, or leave them as a known issue | — | changes the pinned `fly_georef()` call, so a reuse check or regenerated GeoTIFFs, then the same publish |
+| 10 | #88 | rolls on an assumed rotation, against reliable ground: #88 | 1 | which rolls: all 229, or the 64 flown in the 1970s and 2000s first; and whether the four frames seen 1 to 2 km off their ground are measured and corrected here | — | one screen, one look by eye, then one rebuild and one publish for whatever is found |
 
 ### 1. Repo front matter
 
@@ -142,6 +151,21 @@ shifts each line in the placement table or flags the items. Members: #82.
 
 Looks at the 22 frames fly's border mask declined on, decides how to drop their collar, and
 regenerates them. The move then rebuilds on every batch's change and publishes once. Members: #78.
+
+### 10. Rolls on an assumed rotation, against reliable ground
+
+- [ ] Carried by move 6, #88
+
+**Touches:** `data-raw/placement_measure-digital.py`, `data-raw/rotation_roll.csv`, `data-raw/placement_frame.csv`, `data-raw/rotation_roll_overlap.csv`, `scripts/aoi.R`, `tests/test_aoi.R`, `tests/test_placement_measure.py`, `research/rotation_placement.md`, `research/collection_history.md`, `CLAUDE.md`, `NEWS.md`, `README.Rmd`, `README.md`
+
+Scores each roll's frames at all four turns against digital frames of the same ground, then looks by
+eye at every roll that scores best at another turn or does not decide, beside the terrain where there
+is relief. The score must win by the margin the script already asks for: on `bc5688` the best raw
+score was twice a false match at 270, 1.5 km off. The 23 rolls with no digital frame nearby are
+checked beside film whose own rotation is known, and the 8 with neither beside the terrain. The seven
+rolls found wrong so far were all flown in 1972, 1975 or 2000. A roll found turned is corrected, by
+way of the imported table where it was set by eye, and its frames are rebuilt and published once.
+Members: #88.
 
 ### Singles, tracks and closures, 2026-12-26
 
