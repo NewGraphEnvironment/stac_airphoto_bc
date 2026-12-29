@@ -224,7 +224,7 @@ What exploration found, which shaped the phases:
       `roll_model` count, the backup guard; `README.Rmd` and its render where a statement
       moved; `data/reports/`; `NEWS.md` under `## Unreleased`
 - [x] Update #86, #81, #82 and #78's bodies to what was built and measured
-- [ ] `/code-check` over these markdown changes
+- [x] `/code-check` over these markdown changes
 
 ## Owed at the end (reported, done after merge)
 
@@ -242,10 +242,10 @@ What exploration found, which shaped the phases:
 
 ## Validation
 
-- [ ] Tests pass
-- [ ] `/code-check` clean (once over the branch's code before the build, and over the markdown after)
-- [ ] PWF checkboxes match landed work
-- [ ] `/planning-archive` on completion
+- [x] Tests pass
+- [x] `/code-check` clean (once over the branch's code before the build, and over the markdown after)
+- [x] PWF checkboxes match landed work
+- [x] `/planning-archive` on completion
 
 How each change is proved:
 

@@ -155,3 +155,8 @@ mandate; the merge stays with me.
 - Pictures: `data/logs/render/20261228-build/` (`turned`, `turned2000`, `bc5688`, `labels`, `collar`, `beside`,
   and the turned frames beside the terrain).
 - Full R and Python suites pass again on the same code.
+
+### Review finished (2026-12-29)
+
+Rounds 4 to 6 read the text that records the build: 5, 2 and 3 findings, all wrong statements, all fixed.
+Round 6's three were in the archive's README, not yet committed then. No code changed, so the build stands.
