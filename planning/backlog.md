@@ -35,7 +35,7 @@ counts them): run `/backlog-sweep` again, the backlog is not finished.
 | - [x] 2 | #74 | 3: georef code before the next build (5 issues) | done: https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/79 | B | — | opus |
 | - [x] 3 | #75 | 4: the Morice floodplain gaps (2 issues) | done: https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/83 | B | 2 | fable then opus |
 | - [ ] 4 | #76 | 5: receipt follow-ups (2 issues) | **waiting** on a stacs release that maps crate's receipt mapping v1.2.0 or carries a raster fingerprint | C | — | opus |
-| - [ ] 5 | #87 | 6, 7, 8, 9: frames drawn wrong, rebuilt and published once (4 issues) | open: start here | A | — | fable then opus |
+| - [x] 5 | #87 | 6, 7, 8, 9: frames drawn wrong, rebuilt and published once (4 issues) | done: https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/90 | A | — | fable then opus |
 
 ## Order
 
@@ -106,7 +106,7 @@ crate. Members: #69, #71.
 
 ### 6. The backup guard before the next sync
 
-- [ ] Carried by move 5, #87
+- [x] Carried by move 5, #87 (merged in https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/90)
 
 **Touches:** `scripts/04_s3_upload.R`, `NEWS.md`
 
@@ -116,7 +116,7 @@ count too. Lands before the move's sync. Members: #86.
 
 ### 7. Rolls on an assumed rotation
 
-- [ ] Carried by move 5, #87
+- [x] Carried by move 5, #87 (merged in https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/90)
 
 **Touches:** `data-raw/rotation_calibrate-overlap.R`, `data-raw/rotation_roll_overlap.csv`, `scripts/aoi.R`, `tests/test_aoi.R`, `research/rotation_placement.md`
 
@@ -126,7 +126,7 @@ same ground. The gate is which rolls this move takes. Members: #81.
 
 ### 8. Roll bc5688's positions
 
-- [ ] Carried by move 5, #87
+- [x] Carried by move 5, #87 (merged in https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/90)
 
 **Touches:** `data-raw/placement_frame.csv`, `data-raw/tables_import-georef_validate.R`, `research/rotation_placement.md`
 
@@ -136,7 +136,7 @@ shifts each line in the placement table or flags the items. Members: #82.
 
 ### 9. Film collars kept
 
-- [ ] Carried by move 5, #87
+- [x] Carried by move 5, #87 (merged in https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/90)
 
 **Touches:** `scripts/02_georef.R`, `tests/test_aoi.R`, `research/build_checks.md`, `research/collection_history.md`, `CLAUDE.md`, `README.Rmd`, `README.md`
 
