@@ -240,17 +240,6 @@ R_ENVIRON_USER=/dev/null PG_HOST_SHARE=<host> PG_PORT_SHARE=<port> PG_DB_SHARE=f
   PG_USER_SHARE=<user> PG_PASS_SHARE=<password> Rscript scripts/01_fetch.R neexdzii_kwa
 ```
 
-### Embedded COG metadata
-
-Each COG carries GDAL tags (visible in QGIS Layer Properties → Information):
-`AIRP_ID`, `PHOTO_DATE`, `SCALE`, `FILM_ROLL`, `FRAME_NUMBER`, `FOCAL_LENGTH`, `FLYING_HEIGHT`, `FILENAME`,
-and since #23 `FOOTPRINT_BASIS`, `HEIGHT_SOURCE`, `ROTATION`, `ROTATION_SOURCE`,
-`PLACEMENT_SOURCE`, `SHIFT_X_M_3005`, `SHIFT_Y_M_3005`, `FLY_VERSION`, `FLY_SHA`, `PIPELINE_SHA`.
-
-Set by `03_cog.py` on an in-memory copy before the one COG write (#30), never on a
-finished COG (why: `research/cog_bands.md`). No run timestamp is tagged: the write is
-deterministic, so an unchanged frame keeps its bytes and its checksum.
-
 ### COG bands (#36)
 
 Every COG ends in an alpha band and carries no NoData: grayscale is Gray + Alpha, RGB is
@@ -275,60 +264,23 @@ data/raw/georef/thumbs/{year}/*.tif       — georeferenced GeoTIFFs
 data/stac/thumbs/{year}/*.tif             — COGs (synced to s3://stac-airphoto-bc/)
 ```
 
-One STAC collection (`stac-airphoto-bc`), one item per physical photo (`airp_id`), multiple assets:
+One STAC collection (`stac-airphoto-bc`), one item per physical photo (`airp_id`), multiple assets
+(`thumbnail`, `visual`, `flight_log`, `patb_georef`); an example: `research/item_properties.md`.
 
-```json
-{
-  "id": "695106",
-  "properties": {
-    "title": "695106 — bc5281_084 — 1968-07-15",
-    "airphoto:georef_metadata": false,
-    "airphoto:media": "Film - BW",
-    "airphoto:bcgs_tile": "093l01044",
-    "airphoto:nts_tile": "093L01"
-  },
-  "assets": {
-    "thumbnail":     { "href": ".../thumbs/1968/bc5281_084_thumb.tif" },
-    "visual":        { "href": ".../scans/1968/bc5281_084.tif" },
-    "flight_log":    { "href": "...logbooks/...jpg", "roles": ["metadata"] },
-    "patb_georef":   { "href": "...patb_files/...", "roles": ["metadata"] }
-  }
-}
-```
+### Item properties and COG tags (#21, #23, #30)
 
-### Catalogue metadata on items (#21)
+Each property, asset and GDAL tag, with what its values mean: `research/item_properties.md`. The rules:
 
-Ten `airphoto:` properties and three `metadata`-role assets, built by
-`scripts/airphoto_props.py` — the single source both the generator and the
-backfill read, so they cannot drift.
-
-| property | note |
-|---|---|
-| `scale`, `focal_length`, `flying_height`, `film_roll`, `frame_number` | predate #21 |
-| `media` | the catalogue's film/sensor, e.g. `Film - BW` |
-| `georef_metadata` | **boolean.** `Y`/`N` in the catalogue; `bool("N")` is `True`, so the coercion is explicit and anything else omits the key |
-| `ground_sample_distance` | **centimetres.** `0` is a missing-value sentinel (473 digital frames; smallest real value 12) and is omitted, not published |
-| `bcgs_tile` | lowercase, e.g. `093l01044`; mixes 1:20,000 / 1:10,000 / 1:5,000 |
-| `nts_tile` | uppercase, e.g. `093L01` |
-| `footprint_basis` | from `fly`, not the catalogue; absent on items published before #16 |
-
-Assets `patb_georef`, `camera_calibration` and `flight_log` link the catalogue's
-retrievable files. Their contents are **not** parsed — see Known issues.
-
-### Build properties on items (#23, #30)
-
-From `data/window/<aoi>.parquet` via `airphoto_props.build_properties()`, and
-mirrored in the COG tags; `stac_validate.py` refuses an item whose tags and
-properties disagree.
-
-| property | note |
-|---|---|
-| `airphoto:rotation`, `airphoto:rotation_source` | film only. `measured` (a measurement decided it and no person has looked: the orthophoto correlator, or the roll's own overlapping frames) / `reviewed` / `disputed` (`bc81050`, `bcc668`) from `aoi_rotation_table()`, which reads `data-raw/rotation_roll.csv` (imported) and `data-raw/rotation_roll_overlap.csv` (written by `data-raw/rotation_calibrate-overlap.R`, #60) and refuses a roll in both; `assumed_by_series` from `aoi_rotation_default()` (the series rule: `research/rotation_placement.md`); a roll with no rule has none, and a frame on it is withheld as `no_rotation_rule` unless already published (#54) |
-| `airphoto:placement_source`, `airphoto:shift_x_m_3005`, `airphoto:shift_y_m_3005` | from `data-raw/placement_frame.csv`: `manual` / `correlator` / `roll_model` / `none`; metres east/north, applied to the raster after georeferencing, never to the centroids |
-| `airphoto:height_source` | fly's: `reported`, `corrected_unit_slip` (fly#54), `corrected_roll_table` (fly#60, logbook-read roll heights), `implausible`; absent where fly did not judge a height (GSD-sized digital). Open vocabulary: fly owns it |
-| `processing:software`, `processing:version` | what wrote the raster (processing extension v1.2.0, #47), from the frame's georef manifest row since #53, so a frame reused across a fly bump keeps its own. `processing:software` is `{"fly": "<fly_version>+<fly_sha>"}`, semver build metadata; `processing:version` is `pipeline_sha`, the last commit that changed the code (`scripts/`, `data-raw/`, markdown excluded), so a docs commit between a run and its publish does not relabel it; `<commit>-dirty-<hash>` when that code had uncommitted changes (`scripts/pipeline_sha.sh`, shared by R and Python). `03_cog.py` refuses windows stamped with another |
-| `processing:datetime` | the COG's mtime, which moves only when its bytes do; since #52 the receipt's `context.time`, spelled `…Z` |
-| `receipt:recipe_id` | the receipt's recipe identity (#52, Provenance receipts above) |
+- `scripts/airphoto_props.py` is the single source of both the ten catalogue properties and the build
+  properties (`build_properties()`), read by the generator and the backfill, so they cannot drift
+- `stac_validate.py` refuses an item whose COG tags and properties disagree
+- `03_cog.py` sets the tags on an in-memory copy before the one COG write (#30), never on a finished
+  COG (why: `research/cog_bands.md`), and tags no run timestamp, so an unchanged frame keeps its bytes
+- `processing:version` is `pipeline_sha`, the last commit that changed `scripts/` or `data-raw/`,
+  markdown excluded; uncommitted changes there make it `<commit>-dirty-<hash>` (`scripts/pipeline_sha.sh`)
+- A roll is in `data-raw/rotation_roll.csv` (imported) or `data-raw/rotation_roll_overlap.csv`
+  (measured here), never both: `aoi_rotation_table()` refuses that. A film roll in neither takes the
+  series rule, and one with no rule is withheld as `no_rotation_rule` unless already published (#54)
 
 ### Provenance receipts (#52)
 

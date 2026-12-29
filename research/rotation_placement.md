@@ -3,7 +3,7 @@
 **Verified:** as of the dates in the text; moved from `CLAUDE.md` on 2026-12-21, the overlap measurement added 2026-12-24 and extended to 17 more rolls 2026-12-28, with `bc5688`'s placement · **Issues:** #23, #54, #60, #67, #75, #81, #82, #87, #88 ·
 **Produced by:** `scripts/aoi.R` (`aoi_rotation_default()`), `data-raw/rotation_roll.csv`, `data-raw/placement_frame.csv`, `data-raw/rotation_calibrate-overlap.R` and the three `data-raw/rotation_roll_overlap*.csv` files it writes, `data-raw/placement_measure-digital.py` and its two `data-raw/placement_digital*.csv`
 
-Why a frame's rotation is a per-roll value rather than derived per frame, what the series default assumes, where placement is extrapolated, and why the window carries roll neighbours. `CLAUDE.md` keeps the rules (Known issues, Build properties on items).
+Why a frame's rotation is a per-roll value rather than derived per frame, what the series default assumes, where placement is extrapolated, and why the window carries roll neighbours. `CLAUDE.md` keeps the rules (Known issues, Item properties and COG tags).
 
 ## Rotation and placement: what is assumed, and why
 

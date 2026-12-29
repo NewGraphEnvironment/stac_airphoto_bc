@@ -14,6 +14,7 @@ Naming: `<topic>.md`, revised in place; git is the version record.
 | [`cog_bands.md`](cog_bands.md) | The alpha band contract, how 03 checks the mask, and why tags are set before the write |
 | [`collection_history.md`](collection_history.md) | Each rebuild, publish and re-run, the backups in the bucket, and dated counts |
 | [`floodplain_aoi.md`](floodplain_aoi.md) | A floodplain AOI's window, source record and provenance |
+| [`item_properties.md`](item_properties.md) | Every item property and asset and every COG tag, with what its values mean |
 | [`parallel_build.md`](parallel_build.md) | How 02 and 03 split work, handle failures and vouch for files; measured speed-up |
 | [`provenance_receipts.md`](provenance_receipts.md) | What each block of a receipt holds, and what it does not yet record |
 | [`rotation_placement.md`](rotation_placement.md) | Why rotation is per roll, the series rule, measuring a roll from its own overlap, extrapolated placements, roll-neighbour padding |
