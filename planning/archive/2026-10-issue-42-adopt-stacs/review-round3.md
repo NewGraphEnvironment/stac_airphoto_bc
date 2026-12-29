@@ -19,7 +19,7 @@ What was run, not just read:
   `7e66b2a` = the tag. Python 3.12.14.
 - `conda run ... pip install "stacs @ git+...@v0.1.1"`: conda 26.3.2 keeps the spaced
   argument whole (argv checked); pip resolves it. Repo is public, so no credentials.
-- `dig images.a11s.one` = 146.190.12.8 (the IP in the stacs.toml comment).
+- `dig images.a11s.one` = `<address>` (the IP in the stacs.toml comment).
 
 ## Mechanism
 
