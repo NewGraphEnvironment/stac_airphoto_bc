@@ -8,8 +8,10 @@
 #
 #   data-raw/rotation_roll.csv     one row per film roll whose scanning rotation was
 #                                  measured there
-#   data-raw/placement_frame.csv   one row per catalogue frame on those rolls: the
-#                                  translation to apply to its georeferenced footprint
+#   data-raw/placement_frame.csv   one row per catalogue frame on the rolls that repo's area
+#                                  touches: the translation to apply to its georeferenced
+#                                  footprint. A roll outside that area, whose rotation was
+#                                  set by eye, has none
 #
 # Reduced on purpose. The source tables carry reviewer notes and per-roll diagnostics that
 # stay private; what ships here is the value, where it came from, and the source commit,
@@ -135,22 +137,24 @@ placement_frame <- data.frame(
 placement_frame <- placement_frame[order(as.integer(placement_frame$airp_id)), ]
 
 # --- Guards ---------------------------------------------------------------
-# Counts are the ones the #23 body and research section 15 publish. A re-measured table
+# Counts are the ones the #23 body and research section 15 publish, plus roll bc5688's 31
+# frames, 30 correlator and 1 roll_model, measured here and carried there (#82:
+# placement_measure-digital.py), and three rolls set by eye there (#81). A re-measured table
 # will move them; update them here deliberately, with the issue body, rather than letting
 # a changed table ride through unread.
 
 src_counts <- table(placement_frame$placement_source)
 checks <- c(
-  "67 rolls with a known rotation" = nrow(rotation_roll) == 67L,
+  "70 rolls with a known rotation" = nrow(rotation_roll) == 70L,
   "each roll once"                 = !anyDuplicated(rotation_roll$film_roll),
   "rotation in 0/90/180/270"       = all(rotation_roll$rotation %in% c(0L, 90L, 180L, 270L)),
   "10,239 frames"                  = nrow(placement_frame) == 10239L,
   "each frame once"                = !anyDuplicated(placement_frame$airp_id),
   "sources are the four known"     = all(names(src_counts) %in%
                                            c("manual", "correlator", "roll_model", "none")),
-  "252 correlator frames"          = identical(unname(src_counts["correlator"]), 252L),
-  "211 roll-model frames"          = identical(unname(src_counts["roll_model"]), 211L),
-  "9,776 uncorrected frames"       = identical(unname(src_counts["none"]), 9776L),
+  "282 correlator frames"          = identical(unname(src_counts["correlator"]), 282L),
+  "212 roll-model frames"          = identical(unname(src_counts["roll_model"]), 212L),
+  "9,745 uncorrected frames"       = identical(unname(src_counts["none"]), 9745L),
   "every shift finite"             = all(is.finite(placement_frame$shift_x_m_3005) &
                                            is.finite(placement_frame$shift_y_m_3005)),
   "none means zero"                = with(placement_frame[placement_frame$placement_source == "none", ],

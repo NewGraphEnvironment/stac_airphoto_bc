@@ -1,7 +1,7 @@
 # Rotation and placement: what is assumed, and why
 
-**Verified:** as of the dates in the text; moved from `CLAUDE.md` on 2026-12-21, the overlap measurement added 2026-12-24 · **Issues:** #23, #54, #60, #67, #75, #81, #82 ·
-**Produced by:** `scripts/aoi.R` (`aoi_rotation_default()`), `data-raw/rotation_roll.csv`, `data-raw/placement_frame.csv`, `data-raw/rotation_calibrate-overlap.R` and the three `data-raw/rotation_roll_overlap*.csv` files it writes
+**Verified:** as of the dates in the text; moved from `CLAUDE.md` on 2026-12-21, the overlap measurement added 2026-12-24 and extended to 17 more rolls 2026-12-28, with `bc5688`'s placement · **Issues:** #23, #54, #60, #67, #75, #81, #82, #87, #88 ·
+**Produced by:** `scripts/aoi.R` (`aoi_rotation_default()`), `data-raw/rotation_roll.csv`, `data-raw/placement_frame.csv`, `data-raw/rotation_calibrate-overlap.R` and the three `data-raw/rotation_roll_overlap*.csv` files it writes, `data-raw/placement_measure-digital.py` and its two `data-raw/placement_digital*.csv`
 
 Why a frame's rotation is a per-roll value rather than derived per frame, what the series default assumes, where placement is extrapolated, and why the window carries roll neighbours. `CLAUDE.md` keeps the rules (Known issues, Build properties on items).
 
@@ -18,12 +18,13 @@ Why a frame's rotation is a per-roll value rather than derived per frame, what t
   aircraft flew north) is withheld as `no_bearing` rather than written.
 - **Assumed rotations are a series rule, and one bin has no reliable default.**
   `bc5xxx` rolls flown 1975-76 take 90 and every one is listed in the AOI report
-  for review by eye; their three measured neighbours disagree (two at 90, one at
-  0, `bc5688`). A wrong default is 90° or 180° off and visible beside a frame of the same
+  for review by eye; the five rolls known there disagree (three at 0: `bc5674`,
+  `bc5675`, `bc5688`; two at 90). A wrong default is 90° or 180° off and visible beside a frame of the same
   ground, not subtly wrong; drawn alone, a turned frame looks like any other.
-- **Roll-model placements are carried past what was measured.** Of the 211
-  `roll_model` frames on three rolls, 135 lie outside the measured area, where
-  the roll's shift is extrapolated along the roll untested.
+- **Roll-model placements are carried past what was measured.** Of the 212
+  `roll_model` frames, 211 are on three rolls, and 135 of those lie outside the measured
+  area, where the roll's shift is extrapolated along the roll untested. The other is
+  `bc5688` 147, between measured frames of its own line (below).
 
 ## Why the window is padded with roll neighbours
 
@@ -48,8 +49,11 @@ unseen series) has none, and a frame on it is withheld as `no_rotation_rule` unl
 published (#54).
 
 The 1964 value rests on four measured rolls, all 270: `bc4261` and `bc4277` here, `bc4218` and
-`bc4234` in fly's shipped table. The rolls that publish on a default, and which to doubt
-first, are listed in #81.
+`bc4234` in fly's shipped table.
+
+The 90 for `bc6xxx` on, `bcb` and `bcc` holds for 62 of the 66 rolls known here. The other four
+are 270: `bcc72`, `bcc73` and `bcc74` (1972) and `bcb00003` (2000). 229 published rolls still take
+a series default; checking them is #88.
 
 ## Measuring a roll from its own overlap
 
@@ -61,7 +65,8 @@ them on bearings 90° or more apart. No orthophoto is needed.
 `data-raw/rotation_calibrate-overlap.R` runs it on whole rolls and writes only if at least two of
 its three controls reproduce and no decisive line of any of them disagrees.
 
-Measured 2026-12-24 (UTC) on fly 0.24.3, up to six lines a roll:
+Measured 2026-12-24 (UTC) on fly 0.24.3, up to six lines a roll, and the same again on
+2026-12-28 beside the 17 rolls below:
 
 | roll | year | decisive lines | result |
 |---|---|---|---|
@@ -92,11 +97,67 @@ rotation:
 So the lesson for a review by eye: judge a rotation on something with no symmetry, a bend, a
 junction or a shoreline, never on a straight line.
 
+### 17 of the rolls that published on a default
+
+The most doubtful of the 243 that did. 229 still take a default (#88).
+
+| roll | year | decisive lines | result |
+|---|---|---|---|
+| `bc7328`, `bc7359` | 1971 | 4 of 6, 4 of 4, all 90 | 90 |
+| `bc7360`, `bc7362` | 1971 | 2 of 6, 5 of 5, all 90 | 90 |
+| `bc7363`, `bc7364`, `bc7381` | 1971 | 6 of 6, 6 of 6, 5 of 6, all 90 | 90 |
+| `bc7434`, `bc7481` | 1972, 1973 | 5 of 6, 3 of 6, all 90 | 90 |
+| `bc7327`, `bc7329`, `bc7361`, `bc7483` | 1971, 1973 | 3, 2, 2 and 2, all 90, on one bearing | not decided; pictures match at 90, so they stay assumed |
+| `bc5675` | 1975 | 2 of 6, both 0 | 0; published at 90 until then |
+| `bcc74` | 1972 | 2 of 5, both 270 | 270; published at 90 until then |
+| `bc5674` | 1975 | 4 of 6, all 0, on two bearings 85° apart, short of the 90° fly asks | not decided; **0** by eye, `reviewed` |
+| `bcc73` | 1972 | 0 of 2, both best at 270 | not decided; **270** by eye, `reviewed` |
+
+Each roll was also drawn, or scored at all four turns, beside another frame of the same ground: a
+digital one for 12 rolls, and film for the five southeast rolls, where no digital frame exists.
+Every roll that decided agrees with its picture.
+
+**Film is a safe reference only when its own roll is known.** `bcc73` 19 matched a 1980 frame a half
+turn round, and `bcc73` 23 matched a 2000 frame as published; a roll has one rotation. Drawn beside
+the valley floor from the terrain model, which owes nothing to any film, all five `bcc73` frames are
+a half turn out, and so is the 2000 frame: `bcb00003`, in all 8 published frames. It is 270 now, by
+eye. Where the ground has relief, the terrain is the better reference.
+
 What the method cannot see: a scan mirrored about the flight line, which agrees with itself
-exactly; and anything about where the roll lies. Frame 136 of `bc5688` is about 1.6 km from the
-ground it shows, by the catalogue's own centroid. Four more of its frames (127, 131, 147, 152),
-drawn beside digital frames, show other ground too; how far out they are was not measured (#82). No roll in either table is at 180, so
-no control covers that value.
+exactly; and anything about where the roll lies. No roll in either table is at 180, so no control
+covers that value.
+
+## Where `bc5688` lies
+
+The catalogue puts the roll's 31 published frames (1975, 123 to 153) 1.3 to 2.0 km south of the ground
+they show. `data-raw/placement_measure-digital.py` lays each on the 2013 and on the 2019 digital
+frames of the same ground, over every shift up to 2.5 km, at all four turns, and over a small range of
+scales and bearings. Most footprints are too large: the best scale against 2019 is 0.88 to 1.02, median
+0.94 (0.88 against 2013, where the search stops). A first version that held the size fixed found no
+clear match on any of the five frames it was tried on.
+
+| line | frames | mean shift east, north (m) | farthest two frames apart (m) | off a steady change along the line, at most (m) |
+|---|---:|---|---:|---:|
+| 123 to 135 | 13 | -262, 1689 | 753 | 109 |
+| 136 to 143 | 8 | -300, 1671 | 110 | 55 |
+| 144 to 153 | 9 of 10 | -709, 1595 | 482 | 52 |
+
+- **Each frame moves by its own shift against 2019, not its line's mean** (the owner): on two lines
+  the shift changes by 55 and 67 m a frame on average, so a mean would leave their ends up to
+  425 m out. 30 frames are labelled `correlator`. Frame 147 has no confident match, takes its line's
+  steady change, and is `roll_model`.
+- **It is not frames numbered out of place.** That would put the shift along the line, by a whole
+  number of frames. It lies mostly across the second and third lines, and along the first it is 2.5 to
+  3.9 frames.
+- **The two surveys differ from each other by 0 to 240 m**, so a corrected frame is right to about that,
+  not to a metre.
+- **Measured again on the built COGs** (2026-12-28), all 30 `correlator` frames lie within 17 m of their
+  2019 ground, median 0. That shows each shift was applied, not that it is right, since the same survey gave
+  it. The 2013 survey, which gave none of them, puts the 28 it can place a median of 109 m and at most 237 m off. Frame 147 still matches
+  neither survey clearly. Frame 148 reads 0 m against 2019 but is no longer a confident match: neither
+  survey stands clear, and they put it 156 m apart, over the 150 m allowed. Beside 2019 frame
+  `bcd19503_524` the highway and two ponds line up in both.
 
 Correlating a roll's frames with reviewed film rolls of other years was tried on `bc5688` and
-`bc5301` and dropped: the rotations scored too alike to tell apart.
+`bc5301` on 2026-12-24 and dropped: the rotations scored too alike to tell apart. It did not search
+scale or bearing.

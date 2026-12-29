@@ -1,6 +1,6 @@
 # morr_ff04 — Upper Wedzin Kwa (Morice) floodplain
 
-Generated 2026-12-24
+Generated 2026-12-28
 
 ## Summary
 
@@ -42,16 +42,16 @@ Generated 2026-12-24
 |rotation_source   | frames|
 |:-----------------|------:|
 |(none: digital)   |   1424|
-|assumed_by_series |   8729|
+|assumed_by_series |   7797|
 |disputed          |    259|
-|measured          |   1230|
+|measured          |   2162|
 |reviewed          |    991|
 
 |placement_source | frames|
 |:----------------|------:|
-|correlator       |     95|
-|none             |  12518|
-|roll_model       |     20|
+|correlator       |    125|
+|none             |  12487|
+|roll_model       |     21|
 
 |height_source       | frames|
 |:-------------------|------:|
@@ -60,7 +60,7 @@ Generated 2026-12-24
 |implausible         |     18|
 |reported            |  11187|
 
-- Rolls at `assumed_by_series`: `bc4262`, `bc4269`, `bc5302`, `bc5303`, `bc5307`, `bc5309`, `bc5481`, `bc7327`, `bc7328`, `bc7329`, `bc7359`, `bc7360`, `bc7361`, `bc7362`, `bc7363`, `bc7364`, `bc7381`, `bc7708`, `bc7723`, `bc7726`, `bc7736`, `bc7739`, `bc7744`, `bc7745`, `bc7796`, `bc78030`, `bc78099`, `bc78100`, `bc78118`, `bc79013`, `bc79173`, `bc82042`, `bc82049`, `bc82050`, `bc83046`, `bc83047`, `bc83048`, `bc83059`, `bc87062`, `bc88016`, `bc88017`, `bc89033`, `bc89035`, `bc89041`, `bc89069`, `bc89073`, `bc89074`, `bcb01001`, `bcb01002`, `bcb03008`, `bcb94044`, `bcc01002`, `bcc01004`, `bcc01006`, `bcc03008`, `bcc06054`, `bcc06149`, `bcc07020`, `bcc07021`, `bcc07046`, `bcc07051`, `bcc07052`, `bcc07053`, `bcc07054`, `bcc07055`, `bcc07062`, `bcc07063`, `bcc07067`, `bcc1036`, `bcc195`, `bcc430`, `bcc433`, `bcc434`, `bcc763`, `bcc801`, `bcc802`, `bcc90025`, `bcc90038`, `bcc90039`, `bcc90040`, `bcc90045`, `bcc90068`, `bcc92099`, `bcc92101`, `bcc92102`, `bcc92104`, `bcc92105`, `bcc94040`, `bcc94056`, `bcc94061`, `bcc94067`, `bcc94069`, `bcc94070`, `bcc94071`, `bcc94073`, `bcc94148`, `bcc942`, `bcc95054`, `bcc95055`, `bcc95056`, `bcc95057`, `bcc95058`, `bcc95059`, `bcc96049`, `bcc96050`, `bcc96063`, `bcc96066`, `bcc96067`, `bcc96068`, `bcc96069`, `bcc96071`, `bcc96096`, `bcc96099`, `bcc96100`, `bcc96103`, `bcc96111`, `bcc96123`, `bcc96138`, `bcc96141`, `bcc96142`, `bcc96156`, `bcc96157`, `bcc96160`, `bcc96161`, `bcc96162`, `bcc97146`, `bcc97147`, `bcc97149`, `bcc97150`, `bcc97151`, `bcc97152`, `bcc97156`, `bcc97160`, `bcc97161`, `bcc992`, `bcc995`
+- Rolls at `assumed_by_series`: `bc4262`, `bc4269`, `bc5302`, `bc5303`, `bc5307`, `bc5309`, `bc5481`, `bc7327`, `bc7329`, `bc7361`, `bc7708`, `bc7723`, `bc7726`, `bc7736`, `bc7739`, `bc7744`, `bc7745`, `bc7796`, `bc78030`, `bc78099`, `bc78100`, `bc78118`, `bc79013`, `bc79173`, `bc82042`, `bc82049`, `bc82050`, `bc83046`, `bc83047`, `bc83048`, `bc83059`, `bc87062`, `bc88016`, `bc88017`, `bc89033`, `bc89035`, `bc89041`, `bc89069`, `bc89073`, `bc89074`, `bcb01001`, `bcb01002`, `bcb03008`, `bcb94044`, `bcc01002`, `bcc01004`, `bcc01006`, `bcc03008`, `bcc06054`, `bcc06149`, `bcc07020`, `bcc07021`, `bcc07046`, `bcc07051`, `bcc07052`, `bcc07053`, `bcc07054`, `bcc07055`, `bcc07062`, `bcc07063`, `bcc07067`, `bcc1036`, `bcc195`, `bcc430`, `bcc433`, `bcc434`, `bcc763`, `bcc801`, `bcc802`, `bcc90025`, `bcc90038`, `bcc90039`, `bcc90040`, `bcc90045`, `bcc90068`, `bcc92099`, `bcc92101`, `bcc92102`, `bcc92104`, `bcc92105`, `bcc94040`, `bcc94056`, `bcc94061`, `bcc94067`, `bcc94069`, `bcc94070`, `bcc94071`, `bcc94073`, `bcc94148`, `bcc942`, `bcc95054`, `bcc95055`, `bcc95056`, `bcc95057`, `bcc95058`, `bcc95059`, `bcc96049`, `bcc96050`, `bcc96063`, `bcc96066`, `bcc96067`, `bcc96068`, `bcc96069`, `bcc96071`, `bcc96096`, `bcc96099`, `bcc96100`, `bcc96103`, `bcc96111`, `bcc96123`, `bcc96138`, `bcc96141`, `bcc96142`, `bcc96156`, `bcc96157`, `bcc96160`, `bcc96161`, `bcc96162`, `bcc97146`, `bcc97147`, `bcc97149`, `bcc97150`, `bcc97151`, `bcc97152`, `bcc97156`, `bcc97160`, `bcc97161`, `bcc992`, `bcc995`
 - Rolls at `disputed`: `bc81050`, `bcc668`
 - `bc5xxx` rolls flown 1975-76, **review each by eye**: `bc5671`, `bc5688`, `bc5710`
 

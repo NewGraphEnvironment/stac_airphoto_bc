@@ -1,5 +1,16 @@
-# Per-roll scanning rotation for fly_georef(); measured from overlapping frames by fly_rotation_calibrate(), fly 0.24.3@b563e4a39108, 2026-12-24, by data-raw/rotation_calibrate-overlap.R, #60
+# Per-roll scanning rotation for fly_georef(); measured from overlapping frames by fly_rotation_calibrate(), fly 0.24.3@b563e4a39108, 2026-12-28, by data-raw/rotation_calibrate-overlap.R, #60, #81
 "film_roll","rotation","rotation_source"
 "bc4261",270,"measured"
 "bc4277",270,"measured"
+"bc5675",0,"measured"
+"bc7328",90,"measured"
+"bc7359",90,"measured"
+"bc7360",90,"measured"
+"bc7362",90,"measured"
+"bc7363",90,"measured"
+"bc7364",90,"measured"
+"bc7381",90,"measured"
+"bc7434",90,"measured"
+"bc7481",90,"measured"
 "bcc72",270,"measured"
+"bcc74",270,"measured"

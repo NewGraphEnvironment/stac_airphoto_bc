@@ -665,6 +665,19 @@ ok("every overlap row is measured, a quarter turn, and a roll once",
 # The real table reads and uses the committed vocabulary.
 real_tab <- aoi_rotation_table()
 ok("the committed table holds every overlap row", all(over$film_roll %in% real_tab$film_roll))
+ok("rolls found turned are at the value found, not their series default (#75, #81)",
+   identical(real_tab$rotation[match(c("bcc72", "bcc73", "bcc74", "bcb00003", "bc5674", "bc5675", "bc5688"),
+                                     real_tab$film_roll)], c(270L, 270L, 270L, 270L, 0L, 0L, 0L)))
+real_pl <- aoi_placement_table()
+bc5688 <- real_pl[real_pl$airp_id %in% as.character(1284853:1284883), ]
+ok("bc5688's 31 published frames move north by 1.2 to 2.1 km (#82)",
+   nrow(bc5688) == 31L && all(bc5688$shift_y_m_3005 > 1200 & bc5688$shift_y_m_3005 < 2100) &&
+     identical(sum(bc5688$placement_source == "correlator"), 30L))
+own <- utils::read.csv("data-raw/placement_digital_shift.csv", comment.char = "#", colClasses = "character")
+ok("  ... by exactly the corrections measured here, back through the import",
+   identical(bc5688$placement_source[match(own$airp_id, bc5688$airp_id)], own$placement_source) &&
+     all(bc5688$shift_x_m_3005[match(own$airp_id, bc5688$airp_id)] == as.numeric(own$shift_x_m_3005)) &&
+     all(bc5688$shift_y_m_3005[match(own$airp_id, bc5688$airp_id)] == as.numeric(own$shift_y_m_3005)))
 ok("the committed rotation table carries only known sources",
    all(real_tab$rotation_source %in% c("measured", "reviewed", "disputed")))
 ok("  ... and only quarter turns",
@@ -741,6 +754,30 @@ ok("  ... an undecided roll gets none, and bcc72 only at its one value",
                       cal_row("bc4262", "one_decisive_leg", NA, leg(270L)),
                       cal_row("bcc72", "shipped", 90L)),
      series_rolls = c("bc4261", "bc4262"), only_at = c(bcc72 = 270L))$film_roll, "bc4261"))
+
+ok("a roll held back by its picture gets no row, though it decided (#81)",
+   identical(ovl$overlap_rows(good, series_rolls = c("bc4261", "bc4262"),
+                              only_at = c(bcc72 = 270L), held = "bc4262")$film_roll,
+             c("bc4261", "bcc72")))
+ok("an assumed roll gets a row at whatever value it decides (#81)",
+   identical(ovl$overlap_rows(swap("bc4262", "shipped", 90L), series_rolls = "bc4262",
+                              only_at = integer(0))$rotation, 90L))
+had <- function(cal, held = character(0)) {
+  ovl$overlap_refusals(cal, known = known, replay = c(bc4261 = 270L), series = c(bc4218 = 270L),
+                       false_legs = false, rows = c(bcc72 = 270L), held = held)
+}
+ok("a row already in the table that reproduces is accepted", length(had(good)) == 0L)
+ok("  ... at another value, undecided or not measured, it is refused by name",
+   any(grepl("bcc72", had(swap("bcc72", "shipped", 90L)))) &&
+     any(grepl("bcc72", had(swap("bcc72", "one_decisive_leg", NA, leg(270L))))) &&
+     any(grepl("bcc72", had(good[good$film_roll != "bcc72", ]))))
+ok("  ... unless its roll is now held", length(had(swap("bcc72", "shipped", 90L), "bcc72")) == 0L)
+lists <- with(ovl, c(SERIES_ROLLS, CHECK_ROLLS, ASSUMED_ROLLS, CONTROLS))
+ok("no roll is on two of the script's lists, and the 17 of #81 are there",
+   !anyDuplicated(lists) && length(ovl$ASSUMED_ROLLS) == 17L)
+ok("a held roll is one the script measures for a row, with a reason",
+   all(names(ovl$HELD_BY_PICTURE) %in% with(ovl, c(SERIES_ROLLS, CHECK_ROLLS, ASSUMED_ROLLS))) &&
+     all(nzchar(ovl$HELD_BY_PICTURE)))
 
 # NULL is a THIRD state: the column is absent. Without the guard every frame
 # would be classified digital and every film frame sent to fly's refusal.
@@ -1651,6 +1688,36 @@ ok("film with no rotation is withheld; with one, digital, or no media, it is not
    identical(wh[c(1, 3, 4, 5)], c(TRUE, FALSE, FALSE, FALSE)))
 ok("a published frame is never withheld, whatever selected it (round 2)",
    identical(wh[c(2, 6)], c(FALSE, FALSE)))
+
+# --- aoi_backup_check() (#86) -----------------------------------------------
+# The listing is not recursive, so it prints one `PRE receipts/` line among the items.
+# Counted as a line, it stood in for a missing item JSON.
+
+message("\n# aoi_backup_check()\n")
+
+bk_ids  <- as.character(seq(1006039, length.out = 20999))
+bk_ls   <- function(ids) sprintf("2026-12-24 22:29:43       3532 %s.json", ids)
+bk_pre  <- "                           PRE receipts/"
+bk_full <- append(bk_ls(bk_ids), bk_pre, after = 20000)
+
+ok("the v1.4.0 listing holds 20,999 items, not 21,000",
+   identical(aoi_backup_ids(bk_full), bk_ids))
+ok("a whole backup passes",
+   is.na(refusal(aoi_backup_check(bk_ids, bk_full, bk_ls(bk_ids)))))
+msg <- refusal(aoi_backup_check(bk_ids, bk_full[-7], bk_ls(bk_ids)))
+ok("one item JSON missing is refused, and named",
+   !is.na(msg) && grepl("1 published item JSON", msg, fixed = TRUE) &&
+     grepl(bk_ids[7], msg, fixed = TRUE))
+ok("  ... an unlinked item JSON does not stand in for it",
+   !is.na(refusal(aoi_backup_check(bk_ids, c(bk_full[-7], bk_ls("99")), bk_ls(bk_ids)))))
+msg <- refusal(aoi_backup_check(bk_ids, bk_full, bk_ls(bk_ids)[-9]))
+ok("one receipt missing is refused, and named",
+   !is.na(msg) && grepl("1 published receipt", msg, fixed = TRUE) &&
+     grepl(bk_ids[9], msg, fixed = TRUE))
+ok("an empty listing is refused",
+   !is.na(refusal(aoi_backup_check(bk_ids, character(), character()))))
+ok("a collection with no item links is refused, not passed",
+   !is.na(refusal(aoi_backup_check(character(), bk_full, bk_ls(bk_ids)))))
 
 # --- Result ---------------------------------------------------------------
 
