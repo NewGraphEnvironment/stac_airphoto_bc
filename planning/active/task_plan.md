@@ -195,7 +195,7 @@ What exploration found, which shaped the phases:
 - [x] `Rscript scripts/01_fetch.R` for every AOI, as three processes at once (`neexdzii_kwa`; `morr_ff04`; the three `se_*`), since each AOI writes its own files (about four hours in one; it reads the live
       floodplain item first)
 - [x] `uv run python scripts/window_agree-check.py --snapshot data/_pre87/window`: the
-      only rows that changed are the measured rolls' rotation and label and `bc5688`'s 31
+      only rows that changed are the measured and `reviewed` rolls' rotation and label and `bc5688`'s 31
       shifts and labels; list the count per roll with a
       comparison of the two folders (the check prints 20 lines and exits 1, as expected here;
       a frame in two windows is listed twice)

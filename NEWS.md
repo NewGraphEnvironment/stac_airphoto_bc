@@ -12,8 +12,8 @@
 - 21 published frames were scanned a quarter or half turn from how they were drawn, and are
   rebuilt the right way round: `bc5675` and `bc5674` (90 to 0), and `bcc73`, `bcc74` and `bcb00003`
   (90 to 270). `bc5675` and `bcc74` are `measured` from their own overlapping frames; the other
-  three did not decide that way or were not measured, and are `reviewed`, set by eye against later
-  frames and the terrain (#81).
+  three did not decide that way or were not measured, and are `reviewed`, set by eye: `bc5674` and
+  `bcc73` against later frames and the terrain, `bcb00003` against the terrain (#81).
 - Nine more rolls that published on an assumed rotation are now `measured`, at the same value:
   `bc7328`, `bc7359`, `bc7360`, `bc7362`, `bc7363`, `bc7364`, `bc7381`, `bc7434` and `bc7481`. Their
   1,130 frames change label, not position. 229 rolls still take a series default (#81, #88).
