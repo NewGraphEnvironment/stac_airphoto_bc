@@ -151,3 +151,39 @@ def test_the_grid_fits_the_frame_and_leaves_room_for_every_shift(width):
     side = int(np.ceil(width / g.res_m) * 1.2)
     assert g.size >= side + 2 * g.reach_m / g.res_m
     assert g.same_m / g.res_m == pytest.approx(pm.SAME_M / pm.RES_M)  # as many cells as on bc5688
+
+
+@pytest.mark.parametrize("verdict, eye, want", [
+    ("agrees", [], "right"),
+    ("agrees", ["turned"], "turned"),                   # the eye is never outvoted by the score
+    ("undecided", ["right", "unreadable"], "right"),
+    ("undecided", ["right", "turned"], "turned"),
+    ("undecided", ["off_ground", "off_ground"], "off_ground"),
+    ("undecided", ["off_ground", "right"], "right"),    # one frame on its ground settles the roll's turn
+    ("no_reference", ["unreadable"], "unreadable"),
+    ("undecided", [], ""),                              # owed a reading
+    ("candidate", [], ""),
+])
+def test_outcome(verdict, eye, want):
+    assert rs.outcome(verdict, eye) == want
+
+
+def test_a_roll_owed_a_reading_is_named_and_an_unknown_reading_refused(capsys):
+    rolls = {"bc1": [frame(1, roll="bc1") | {"rotation": 90}]}
+    rows = rs.roll_rows(rolls, [], [])
+    assert [(r["film_roll"], r["outcome"]) for r in rows] == [("bc1", "")]
+    with pytest.raises(SystemExit, match="fine"):
+        rs.roll_rows(rolls, [], [{"film_roll": "bc1", "reading": "fine"}])
+
+
+def test_every_committed_roll_has_an_outcome_and_its_table_follows_from_the_other_two():
+    if not rs.ROLLS_OUT.exists():
+        pytest.skip("the screen has not run")
+    rolls = rs.table(rs.ROLLS_OUT)
+    assert all(r["outcome"] for r in rolls)
+    by = {r["film_roll"]: r for r in rolls}
+    eye, scored = rs.table(rs.EYE), [rs.typed(r) for r in rs.table(rs.FRAMES_OUT)]
+    assert {r["film_roll"] for r in eye} | {r["film_roll"] for r in scored} <= set(by)
+    for name, r in by.items():
+        v = rs.verdict([s for s in scored if s["film_roll"] == name])
+        assert (v, rs.outcome(v, [e["reading"] for e in eye if e["film_roll"] == name])) == (r["verdict"], r["outcome"])

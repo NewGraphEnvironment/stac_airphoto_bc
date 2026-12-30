@@ -22,9 +22,10 @@ Writes `data-raw/rotation_screen.csv`, one row per frame and reference survey, a
     undecided     neither
     no_reference  fewer than two frames could be scored
 
-A verdict ranks a roll for a person's eye; only `agrees` stands without one. What was read by
-eye is kept by hand in `data-raw/rotation_screen_eye.csv`, one row per frame read, and
-`--rolls` joins it to the roll table, so a second run of the screen cannot lose it.
+Only `agrees` stands without a look. What was read by eye is kept apart in
+`data-raw/rotation_screen_eye.csv`, one row per frame read (`READINGS`), and `--rolls` joins it to
+the roll table, so a second run of the screen cannot lose it. Each roll's `outcome` comes from
+both, the eye first; a roll with none is still owed a reading.
 
 `--controls` scores rolls whose rotation is known, against digital frames and against film
 apart, and draws three of the frames turned as a check of the sign. It writes `scored.csv` in the
@@ -65,6 +66,9 @@ COLUMNS = ["airp_id", "film_roll", "frame_number", "photo_year", "latitude", "lo
 ASSUMED = "assumed_by_series"
 KNOWN = ("measured", "reviewed")   # a film reference comes from one of these, and from no other
 LIMIT = {"digital": 1500.0, "film": 1000.0}  # how near a reference frame's position must be, m
+# What a frame read beside its terrain can show, in the order that settles its roll: a roll has one
+# rotation, so one frame seen turned, or seen right, says more than any the ground could not judge.
+READINGS = ("turned", "right", "off_ground", "unreadable")
 PICK = 3             # frames scored per roll
 APART = 3            # frame numbers apart, when a roll has too few flight lines
 ACROSS = 160         # cells across a frame, about what a bc5688 frame has on its 12 m grid
@@ -132,6 +136,11 @@ def verdict(rows: list[dict]) -> str:
     if len({r["airp_id"] for r in rows}) < 2:
         return "no_reference"
     return "agrees" if len(right) >= 2 else "undecided"
+
+
+def outcome(verdict: str, eye: list[str]) -> str:
+    """What is known of a roll: the first of `READINGS` its frames gave, else what the score gave."""
+    return next((k for k in READINGS if k in eye), "right" if verdict == "agrees" else "")
 
 
 def readings(rows: list[dict]) -> tuple[set, set]:
@@ -230,6 +239,8 @@ def roll_rows(rolls: dict, scored: list[dict], eye: list[dict]) -> list[dict]:
     """One row per assumed roll: its verdict from the score, and what was read by eye."""
     if stray := {r["film_roll"] for r in scored + eye} - set(rolls):
         raise SystemExit(f"Not published on {ASSUMED}: {', '.join(sorted(stray))}")
+    if odd := {r["reading"] for r in eye} - set(READINGS):
+        raise SystemExit(f"{EYE} holds a reading that is not one of {READINGS}: {', '.join(sorted(odd))}")
     by, seen = defaultdict(list), defaultdict(list)
     for r in scored:
         by[r["film_roll"]].append(r)
@@ -244,15 +255,18 @@ def roll_rows(rolls: dict, scored: list[dict], eye: list[dict]) -> list[dict]:
                     "scored": len({r["airp_id"] for r in rows}), "clear_as_published": len(right),
                     "clear_turned": len(turned),
                     "verdict": verdict(rows), "read_by_eye": len(seen[roll]),
-                    "eye": " ".join(sorted(set(seen[roll])))})
+                    "eye": " ".join(sorted(set(seen[roll]))),
+                    "outcome": outcome(verdict(rows), seen[roll])})
     return out
 
 
 def write_rolls(rolls: dict, scored: list[dict]) -> None:
     out = roll_rows(rolls, scored, table(EYE) if EYE.exists() else [])
     write(ROLLS_OUT, "Each film roll published on an assumed rotation, scored and read by eye", out)
-    n = Counter(r["verdict"] for r in out)
-    print(f"{len(out)} rolls: " + ", ".join(f"{k} {n[k]}" for k in sorted(n)) + f" -> {ROLLS_OUT}")
+    for column in ("verdict", "outcome"):
+        n = Counter(r[column] or "still to read" for r in out)
+        print(f"{len(out)} rolls by {column}: " + ", ".join(f"{k} {n[k]}" for k in sorted(n)))
+    print(f"-> {ROLLS_OUT}")
 
 
 def control_rolls(rows: list[dict], places: Places) -> dict:
