@@ -147,28 +147,28 @@ What the exploration found:
 - [x] Copy `data/window`, run `Rscript scripts/01_fetch.R` for every AOI, then compare the two
       window sets by roll: the published frames that moved are exactly those of the rolls whose
       rotation changed
-- [ ] `Rscript scripts/02_georef.R`, `uv run python scripts/03_cog.py`,
+- [x] `Rscript scripts/02_georef.R`, `uv run python scripts/03_cog.py`,
       `uv run python scripts/05_stac_register.py --require-all-published`, then
       `uv run python scripts/stac_validate.py`: every item passes
-- [ ] Count the COGs that changed: exactly the published frames of the changed rolls, none added
+- [x] Count the COGs that changed: exactly the published frames of the changed rolls, none added
       or removed. `uv.lock` does not move, so no rewrite check is owed
-- [ ] Draw the changed frames: `scripts/cog_render-compare.py` (published | rebuilt | difference),
+- [x] Draw the changed frames: `scripts/cog_render-compare.py` (published | rebuilt | difference),
       `scripts/cog_render-terrain.py` on the rebuilt COGs, and `scripts/cog_render-beside.py`
       beside a known frame. Each now reads right
-- [ ] Do not sync. The stages are run one by one, never `scripts/run_pipeline.sh`, which ends in
+- [x] Do not sync. The stages are run one by one, never `scripts/run_pipeline.sh`, which ends in
       the upload
 
 ## Phase 6: Records
 
 - [x] `research/rotation_placement.md`: the screen, its controls, the result by decade, what was
       read by eye, what was found turned, and what the check still cannot see
-- [ ] `research/collection_history.md` (the build, if one ran), `CLAUDE.md` (Known issues: the
+- [x] `research/collection_history.md` (the build, if one ran), `CLAUDE.md` (Known issues: the
       rolls on a series rotation, now checked), `NEWS.md` under `## Unreleased`, and `README.Rmd`
       with `README.md` only where a count they state changes
 - [x] File the off-ground frames as their own issue, with the list from Phase 2 and what a
       correction needs (every frame on each affected flight line). It is split from move 6 and
       placed nowhere in `planning/backlog.md`
-- [ ] Revise the body of #88 to what was found
+- [x] Revise the body of #88 to what was found
 
 ## Owed at the end (reported, done after merge)
 

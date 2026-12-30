@@ -157,7 +157,8 @@ a lake's shape has no symmetry.
 
 - **`bc5255`** (1967, frames 203 and 204) was a quarter turn out: a lake wide at one end and tapering at the other fits only
   after 270 degrees clockwise. Its own overlap has two decisive lines, both 270, on parallel bearings, so fly does not
-  decide it. `reviewed`, set by the owner.
+  decide it. `reviewed`, set by the owner. After the rebuild, the road in 203 lies on
+  the same road in a 2018 digital frame (`2307124`).
 - **`bc82049`, `bc82050` and `bc89069`** fit at no turn: they show another place (#91), so their rotation is not known.
 - **`bc79013`** has one published frame, and its reading was made with the roll known, not blind.
 

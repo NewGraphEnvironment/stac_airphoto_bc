@@ -58,7 +58,12 @@
   The owner was asked on #91 whether the 177 misplaced frames are withdrawn; nothing here waits on it.
 - **2026-12-30, 18:27Z to 19:18Z:** 01 ended clean and `windows_compare.py` said OK. 02 wrote 2 GeoTIFFs (`bc5255` 203 and
   204) and reused every other; `2073143` and `2073144` are `georef_failed` as at every build. 03, 05, the validation and the
-  file comparison run as one job, `data/logs/rebuild88/run_rest.sh`, from 19:18Z; it ends in `rest_end.txt` and `compare.log`.
+  file comparison ran as one job, `data/logs/rebuild88/run_rest.sh`, 19:18Z to 20:15Z, all rc 0: 2 COGs written and 21,078
+  unchanged, 21,080 of 21,080 items pass, and of 63,241 files only the COG, item and receipt of 203 and 204 changed.
+- **Drawn, 20:16Z:** beside the terrain both show the lake as mapped, wide at the south-west and tapering north-east. Beside
+  2018 digital frame `2307124`, 203's road lies on the same road. Against the film of `bc5300`, 203 shares 2% of the panel and
+  204 nothing, so film decides nothing here.
+- **Left:** both suites, round 5 of `/code-check branch`, the verdict, `/planning-archive`, `/gh-pr-push`.
 
 ### Resume
 

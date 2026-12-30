@@ -1,7 +1,7 @@
 # What the collection was built from, and how it got here
 
 **Verified:** as of the dates each line gives; moved from `CLAUDE.md` on 2026-12-21, with
-#23's count corrected to 10,100 and the three earlier backups added from a bucket listing · **Issues:** #13, #23, #36, #47, #52, #53, #54, #60, #62, #63, #67, #75, #87 ·
+#23's count corrected to 10,100 and the three earlier backups added from a bucket listing · **Issues:** #13, #23, #36, #47, #52, #53, #54, #60, #62, #63, #67, #75, #87, #88 ·
 **Produced by:** the ledgers (`data/select/<aoi>.csv`), the local item JSONs and the bucket,
 each read on the date its line names
 
@@ -60,6 +60,11 @@ counts that described it at the time. The current state, and the rules a run fol
   the sync reads 20 of 20 frames byte-identical, among them frames of all six turned or moved rolls. The
   bucket holds 21,080 thumbnails, 69.7 GiB, and 06 re-run the same day: the snapshot holds all
   21,080 published ids (2026-12-29).
+- **#88**, built 2026-12-30 on fly 0.24.3 from pipeline commit `23897f9bd684`, not yet published: two frames written
+  again and none added. `bc5255` 203 and 204 (1967) turn a quarter turn, 0 to 270, and change label from
+  `assumed_by_series` to `reviewed` (`rotation_placement.md`). Against a sha256 list taken before the build, their two COGs,
+  items and receipts are the only files of 63,241 that moved; none was added or removed. 11,519 frames on 228 rolls are now
+  `assumed_by_series`. 01 took 2 h 23 min in three processes, 02 50 minutes, 03 35, 05 17 and the validation 3.
 
 ## Backups
 
