@@ -56,6 +56,9 @@
   203 and 204 with `cog_render-compare.py`, `cog_render-terrain.py`; (5) the build's entry in `research/collection_history.md`,
   `data/reports/` (01 rewrites them), #88's body; (6) round 5, the verdict, `/planning-archive`, `/gh-pr-push`. Never sync.
   The owner was asked on #91 whether the 177 misplaced frames are withdrawn; nothing here waits on it.
+- **2026-12-30, 18:27Z to 19:18Z:** 01 ended clean and `windows_compare.py` said OK. 02 wrote 2 GeoTIFFs (`bc5255` 203 and
+  204) and reused every other; `2073143` and `2073144` are `georef_failed` as at every build. 03, 05, the validation and the
+  file comparison run as one job, `data/logs/rebuild88/run_rest.sh`, from 19:18Z; it ends in `rest_end.txt` and `compare.log`.
 
 ### Resume
 

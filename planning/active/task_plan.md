@@ -144,7 +144,7 @@ What the exploration found:
 ## Phase 5: Rebuild what moved (only if a rotation changed)
 
 - [x] `/code-check branch` and both suites pass, and `scripts/` and `data-raw/` are committed
-- [ ] Copy `data/window`, run `Rscript scripts/01_fetch.R` for every AOI, then compare the two
+- [x] Copy `data/window`, run `Rscript scripts/01_fetch.R` for every AOI, then compare the two
       window sets by roll: the published frames that moved are exactly those of the rolls whose
       rotation changed
 - [ ] `Rscript scripts/02_georef.R`, `uv run python scripts/03_cog.py`,

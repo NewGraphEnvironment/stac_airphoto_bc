@@ -187,3 +187,10 @@ Median over all 277 clear rows: 211 m. 40 frames are over 500 m:
 | `bcc992` 219 | 2013: 739 |
 | `bcc995` 209 | 2013: 954 |
 | `bcc995` 262 | 2013: 995 |
+
+## Noted while running (2026-12-30)
+
+- A script that writes files, piped into `head -1`, is killed by SIGPIPE part way: its later files are left
+  empty and nothing says so. One occurrence, the checklist folder of review round 2. Send its output to a file instead.
+- The fetch of 2026-12-30 moved only `bc5255`: 31 of its frames across the windows, by rotation (0 to 270) and
+  label, 2 of them published (203 and 204). Every other window row is the same, by AOI and roll.

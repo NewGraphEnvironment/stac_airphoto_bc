@@ -1,6 +1,6 @@
 # se_c — Southeast BC C
 
-Generated 2026-12-28
+Generated 2026-12-30
 
 ## Summary
 
@@ -41,8 +41,8 @@ Generated 2026-12-28
 |rotation_source   | frames|
 |:-----------------|------:|
 |(none: digital)   |     10|
-|assumed_by_series |     89|
-|reviewed          |      3|
+|assumed_by_series |     87|
+|reviewed          |      5|
 
 |placement_source | frames|
 |:----------------|------:|
@@ -53,7 +53,7 @@ Generated 2026-12-28
 |(not judged)  |     10|
 |reported      |     92|
 
-- Rolls at `assumed_by_series`: `bc5255`, `bc78142`, `bc80079`, `bc80116`, `bc82021`, `bc88011`, `bcb00031`, `bcb90128`, `bcb90129`, `bcb94081`, `bcb95088`, `bcb96027`, `bcb99033`, `bcb99042`, `bcc04003`, `bcc04008`, `bcc95037`, `bcc959`, `bcc98035`
+- Rolls at `assumed_by_series`: `bc78142`, `bc80079`, `bc80116`, `bc82021`, `bc88011`, `bcb00031`, `bcb90128`, `bcb90129`, `bcb94081`, `bcb95088`, `bcb96027`, `bcb99033`, `bcb99042`, `bcc04003`, `bcc04008`, `bcc95037`, `bcc959`, `bcc98035`
 - Rolls at `disputed`: none
 - `bc5xxx` rolls flown 1975-76, **review each by eye**: none
 

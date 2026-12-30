@@ -1,6 +1,6 @@
 # se_a — Southeast BC A
 
-Generated 2026-12-28
+Generated 2026-12-30
 
 ## Summary
 

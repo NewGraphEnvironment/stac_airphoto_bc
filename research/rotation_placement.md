@@ -131,7 +131,7 @@ covers that value.
 
 ### The 229 rolls that still published on a default
 
-Checked 2026-12-30 (#88), without changing a label: 11,521 frames.
+Checked 2026-12-30 (#88): 11,521 frames. A roll found right kept its label.
 
 **Scored first.** `data-raw/rotation_screen-reference.py` lays up to three frames of each roll on digital frames of the
 same ground, or on film whose own rotation is known, at all four turns. A roll `agrees` when two of its frames stand clear
