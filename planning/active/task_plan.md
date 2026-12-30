@@ -89,7 +89,7 @@ What the exploration found:
 - [x] `data-raw/placement_measure-digital.py` changes only so a caller can pass its own search
       grid; run with `--out` to a scratch file, its table for `bc5688` matches the committed
       `data-raw/placement_digital.csv` byte for byte
-- [ ] `--controls`: a seeded sample of 30 rolls labelled `measured` or `reviewed`, the turned
+- [x] `--controls`: a seeded sample of 30 rolls labelled `measured` or `reviewed`, the turned
       rolls of move 5 that can be scored among them, scored as published on digital frames and on film
       apart, and three frames drawn turned as a sign check. Record how many read the right turn, how
       many stand clear, how many read a wrong turn clear, and which frames of a roll score best (most

@@ -8,7 +8,7 @@ Read-only review against the issue and the code, run beside Phase 1. "Checked" i
 | B2 | `overlap_rows()` relabels any listed roll that decides, right or turned; `ASSUMED_ROLLS` is pinned at 17 | taken, checked: #88's rolls get their own list, and a row only at a value other than the published one |
 | B3 | the pool cannot pickle a `Grid` | taken, checked: the first controls run died on it |
 | G1 | a turn or place with too little overlap scores -1, so a noise score "wins" | taken, checked in the code: such a row is never clear |
-| G2 | most relief first may hurt the score, since a flat footprint smears relief | measured on the controls, both ways |
+| G2 | most relief first may hurt the score, since a flat footprint smears relief | the planned rule met its bar on the controls (16 of 27, 15 of 30), so the other was not tried |
 | G3 | surveys up to 240 m apart in one mosaic make a seam | taken: each digital year is scored apart, and one that reads another turn is not outvoted |
 | G4 | film references have almost no control | taken: controls are scored against digital and against film, apart |
 | G5 | a control drawn turned only permutes the four scores | taken: three frames drawn turned, as a sign check |

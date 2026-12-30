@@ -63,3 +63,17 @@ All four read the turn they are published at. The shift is what would lay each o
 | `bc7434` 124 | known film | 1590, 510 | 1,670 | no |
 
 `bc7328` 239 and `bc7434` 124 do not stand clear of a second place, so their shifts are not to be used as they are.
+
+## Controls: how far the score can be trusted (2026-12-30, `data/logs/rotation_screen/20261230T045103Z`)
+
+30 rolls of known rotation (3 of them found turned in move 5), three frames each, most relief first.
+
+| reference | rolls | agrees | undecided | rows | read as published | of them clear | clear at another turn |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| digital | 27 | 16 | 11 | 93 | 89 | 53 | 0 |
+| known film | 30 | 15 | 15 | 89 | 80 | 43 | 0 |
+
+- Both kinds pass the bar set after the plan review (half agree, none clear at a wrong turn); film only just.
+- The most a wrong turn led the published one is 0.035, under the 0.05 margin. All 9 frames drawn turned read so.
+- Only 6 rows are of frames 9 km across or more; all read as published, 4 clear.
+- Scoring the least-relief frames instead was not tried: the planned rule met the bar.
