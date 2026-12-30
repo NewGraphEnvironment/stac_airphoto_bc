@@ -182,13 +182,17 @@ def test_a_row_keeps_the_answer_its_run_gave_not_one_from_rounded_scores():
     assert rs.typed({**r, "clear": "False"})["clear"] is False and rs.typed({**r, "clear": "True"})["clear"] is True
 
 
-def test_a_full_run_refuses_a_roll_no_longer_assumed_before_it_scores(monkeypatch, tmp_path):
-    eye = tmp_path / "eye.csv"
-    eye.write_text("# note\nfilm_roll,reading\nbc9,right\n")
-    monkeypatch.setattr(rs, "EYE", eye)
+@pytest.mark.parametrize("name, roll, reading, says", [
+    ("EYE", "bc9", "right", "bc9"), ("ROLLS_OUT", "bc9", "", "bc9"), ("FRAMES_OUT", "bc9", "", "bc9"),
+    ("EYE", "bc80001", "rihgt", "rihgt")])
+def test_a_full_run_refuses_what_it_would_lose_or_cannot_read_before_it_scores(
+        monkeypatch, tmp_path, name, roll, reading, says):
+    for n in ("EYE", "ROLLS_OUT", "FRAMES_OUT"):
+        monkeypatch.setattr(rs, n, tmp_path / n)
+    (tmp_path / name).write_text(f"# note\nfilm_roll,reading\n{roll},{reading}\n")
     monkeypatch.setattr(rs, "published_frames", lambda: [frame(1)])
     monkeypatch.setattr(rs, "jobs", lambda *a, **k: pytest.fail("scored first"))
-    with pytest.raises(SystemExit, match="bc9"):
+    with pytest.raises(SystemExit, match=says):
         rs.main([])
 
 

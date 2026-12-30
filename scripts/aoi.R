@@ -235,9 +235,9 @@ aoi_rotation_needs_review <- function(film_roll, year) {
 #'   | `bc5xxx`, 1975-76                  | 3  | 2  | 0   | 90, review each  |
 #'   | every other (`bc7xxx` on, bcb, bcc)| 0  | 62 | 4   | 90               |
 #'
-#' Two defaults are known to be wrong for some rolls: `bcc72`, `bcc73` and `bcc74` (1972) and
-#' `bcb00003` (2000) are 270 where the last row says 90, and `bc5255` (1967) is 270 where the
-#' `bc5xxx` row says 0. Their own rows decide them. fly's table has
+#' Three defaults are known to be wrong for some rolls: `bcc72`, `bcc73` and `bcc74` (1972) and
+#' `bcb00003` (2000) are 270 where the last row says 90, `bc5255` (1967) is 270 where the first
+#' `bc5xxx` row says 0, and the 1975-76 row above splits. Their own rows decide them. fly's table has
 #' seven more at 270 (`bc7012`, `bc7049`, `bcc16`, `bcc23`, `bcc24`, `bcc87`, `bcc00116`),
 #' none in a window here. Every roll published on `assumed_by_series` on 2026-12-30 was checked
 #' (`data-raw/rotation_screen_roll.csv`, #88); one a new window brings in can still be one of these.

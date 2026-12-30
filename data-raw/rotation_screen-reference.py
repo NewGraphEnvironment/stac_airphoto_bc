@@ -75,7 +75,7 @@ PICK = 3             # frames scored per roll
 APART = 3            # frame numbers apart, when a roll has too few flight lines
 ACROSS = 160         # cells across a frame, about what a bc5688 frame has on its 12 m grid
 MAX_REFS = 200       # nearest reference frames laid in one mosaic
-# Rolls backlog move 5 found published turned; always among the controls.
+# Rolls backlog move 5 found published turned; among the controls where two frames can be scored.
 TURNED_BEFORE = ("bc5674", "bc5675", "bcc73", "bcc74", "bcb00003")
 CONTROL_ROLLS, SEED = 30, 88
 
@@ -215,8 +215,7 @@ def frame_jobs(r: dict, places: Places, kind: str) -> list[tuple]:
     with pm.rasterio.open(r["cog"]) as d:
         grid = grid_for(max(d.bounds.right - d.bounds.left, d.bounds.top - d.bounds.bottom))
     # A digital frame is 2.7 to 5.5 km across, so one centred just past this can still show a strip at
-    # the mosaic's rim. Without it a far shift has less overlap, which can leave a frame undecided and
-    # cannot add a match; the committed tables were made with it.
+    # the mosaic's rim, and is left out. The controls and the committed tables were made with it.
     laid = surveys(r, places, kind, within=grid.size * grid.res_m / 2 + 2200)
     return [(r, kind, survey, refs, grid, (0,)) for survey, refs in sorted(laid.items())]
 
@@ -245,11 +244,15 @@ def refuse_stray(rolls: dict, rows: list[dict]) -> None:
         raise SystemExit(f"Not published on {ASSUMED}: {', '.join(sorted(stray))}")
 
 
+def refuse_odd(eye: list[dict]) -> None:
+    if odd := {r["reading"] for r in eye} - set(READINGS):
+        raise SystemExit(f"{EYE} holds a reading that is not one of {READINGS}: {', '.join(sorted(odd))}")
+
+
 def roll_rows(rolls: dict, scored: list[dict], eye: list[dict]) -> list[dict]:
     """One row per assumed roll: its verdict from the score, and what was read by eye."""
     refuse_stray(rolls, scored + eye)
-    if odd := {r["reading"] for r in eye} - set(READINGS):
-        raise SystemExit(f"{EYE} holds a reading that is not one of {READINGS}: {', '.join(sorted(odd))}")
+    refuse_odd(eye)
     by, seen = defaultdict(list), defaultdict(list)
     for r in scored:
         by[r["film_roll"]].append(r)
@@ -367,7 +370,11 @@ def main(argv: list[str] | None = None) -> int:
         if not todo:
             return 1
     else:
-        refuse_stray(assumed, table(EYE) if EYE.exists() else [])  # before hours of scoring, and any write
+        # Before hours of scoring and any write: every roll in a table this run would replace, or
+        # join, must still be here, or the new table would lose it without a word.
+        old = {p: table(p) if p.exists() else [] for p in (FRAMES_OUT, ROLLS_OUT, EYE)}
+        refuse_stray(assumed, [r for rows_ in old.values() for r in rows_])
+        refuse_odd(old[EYE])
         todo = jobs(assumed, places, relief=args.relief)
     if args.limit:
         todo = todo[::max(1, len(todo) // args.limit)][:args.limit]
