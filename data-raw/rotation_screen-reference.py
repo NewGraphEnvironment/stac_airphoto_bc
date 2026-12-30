@@ -25,7 +25,9 @@ Writes `data-raw/rotation_screen.csv`, one row per frame and reference survey, a
 Only `agrees` stands without a look. What was read by eye is kept apart in
 `data-raw/rotation_screen_eye.csv`, one row per frame read (`READINGS`), and `--rolls` joins it to
 the roll table, so a second run of the screen cannot lose it. Each roll's `outcome` comes from
-both, the eye first; a roll with none is still owed a reading.
+both, the eye first; a roll with none is still owed a reading. The tables describe the rolls that
+were assumed when the screen ran (2026-12-30): one given a value since is no longer assumed in the
+windows, and `--rolls` then refuses it by name.
 
 `--controls` scores rolls whose rotation is known, against digital frames and against film
 apart, and draws three of the frames turned as a check of the sign. It writes `scored.csv` in the

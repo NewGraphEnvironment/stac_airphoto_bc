@@ -231,14 +231,16 @@ aoi_rotation_needs_review <- function(film_roll, year) {
 #'   | series                             | 0  | 90 | 270 | default          |
 #'   |------------------------------------|----|----|-----|------------------|
 #'   | `bc4xxx`, 1964                     | 0  | 0  | 4   | 270              |
-#'   | `bc5xxx`, through 1974             | 11 | 0  | 0   | 0                |
+#'   | `bc5xxx`, through 1974             | 11 | 0  | 1   | 0                |
 #'   | `bc5xxx`, 1975-76                  | 3  | 2  | 0   | 90, review each  |
 #'   | every other (`bc7xxx` on, bcb, bcc)| 0  | 62 | 4   | 90               |
 #'
-#' The last row's default is known to be wrong for some rolls: `bcc72`, `bcc73` and `bcc74`
-#' (1972) and `bcb00003` (2000) are 270, and their own rows decide them. fly's table has
+#' Two defaults are known to be wrong for some rolls: `bcc72`, `bcc73` and `bcc74` (1972) and
+#' `bcb00003` (2000) are 270 where the last row says 90, and `bc5255` (1967) is 270 where the
+#' `bc5xxx` row says 0. Their own rows decide them. fly's table has
 #' seven more at 270 (`bc7012`, `bc7049`, `bcc16`, `bcc23`, `bcc24`, `bcc87`, `bcc00116`),
-#' none in a window here. A roll still `assumed_by_series` can be one of these.
+#' none in a window here. Every roll published on `assumed_by_series` on 2026-12-30 was checked
+#' (`data-raw/rotation_screen_roll.csv`, #88); one a new window brings in can still be one of these.
 #'
 #' Anything else — a `bc5xxx` roll outside those years, a 1963 `bc4xxx` roll, a series this table has
 #' never seen — is `NA`, not a guess. `01_fetch.R` withholds a film frame left

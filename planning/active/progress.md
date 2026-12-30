@@ -28,7 +28,11 @@
   commit the three tables; (5) the open decision on `bc5255`, then Phases 4 to 6.
 - Phases 2 and 3 done: every roll has an outcome (225 right, 1 turned, 3 on other ground); batches b7 and b8 read and in the
   eye table. The "Next, in order" list above is finished to step (4). **The owner set `bc5255` to 270 on
-  2026-12-30. Next: Phase 4, the row in the private catalogue's rotation table (follow how move 5 added `bcb00003`), then the import.**
+  2026-12-30. Phase 4 done the same day: the row is on branch `bc5255-rotation` of the private catalogue (pull request open, worktree beside
+  its checkout), imported here at `@d3bf7ca`; the overlap script needed no list of its own after all (fly was run on the roll alone,
+  and returned `single_direction`), so that change was taken out. One roll turned is no pattern, so the series default stays.
+  Next: `/code-check branch`, fixes committed, then Phase 5: copy `data/window` to `data/_pre88/window`, 01 for every AOI (about 5 h
+  on a busy machine), compare windows by roll, 02, 03, 05, validate. Then Phase 6.**
 
 ### Resume
 

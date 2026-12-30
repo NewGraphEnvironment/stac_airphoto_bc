@@ -130,15 +130,15 @@ What the exploration found:
 ## Phase 4: Settle the turned rolls
 
 - [x] Pin which table value a reading of 90 or 270 gives, on `bc5675` (published at 90, now 0)
-- [ ] Run `data-raw/rotation_calibrate-overlap.R` on the rolls collected, on a list of their own. A
+- [x] Run `data-raw/rotation_calibrate-overlap.R` on the rolls collected, on a list of their own. A
       roll that decides at a value other than the published one gets its row in `data-raw/rotation_roll_overlap.csv` at the value it
       decides, once its picture agrees, by the script's own rule
-- [ ] A roll the overlap does not decide: put its pictures to the owner, who sets the value. It is
+- [x] A roll the overlap does not decide: put its pictures to the owner, who sets the value. It is
       set in the private orthophoto catalogue's table and comes back through
       `data-raw/tables_import-georef_validate.R`; `aoi_rotation_table()` refuses a roll in both tables
-- [ ] If the rolls found turned share a series and years, say so; changing
+- [x] If the rolls found turned share a series and years, say so; changing
       `aoi_rotation_default()` is the owner's decision and is asked then, not assumed
-- [ ] `tests/test_aoi.R` covers each new row. With no roll turned, tick this phase's boxes as not
+- [x] `tests/test_aoi.R` covers each new row. With no roll turned, tick this phase's boxes as not
       needed, skip Phase 5, and say so
 
 ## Phase 5: Rebuild what moved (only if a rotation changed)

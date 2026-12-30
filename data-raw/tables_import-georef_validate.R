@@ -145,7 +145,7 @@ placement_frame <- placement_frame[order(as.integer(placement_frame$airp_id)), ]
 
 src_counts <- table(placement_frame$placement_source)
 checks <- c(
-  "70 rolls with a known rotation" = nrow(rotation_roll) == 70L,
+  "71 rolls with a known rotation" = nrow(rotation_roll) == 71L,
   "each roll once"                 = !anyDuplicated(rotation_roll$film_roll),
   "rotation in 0/90/180/270"       = all(rotation_roll$rotation %in% c(0L, 90L, 180L, 270L)),
   "10,239 frames"                  = nrow(placement_frame) == 10239L,

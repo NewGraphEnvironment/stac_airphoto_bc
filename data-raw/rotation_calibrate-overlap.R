@@ -1,4 +1,4 @@
-# rotation_calibrate-overlap.R — measure rolls' scanning rotation from their own frames (#60, #81, #88)
+# rotation_calibrate-overlap.R — measure rolls' scanning rotation from their own frames (#60, #81)
 #
 # Usage (from the repo root):
 #   Rscript data-raw/rotation_calibrate-overlap.R
@@ -44,10 +44,6 @@ ASSUMED_ROLLS <- c("bcc73", "bcc74", "bc7434", "bc7481", "bc7483",            # 
                    "bc5674", "bc5675",                                        # 1975
                    "bc7327", "bc7328", "bc7329", "bc7359", "bc7360", "bc7361", # 1971
                    "bc7362", "bc7363", "bc7364", "bc7381")
-# Rolls `rotation_screen-reference.py` and a look beside the terrain found turned, each at the
-# value it was published at then (#88). One gets a row only at another value: a roll that
-# decides at the value it already had keeps its label.
-SCREENED_ROLLS <- c(bc5255 = 0L)
 # Rolls that decided, and whose picture beside a digital frame disagrees: roll = reason.
 # They get no row and stay on their default. Add one, then write again with --from.
 HELD_BY_PICTURE <- character(0)
@@ -160,14 +156,11 @@ overlap_refusals <- function(cal, known, replay, series, series_rolls = SERIES_R
 }
 
 #' The rows the table gets: decided series and assumed rolls, and a check roll at its one
-#' value, and a screened roll at any value but the one it was published at, less any roll
-#' held back by its picture
-overlap_rows <- function(cal, series_rolls, only_at, held = names(HELD_BY_PICTURE),
-                         not_at = integer(0)) {
+#' value, less any roll held back by its picture
+overlap_rows <- function(cal, series_rolls, only_at, held = names(HELD_BY_PICTURE)) {
   dec <- cal[cal$state == "shipped" & !cal$film_roll %in% held, ]
   keep <- dec$film_roll %in% series_rolls |
-    (dec$film_roll %in% names(only_at) & dec$rotation == unname(only_at[dec$film_roll])) |
-    (dec$film_roll %in% names(not_at) & dec$rotation != unname(not_at[dec$film_roll]))
+    (dec$film_roll %in% names(only_at) & dec$rotation == unname(only_at[dec$film_roll]))
   dec <- dec[keep, ]
   dec <- dec[order(dec$film_roll, method = "radix"), ]
   data.frame(film_roll = dec$film_roll, rotation = dec$rotation,
@@ -184,7 +177,7 @@ overlap_measure <- function() {
     stop("The installed fly records no RemoteSha, so the table could not name the fly that ",
          "measured it. Install it from GitHub.", call. = FALSE)
   }
-  rolls <- c(SERIES_ROLLS, CHECK_ROLLS, ASSUMED_ROLLS, names(SCREENED_ROLLS), CONTROLS)
+  rolls <- c(SERIES_ROLLS, CHECK_ROLLS, ASSUMED_ROLLS, CONTROLS)
   frames <- bcdata::bcdc_query_geodata(BCDC_CENTROIDS) |>
     bcdata::filter(FILM_ROLL %in% !!rolls) |>
     bcdata::collect()
@@ -253,8 +246,7 @@ main <- function(args = commandArgs(trailingOnly = TRUE)) {
          paste(why, collapse = "\n  "), call. = FALSE)
   }
 
-  rows <- overlap_rows(cal, c(SERIES_ROLLS, ASSUMED_ROLLS), fly_value(CHECK_ROLLS),
-                       not_at = SCREENED_ROLLS)
+  rows <- overlap_rows(cal, c(SERIES_ROLLS, ASSUMED_ROLLS), fly_value(CHECK_ROLLS))
   flat <- function(col) {
     out <- do.call(rbind, lapply(seq_len(nrow(cal)), function(i) {
       x <- as.data.frame(cal[[col]][[i]])
@@ -266,7 +258,7 @@ main <- function(args = commandArgs(trailingOnly = TRUE)) {
     out
   }
   head <- sprintf(paste0("# %%s; measured from overlapping frames by fly_rotation_calibrate(), ",
-                         "fly %s@%s, %s, by data-raw/rotation_calibrate-overlap.R, #60, #81, #88"),
+                         "fly %s@%s, %s, by data-raw/rotation_calibrate-overlap.R, #60, #81"),
                   run$fly_version, run$fly_sha, run$date)
   tabs <- list(rolls = rows, legs = flat("legs"), pairs = flat("pairs"))
   what <- c(rolls = "Per-roll scanning rotation for fly_georef()",
@@ -280,7 +272,7 @@ main <- function(args = commandArgs(trailingOnly = TRUE)) {
   }
   message("Wrote ", nrow(rows), " roll(s): ",
           paste(rows$film_roll, rows$rotation, collapse = ", "))
-  undecided <- setdiff(c(SERIES_ROLLS, CHECK_ROLLS, ASSUMED_ROLLS, names(SCREENED_ROLLS)), rows$film_roll)
+  undecided <- setdiff(c(SERIES_ROLLS, CHECK_ROLLS, ASSUMED_ROLLS), rows$film_roll)
   if (length(undecided)) message("No row for: ", paste(undecided, collapse = ", "))
 }
 

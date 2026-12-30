@@ -665,9 +665,9 @@ ok("every overlap row is measured, a quarter turn, and a roll once",
 # The real table reads and uses the committed vocabulary.
 real_tab <- aoi_rotation_table()
 ok("the committed table holds every overlap row", all(over$film_roll %in% real_tab$film_roll))
-ok("rolls found turned are at the value found, not their series default (#75, #81)",
-   identical(real_tab$rotation[match(c("bcc72", "bcc73", "bcc74", "bcb00003", "bc5674", "bc5675", "bc5688"),
-                                     real_tab$film_roll)], c(270L, 270L, 270L, 270L, 0L, 0L, 0L)))
+ok("rolls found turned are at the value found, not their series default (#75, #81, #88)",
+   identical(real_tab$rotation[match(c("bcc72", "bcc73", "bcc74", "bcb00003", "bc5255", "bc5674", "bc5675", "bc5688"),
+                                     real_tab$film_roll)], c(270L, 270L, 270L, 270L, 270L, 0L, 0L, 0L)))
 real_pl <- aoi_placement_table()
 bc5688 <- real_pl[real_pl$airp_id %in% as.character(1284853:1284883), ]
 ok("bc5688's 31 published frames move north by 1.2 to 2.1 km (#82)",
@@ -772,17 +772,11 @@ ok("  ... at another value, undecided or not measured, it is refused by name",
      any(grepl("bcc72", had(swap("bcc72", "one_decisive_leg", NA, leg(270L))))) &&
      any(grepl("bcc72", had(good[good$film_roll != "bcc72", ]))))
 ok("  ... unless its roll is now held", length(had(swap("bcc72", "shipped", 90L), "bcc72")) == 0L)
-ok("a roll the screen found turned gets a row only at another value than it was published at (#88)",
-   identical(ovl$overlap_rows(swap("bc4262", "shipped", 90L), series_rolls = character(0),
-                              only_at = integer(0), not_at = c(bc4262 = 0L))$rotation, 90L) &&
-     nrow(ovl$overlap_rows(swap("bc4262", "shipped", 90L), series_rolls = character(0),
-                           only_at = integer(0), not_at = c(bc4262 = 90L))) == 0L)
-lists <- with(ovl, c(SERIES_ROLLS, CHECK_ROLLS, ASSUMED_ROLLS, names(SCREENED_ROLLS), CONTROLS))
+lists <- with(ovl, c(SERIES_ROLLS, CHECK_ROLLS, ASSUMED_ROLLS, CONTROLS))
 ok("no roll is on two of the script's lists, and the 17 of #81 are there",
    !anyDuplicated(lists) && length(ovl$ASSUMED_ROLLS) == 17L)
 ok("a held roll is one the script measures for a row, with a reason",
-   all(names(ovl$HELD_BY_PICTURE) %in%
-         with(ovl, c(SERIES_ROLLS, CHECK_ROLLS, ASSUMED_ROLLS, names(SCREENED_ROLLS)))) &&
+   all(names(ovl$HELD_BY_PICTURE) %in% with(ovl, c(SERIES_ROLLS, CHECK_ROLLS, ASSUMED_ROLLS))) &&
      all(nzchar(ovl$HELD_BY_PICTURE)))
 
 # NULL is a THIRD state: the column is absent. Without the guard every frame
