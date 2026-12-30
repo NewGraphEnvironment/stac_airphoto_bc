@@ -162,7 +162,7 @@ a lake's shape has no symmetry.
   decide it. `reviewed`, set by the owner. After the rebuild, the road in 203 lies on
   the same road in a 2018 digital frame (`2307124`).
 - **`bc82049`, `bc82050` and `bc89069`** fit at no turn: they show another place (#91), so their rotation is not known.
-- **Six of the rolls counted as right have no blind reading that says so**, and none of them agrees on the score: `bc7824`,
+- **Six of the rolls read by eye and counted as right have no blind reading that says so**, and none of them agrees on the score: `bc7824`,
   `bc79013`, `bc80079`, `bcb90064`, `bcc04008` and `bcc801`, 62 published frames. Read blind, their frames were unreadable
   or were read another way; the readings that settled them were made with the roll known.
 

@@ -66,7 +66,8 @@
 - Both suites pass at `e520a1c`: 332 R, 306 Python.
 - Round 5 of `/code-check branch`, an enumeration of 113 statements and 16 groups of other copies in the records: 4 findings, all in
   the text (which readings were blind, 21 rolls and not 20, `index.html` not rendered, "a few" for "some"). Fixed; no outcome changed.
-- **Left:** round 6 over those fixes, the verdict, `/planning-archive`, `/gh-pr-push`.
+- Round 6, an enumeration of 32 rows and 12 groups of other copies over those fixes: clean.
+- **Left:** `/planning-archive`, `/gh-pr-push`.
 
 ### Resume
 

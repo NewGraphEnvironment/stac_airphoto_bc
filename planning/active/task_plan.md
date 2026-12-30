@@ -184,9 +184,9 @@ What the exploration found:
 
 ## Validation
 
-- [ ] Tests pass: `tests/test_rotation_screen.py`, `tests/test_render_terrain.py`,
+- [x] Tests pass: `tests/test_rotation_screen.py`, `tests/test_render_terrain.py`,
       `tests/test_placement_measure.py`, `tests/test_aoi.R`, and the rest of both suites
-- [ ] `/code-check` clean (once over the branch with `/code-check branch`)
+- [x] `/code-check` clean (once over the branch with `/code-check branch`)
 - [ ] PWF checkboxes match landed work
 - [ ] `/planning-archive` on completion
 
