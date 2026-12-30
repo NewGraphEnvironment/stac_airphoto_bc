@@ -116,3 +116,10 @@ So the overlap gives it no row, and its value is the owner's to set (Open decisi
   `nextbatch.py`, `state.py`, `tally.py`, `beside.py`) hold paths into a session scratchpad that has to be edited to reuse them.
 - Right way up but displaced, for the off-ground issue: `bcb90064` (26 frames), `bcc95057` 150 (over half a frame), some of
   `bcc1036` (46, 97), `bc7824`.
+
+## Errors that cost a retry
+
+- A dataclass from a module loaded by `importlib.util.spec_from_file_location` cannot be pickled to a worker until the
+  module is in `sys.modules` under its spec name: the first controls run died on it with the wrapper reporting exit 0.
+- A lookup that loops in Python over every reference for every frame took over 100 s of set-up; masked with numpy it takes 20.
+- On this machine under a load of 100 to 200, a frame that needs 2 s of CPU takes 25 to 30 s: more workers do not help.
