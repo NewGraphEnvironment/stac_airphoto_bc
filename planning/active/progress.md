@@ -28,7 +28,8 @@
   commit the three tables; (5) the open decision on `bc5255`, then Phases 4 to 6.
 - Last blind batches drawn: `data/logs/rotation_screen/eye88/b7` (10 sheets) and `b8` (11), the 18 unread rolls, 20 that
   passed on the score (`b7.rolls`), 6 known frames. Do not open `key.csv` before writing the readings. b7 is
-  read (`b7/read.txt`) and its key opened: every assumed roll in it right, its known frames read as drawn. b8 is not read.
+  read (`b7/read.txt`) and its key opened: every assumed roll in it right, its known frames read as drawn. b8 sheets 1 to 4 are read
+  (`b8/read.partial.txt`), 5 to 11 not, and its key is unopened.
   Then add both to `rotation_screen_eye.csv` and run `--rolls`.
 
 ### Resume
