@@ -39,6 +39,13 @@
   `published.parquet`, and `stac_sha256.unsorted`, which is complete at 63,241 lines (sort it by path before comparing).
   Phase 5 expects two COGs, two item JSONs and two receipts to change for `bc5255` 203 and 204, plus what every item carries
   from a new `pipeline_sha`, if anything: move 5's archive README says how its count was made.
+- `/code-check branch`: rounds 1 to 4 (7, 3, 3 and 0 findings; rounds 2 and 3 each found one inside an earlier fix; round 3
+  enumerated 41 write and exit places and about 460 statements; round 4, over the last fixes, clean). No outcome changed.
+  **No verdict file yet:** Phase 6 edits `CLAUDE.md`, `NEWS.md`, `README`, `research/` and `scripts/README.md`, so it needs
+  round 5 over them, then the verdict block with `ENDED=enumeration`, `ROUNDS=5`, `INSIDE=yes`.
+- **Phase 5 started 2026-12-30 16:08Z** at pipeline `23897f9bd684`: 01 for every AOI, three processes, logs in
+  `data/logs/rebuild88/` (`01_end.txt` and rc in the log when done). Commit nothing under `scripts/` or `data-raw/` but
+  markdown until 05 has run.
 
 ### Resume
 
