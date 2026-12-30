@@ -48,6 +48,14 @@
 - **Phase 5 started 2026-12-30 16:04Z** at pipeline `23897f9bd684`: 01 for every AOI, three processes, logs in
   `data/logs/rebuild88/` (`01_end.txt` and rc in the log when done). Commit nothing under `scripts/` or `data-raw/` but
   markdown until 05 has run.
+- **After 01 ends** (`data/logs/rebuild88/01_end.txt`, each log's last lines clean): (1) `uv run python
+  data/logs/rebuild88/windows_compare.py` must say OK (only `bc5255` 203 and 204, by rotation and its label; it says STOP on
+  the old windows); (2) `Rscript scripts/02_georef.R`, `uv run python scripts/03_cog.py`, `uv run python
+  scripts/05_stac_register.py --require-all-published`, `uv run python scripts/stac_validate.py`, one at a time, each logged
+  there; (3) sha256 of `data/stac` against `data/_pre88/stac_sha256.txt`: two COGs changed, none added or removed; (4) draw
+  203 and 204 with `cog_render-compare.py`, `cog_render-terrain.py`; (5) the build's entry in `research/collection_history.md`,
+  `data/reports/` (01 rewrites them), #88's body; (6) round 5, the verdict, `/planning-archive`, `/gh-pr-push`. Never sync.
+  The owner was asked on #91 whether the 177 misplaced frames are withdrawn; nothing here waits on it.
 
 ### Resume
 
