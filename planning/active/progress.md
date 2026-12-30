@@ -33,6 +33,12 @@
   and returned `single_direction`), so that change was taken out. One roll turned is no pattern, so the series default stays.
   Next: `/code-check branch`, fixes committed, then Phase 5: copy `data/window` to `data/_pre88/window`, 01 for every AOI (about 5 h
   on a busy machine), compare windows by roll, 02, 03, 05, validate. Then Phase 6.**
+- **In flight 2026-12-30 15:35Z:** `/code-check branch` round 1 (one reviewer, spawned 15:34Z, writes
+  `planning/active/review-round1.md`; at least three rounds, then the verdict block). Both suites passed at `9c108bc`
+  (332 R, 298 Python). Backup for Phase 5 in `data/_pre88/`: `window/`, `select/`, `reports/`, the manifest, `cog_env.json`,
+  `published.parquet`, and `stac_sha256.unsorted`, which is complete at 63,241 lines (sort it by path before comparing).
+  Phase 5 expects two COGs, two item JSONs and two receipts to change for `bc5255` 203 and 204, plus what every item carries
+  from a new `pipeline_sha`, if anything: move 5's archive README says how its count was made.
 
 ### Resume
 
