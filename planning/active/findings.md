@@ -1,0 +1,50 @@
+# Findings — Check the film rolls still on an assumed rotation against the terrain (#88)
+
+## Issue context
+
+**If done:** every published film frame whose scanning rotation is only assumed has been checked against the terrain, and any still drawn a quarter or half turn out is found. **If never:** turned frames stay published until someone happens to draw one beside its neighbour.
+
+## Why
+
+Move 5 (#87) measured the 17 rolls #81 listed, and one more turned up by accident. `bcb00003` (2000) was used as a modern reference frame, and is itself a half turn out in all 8 published frames. It takes the series default of 90 that 229 published rolls still take. Nothing in the pipeline would have shown it.
+
+The terrain model settles it, because it owes nothing to any film: draw a frame beside the valley floor from the DEM already cached for its area, and a turned frame has its river on the wrong side.
+
+## How
+
+- For each roll still labelled `assumed_by_series`, draw one or two frames with clear relief beside the DEM of the same ground, valley floor marked.
+- A frame on flat ground shows nothing this way: use a digital frame, or a roll that is measured or reviewed. Never one that is itself only assumed, which is how `bcb00003` misled.
+- `data-raw/placement_measure-digital.py` scores a frame against digital frames at all four turns, and separates them clearly where the ground has not changed much. It can rank the rolls to look at first.
+- A roll found turned moves published frames, so it needs a rebuild and a publish.
+
+## What each roll can be checked against (measured 2026-12-29)
+
+From the windows and the published list, each frame's catalogue position to the nearest reference frame's:
+
+| flown | rolls | frames | a digital frame within 1.5 km | only known film within 1 km | neither |
+|---|---:|---:|---:|---:|---:|
+| 1960s | 7 | 256 | 6 | 0 | 1 |
+| 1970s | 30 | 1,262 | 24 | 4 | 2 |
+| 1980s | 57 | 1,983 | 44 | 12 | 1 |
+| 1990s | 101 | 6,531 | 95 | 5 | 1 |
+| 2000s | 34 | 1,489 | 29 | 2 | 3 |
+| all | 229 | 11,521 | 198 | 23 | 8 (28 frames) |
+
+"Known film" is a roll labelled `measured` or `reviewed`. The seven rolls moves 3 and 5 found wrong were flown in 1972, 1975 and 2000. Take a score only when it wins by the script's margin: on `bc5688` the best raw score was twice a false match at 270, 1.5 km off.
+
+This is move 6 in `planning/backlog.md`. Its plan asks which rolls (all 229, or the 1970s and 2000s first) and whether the four frames below are corrected too.
+
+## Also seen: frames right way up but off their ground
+
+Measured in passing against digital frames, not corrected, and not known to be the film frame's error in every case:
+
+| frame | off by about |
+|---|---:|
+| `bc7483` 268, 274 | 1.0 and 1.2 km |
+| `bc7328` 239 | 1.4 km |
+| `bc7434` 124 | 1.9 km (against 1977 and later film) |
+
+`bc5688` was corrected in move 5 (#82). Most of its footprints are also too large, by a median of 6% against 2019, which is not.
+
+From backlog move 5 (#87).
+
