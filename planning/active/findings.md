@@ -123,3 +123,64 @@ So the overlap gives it no row, and its value is the owner's to set (Open decisi
   module is in `sys.modules` under its spec name: the first controls run died on it with the wrapper reporting exit 0.
 - A lookup that loops in Python over every reference for every frame took over 100 s of set-up; masked with numpy it takes 20.
 - On this machine under a load of 100 to 200, a frame that needs 2 s of CPU takes 25 to 30 s: more workers do not help.
+
+## The screen: all 229 rolls (2026-12-30, `data/logs/rotation_screen/20261230T050345Z`)
+
+| flown | agrees | undecided | no reference | rolls |
+|---|---:|---:|---:|---:|
+| 1960s | 2 | 4 | 1 | 7 |
+| 1970s | 9 | 18 | 3 | 30 |
+| 1980s | 14 | 36 | 7 | 57 |
+| 1990s | 39 | 58 | 4 | 101 |
+| 2000s | 16 | 13 | 5 | 34 |
+
+No frame stood clear at a turn other than the published one. With the eye: 225 rolls right, 1 turned (`bc5255`), 3 on other ground.
+All 20 seeded rolls that passed on the score alone read right by eye, and all 27 known frames mixed in unlabelled were read as
+drawn, so the other 60 that passed stand on the score. In all, 345 frames on 170 rolls were read.
+
+### Clear matches more than 500 m from the catalogue position
+
+Median over all 277 clear rows: 211 m. 40 frames are over 500 m:
+
+| frame | distance by survey (m) |
+|---|---|
+| `bc5302` 196 | 2013: 1040 |
+| `bc5303` 28 | 2013: 1004 |
+| `bc5307` 211 | 2013: 644 |
+| `bc5307` 212 | 2013: 550 |
+| `bc5309` 26 | 2013: 774 |
+| `bc5481` 199 | 2013: 1309 |
+| `bc7327` 263 | 2013: 749 |
+| `bc7483` 260 | 2012: 720 |
+| `bc7483` 268 | 2012: 995 |
+| `bc77034` 167 | film: 839 |
+| `bc77034` 174 | film: 1685 |
+| `bc7746` 112 | 2013: 1550 |
+| `bc7746` 130 | 2013: 535 |
+| `bc7746` 161 | 2013: 530 |
+| `bc7747` 70 | 2013: 541 |
+| `bc7796` 102 | 2013: 1725, 2019: 1635 |
+| `bc7796` 137 | 2012: 1263 |
+| `bc78099` 205 | 2013: 850 |
+| `bc79173` 121 | 2013: 1413 |
+| `bc80108` 76 | film: 848 |
+| `bc82035` 114 | film: 1967 |
+| `bc84041` 216 | 2012: 565 |
+| `bc89041` 269 | 2012: 1147 |
+| `bc89062` 230 | 2012: 521 |
+| `bcb90062` 245 | 2013: 1149 |
+| `bcb90063` 4 | 2013: 533 |
+| `bcb90099` 123 | 2012: 1007 |
+| `bcb90099` 149 | 2012: 914 |
+| `bcb90099` 171 | 2012: 774 |
+| `bcc1041` 239 | 2013: 652 |
+| `bcc687` 190 | 2013: 582 |
+| `bcc837` 146 | film: 925 |
+| `bcc90046` 170 | 2013: 549 |
+| `bcc90047` 18 | 2013: 732 |
+| `bcc90047` 22 | 2013: 735 |
+| `bcc93066` 1 | film: 2482 |
+| `bcc992` 218 | 2013: 780 |
+| `bcc992` 219 | 2013: 739 |
+| `bcc995` 209 | 2013: 954 |
+| `bcc995` 262 | 2013: 995 |

@@ -107,9 +107,9 @@ What the exploration found:
 
 - [x] Time ten frames, then run the whole screen in the background with a deadline, logging to
       `data/logs/rotation_screen/<stamp>/`
-- [ ] Commit both tables. Count the rolls by decade and verdict; the four verdicts sum to the roll
+- [x] Commit both tables. Count the rolls by decade and verdict; the four verdicts sum to the roll
       count the script printed
-- [ ] List every scored frame whose clear match lies more than 500 m off its catalogue position,
+- [x] List every scored frame whose clear match lies more than 500 m off its catalogue position,
       and score `bc7483` 268 and 274, `bc7328` 239 and `bc7434` 124 by name (`--frames`), since two of
       those rolls are not on an assumed rotation
 
@@ -119,18 +119,18 @@ What the exploration found:
       beside the hillshade of its own ground from `data/dem/<aoi>.tif`, the lowest tenth of the
       elevations in blue, the relief printed; a frame the DEMs do not cover, or with too little
       relief to read, is refused by name. Output under `data/logs/render/<stamp>-terrain/`
-- [ ] Draw two frames with the most relief for every roll that did not pass on the score, and for
+- [x] Draw two frames with the most relief for every roll that did not pass on the score, and for
       20 seeded rolls that did
-- [ ] Read each picture on something with no symmetry (a river bend, a junction, a shoreline, a
+- [x] Read each picture on something with no symmetry (a river bend, a junction, a shoreline, a
       side valley), never a straight valley. Record the reading and what it was judged on in
       `data-raw/rotation_screen_eye.csv`
-- [ ] Mix in about ten frames of known rolls, some drawn turned, and read them before looking at
+- [x] Mix in about ten frames of known rolls, some drawn turned, and read them before looking at
       which they are
-- [ ] A roll on flat ground, or outside the DEMs: draw it with `scripts/cog_render-beside.py`
+- [x] A roll on flat ground, or outside the DEMs: draw it with `scripts/cog_render-beside.py`
       beside a digital frame, or film on a `measured` or `reviewed` roll
-- [ ] If any of the 20 control rolls reads turned by eye, the score is not trusted: draw and read
+- [x] If any of the 20 control rolls reads turned by eye, the score is not trusted: draw and read
       every roll, and say so in the report
-- [ ] Collect every roll read as turned, and every roll that could not be read, with its pictures
+- [x] Collect every roll read as turned, and every roll that could not be read, with its pictures
 
 ## Phase 4: Settle the turned rolls
 
