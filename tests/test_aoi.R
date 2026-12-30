@@ -772,11 +772,17 @@ ok("  ... at another value, undecided or not measured, it is refused by name",
      any(grepl("bcc72", had(swap("bcc72", "one_decisive_leg", NA, leg(270L))))) &&
      any(grepl("bcc72", had(good[good$film_roll != "bcc72", ]))))
 ok("  ... unless its roll is now held", length(had(swap("bcc72", "shipped", 90L), "bcc72")) == 0L)
-lists <- with(ovl, c(SERIES_ROLLS, CHECK_ROLLS, ASSUMED_ROLLS, CONTROLS))
+ok("a roll the screen found turned gets a row only at another value than it was published at (#88)",
+   identical(ovl$overlap_rows(swap("bc4262", "shipped", 90L), series_rolls = character(0),
+                              only_at = integer(0), not_at = c(bc4262 = 0L))$rotation, 90L) &&
+     nrow(ovl$overlap_rows(swap("bc4262", "shipped", 90L), series_rolls = character(0),
+                           only_at = integer(0), not_at = c(bc4262 = 90L))) == 0L)
+lists <- with(ovl, c(SERIES_ROLLS, CHECK_ROLLS, ASSUMED_ROLLS, names(SCREENED_ROLLS), CONTROLS))
 ok("no roll is on two of the script's lists, and the 17 of #81 are there",
    !anyDuplicated(lists) && length(ovl$ASSUMED_ROLLS) == 17L)
 ok("a held roll is one the script measures for a row, with a reason",
-   all(names(ovl$HELD_BY_PICTURE) %in% with(ovl, c(SERIES_ROLLS, CHECK_ROLLS, ASSUMED_ROLLS))) &&
+   all(names(ovl$HELD_BY_PICTURE) %in%
+         with(ovl, c(SERIES_ROLLS, CHECK_ROLLS, ASSUMED_ROLLS, names(SCREENED_ROLLS)))) &&
      all(nzchar(ovl$HELD_BY_PICTURE)))
 
 # NULL is a THIRD state: the column is absent. Without the guard every frame

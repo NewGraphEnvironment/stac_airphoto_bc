@@ -97,3 +97,9 @@ about 3.6 km at 155.
 
 `bc5255` (1967, frames 203 and 204, southeast): published at the assumed 0. In 204 a lake wide at one end and
 tapering at the other matches the Freshwater Atlas's only after 270 degrees clockwise. No reference frame reaches the roll.
+
+## From a reading to a table value (2026-12-30)
+
+A scan is drawn turned clockwise by its bearing plus its table value: measured by laying the raw thumbnails of 12
+frames on 7 rolls (values 0, 90 and 270) on their COGs, every one within 1 degree. So a roll's right value is the
+published one plus the clockwise turn its picture needs, and `bc5255` is 0 + 270 = 270.
