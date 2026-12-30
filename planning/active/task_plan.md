@@ -23,7 +23,7 @@ What the exploration found:
 - Each window row carries `dem_elev_sd`, the spread of elevations under the frame: the way to pick
   frames with relief. Ten of the 229 rolls have no frame above 60 m, one none above 30 m.
 - 25 of the 229 rolls have three published frames or fewer; the largest has 301.
-- By AOI: 129 rolls reach `morr_ff04`, 108 `neexdzii_kwa`, and 41 lie only in the southeast AOIs.
+- By AOI: 129 rolls reach `morr_ff04`, 106 `neexdzii_kwa`, and 41 lie only in the southeast AOIs.
   220 are published at 90, 7 at 0 and 2 at 270.
 - `rotation_source` is an item property and a COG tag, so a changed label rewrites a COG.
 - A commit under `scripts/` or `data-raw/` moves `pipeline_sha`, so 01 must run for every AOI
@@ -56,7 +56,7 @@ What the exploration found:
 
 ## Changed after the plan review (mechanism, 2026-12-30; `review-plan.md` has each finding)
 
-- **The search grid fits each frame.** The assumed frames are 2 to 18 km across and `bc5688`'s about
+- **The search grid fits each frame.** The assumed frames are 1.3 to 18.6 km across and `bc5688`'s about
   2, so the grid puts 160 cells across whatever the frame. Controls are reported by frame width.
 - **Each digital year is scored apart**, and a clear turn in one is never outvoted: `candidate` wins
   over `agrees`. A turn or place with too little overlap to try is not counted as beaten.
@@ -67,8 +67,8 @@ What the exploration found:
   the roll table by the script, so a second run cannot erase them. Every roll ends with an outcome:
   right, turned, or not readable.
 - **The eye gets controls too:** known frames, some drawn turned, mixed in unlabelled.
-- **#88's rolls get their own list in the overlap script,** and a row only at a value other than the
-  published one, so a roll found right keeps its label.
+- **A roll found right keeps its label:** the overlap script gives any roll on its lists a row at whatever it
+  decides, so no roll of #88's was put on one. fly was run on the one turned roll alone.
 - **Phase 5 starts after the branch review, on a committed tree,** compares the windows directly, and
   leaves the installed fresh alone.
 
@@ -130,7 +130,7 @@ What the exploration found:
 ## Phase 4: Settle the turned rolls
 
 - [x] Pin which table value a reading of 90 or 270 gives, on `bc5675` (published at 90, now 0)
-- [x] Run `data-raw/rotation_calibrate-overlap.R` on the rolls collected, on a list of their own. A
+- [x] Run `data-raw/rotation_calibrate-overlap.R` on the rolls collected, by themselves. A
       roll that decides at a value other than the published one gets its row in `data-raw/rotation_roll_overlap.csv` at the value it
       decides, once its picture agrees, by the script's own rule
 - [x] A roll the overlap does not decide: put its pictures to the owner, who sets the value. It is

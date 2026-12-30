@@ -111,7 +111,7 @@ So the overlap gives it no row, and its value is the owner's to set (Open decisi
 ## By eye, 132 rolls so far (2026-12-30)
 
 - 270 frames in `data-raw/rotation_screen_eye.csv`: 228 right, 28 off their ground, 13 unreadable, 1 turned. Every roll read
-  has at least one settled frame. All 21 known frames mixed in unlabelled were read as drawn, 15 of them turned.
+  has at least one settled frame. All 21 known frames mixed in unlabelled were read as drawn, 14 of them turned.
 - Sheets, keys and readings: `data/logs/rotation_screen/eye88/b1` to `b6`; the scripts beside them (`blind.py`, `keyed.py`,
   `nextbatch.py`, `state.py`, `tally.py`, `beside.py`) hold paths into a session scratchpad that has to be edited to reuse them.
 - Right way up but displaced, for the off-ground issue: `bcb90064` (26 frames), `bcc95057` 150 (over half a frame), some of
@@ -135,8 +135,8 @@ So the overlap gives it no row, and its value is the owner's to set (Open decisi
 | 2000s | 16 | 13 | 5 | 34 |
 
 No frame stood clear at a turn other than the published one. With the eye: 225 rolls right, 1 turned (`bc5255`), 3 on other ground.
-All 20 seeded rolls that passed on the score alone read right by eye, and all 27 known frames mixed in unlabelled were read as
-drawn, so the other 60 that passed stand on the score. In all, 345 frames on 170 rolls were read.
+All 20 seeded rolls that passed on the score alone read right by eye, and all 27 pictures of known frames (17 frames, some
+drawn more than once) mixed in unlabelled were read as drawn, so the other 59 that passed stand on the score. In all, 344 frames on 170 rolls were read.
 
 ### Clear matches more than 500 m from the catalogue position
 

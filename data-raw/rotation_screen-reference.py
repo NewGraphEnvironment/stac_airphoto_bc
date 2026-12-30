@@ -27,7 +27,7 @@ Only `agrees` stands without a look. What was read by eye is kept apart in
 the roll table, so a second run of the screen cannot lose it. Each roll's `outcome` comes from
 both, the eye first; a roll with none is still owed a reading. The tables describe the rolls that
 were assumed when the screen ran (2026-12-30): one given a value since is no longer assumed in the
-windows, and `--rolls` then refuses it by name.
+windows, and `--rolls` and a full run then refuse it by name, before anything is written.
 
 `--controls` scores rolls whose rotation is known, against digital frames and against film
 apart, and draws three of the frames turned as a check of the sign. It writes `scored.csv` in the
@@ -147,8 +147,8 @@ def outcome(verdict: str, eye: list[str]) -> str:
 
 def readings(rows: list[dict]) -> tuple[set, set]:
     """The frames that stand clear at the turn they are published at, and at another."""
-    turned = {r["airp_id"] for r in rows if pm.clear(r) and r["turn"] != 0}
-    return {r["airp_id"] for r in rows if pm.clear(r)} - turned, turned
+    turned = {r["airp_id"] for r in rows if r["clear"] and r["turn"] != 0}
+    return {r["airp_id"] for r in rows if r["clear"]} - turned, turned
 
 
 def grid_for(width_m: float) -> "pm.Grid":
@@ -214,7 +214,9 @@ def jobs(rolls: dict, places: Places, kinds=("digital", "film"), relief: str = "
 def frame_jobs(r: dict, places: Places, kind: str) -> list[tuple]:
     with pm.rasterio.open(r["cog"]) as d:
         grid = grid_for(max(d.bounds.right - d.bounds.left, d.bounds.top - d.bounds.bottom))
-    # 2.2 km is half the widest digital frame: one centred further out than this shows no ground here.
+    # A digital frame is 2.7 to 5.5 km across, so one centred just past this can still show a strip at
+    # the mosaic's rim. Without it a far shift has less overlap, which can leave a frame undecided and
+    # cannot add a match; the committed tables were made with it.
     laid = surveys(r, places, kind, within=grid.size * grid.res_m / 2 + 2200)
     return [(r, kind, survey, refs, grid, (0,)) for survey, refs in sorted(laid.items())]
 
@@ -233,14 +235,19 @@ def write(path: Path, note: str, rows: list[dict]) -> None:
 
 
 def typed(r: dict) -> dict:
-    """A row of the frame table as `verdict()` reads it."""
-    return {**r, "turn": int(r["turn"]), **{k: float(r[k]) for k in r if k.startswith("score_")}}
+    """A row of the frame table as `verdict()` reads it. `clear` is the run's own answer: judged
+    again from the table's rounded scores, a lead at the margin can come out the other way."""
+    return {**r, "turn": int(r["turn"]), "clear": {"True": True, "False": False}[r["clear"]]}
+
+
+def refuse_stray(rolls: dict, rows: list[dict]) -> None:
+    if stray := {r["film_roll"] for r in rows} - set(rolls):
+        raise SystemExit(f"Not published on {ASSUMED}: {', '.join(sorted(stray))}")
 
 
 def roll_rows(rolls: dict, scored: list[dict], eye: list[dict]) -> list[dict]:
     """One row per assumed roll: its verdict from the score, and what was read by eye."""
-    if stray := {r["film_roll"] for r in scored + eye} - set(rolls):
-        raise SystemExit(f"Not published on {ASSUMED}: {', '.join(sorted(stray))}")
+    refuse_stray(rolls, scored + eye)
     if odd := {r["reading"] for r in eye} - set(READINGS):
         raise SystemExit(f"{EYE} holds a reading that is not one of {READINGS}: {', '.join(sorted(odd))}")
     by, seen = defaultdict(list), defaultdict(list)
@@ -355,7 +362,12 @@ def main(argv: list[str] | None = None) -> int:
         if len(named) < len(args.frames):
             raise SystemExit(f"Not a published film frame: {set(args.frames) - {r['airp_id'] for r in named}}")
         todo = [j for r in named for k in LIMIT if reference(r, places, (k,)) for j in frame_jobs(r, places, k)]
+        if lone := {r["airp_id"] for r in named} - {j[0]["airp_id"] for j in todo}:
+            print(f"No reference near enough, not scored: {', '.join(map(str, sorted(lone)))}")
+        if not todo:
+            return 1
     else:
+        refuse_stray(assumed, table(EYE) if EYE.exists() else [])  # before hours of scoring, and any write
         todo = jobs(assumed, places, relief=args.relief)
     if args.limit:
         todo = todo[::max(1, len(todo) // args.limit)][:args.limit]

@@ -224,7 +224,7 @@ aoi_rotation_needs_review <- function(film_roll, year) {
 #'
 #' Follows the roll **series**, not the decade (stac_orthophoto_bc research §14).
 #' A first rule set it by decade and the placement review proved it wrong for
-#' `bc5420`, `bc5440` and `bc5688`, 1970s rolls of the older series. Over the 70
+#' `bc5420`, `bc5440` and `bc5688`, 1970s rolls of the older series. Over the 71
 #' imported rolls and the 14 measured from their own overlap (#60, #81), with `bc4218` and
 #' `bc4234` from fly's table:
 #'

@@ -5,7 +5,7 @@ Read-only review against the issue and the code, run beside Phase 1. "Checked" i
 | finding | what it says | disposition |
 |---|---|---|
 | B1 | `measure()`'s grid was `bc5688`'s; the assumed frames are 2 to 18 km across, so shifts wrap or it raises | taken: the grid scales to 160 cells a frame; controls reported by frame width, a width no control covers goes to the eye |
-| B2 | `overlap_rows()` relabels any listed roll that decides, right or turned; `ASSUMED_ROLLS` is pinned at 17 | taken, checked: #88's rolls get their own list, and a row only at a value other than the published one |
+| B2 | `overlap_rows()` relabels any listed roll that decides, right or turned; `ASSUMED_ROLLS` is pinned at 17 | taken, checked: no roll of #88's went on the script's lists; fly was run on the turned roll alone |
 | B3 | the pool cannot pickle a `Grid` | taken, checked: the first controls run died on it |
 | G1 | a turn or place with too little overlap scores -1, so a noise score "wins" | taken, checked in the code: such a row is never clear |
 | G2 | most relief first may hurt the score, since a flat footprint smears relief | the planned rule met its bar on the controls (16 of 27, 15 of 30), so the other was not tried |

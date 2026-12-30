@@ -44,7 +44,8 @@ def test_other_ground_reads_undecided():
 
 def scored(turn=0, by=0.1, **kw):
     s = {f"score_{t}": 0.3 if t == turn else 0.3 - by for t in pm.TURNS}
-    return {"turn": turn, "score_elsewhere": 0.0, **s, **kw}
+    r = {"turn": turn, "score_elsewhere": 0.0, **s, **kw}
+    return {**r, "clear": pm.clear(r)}
 
 
 def test_a_win_under_the_margin_or_another_place_as_good_is_not_clear():
@@ -176,6 +177,27 @@ def test_a_roll_owed_a_reading_is_named_and_an_unknown_reading_refused(capsys):
         rs.roll_rows(rolls, [], [{"film_roll": "bc1", "reading": "fine"}])
 
 
+def test_a_row_keeps_the_answer_its_run_gave_not_one_from_rounded_scores():
+    r = {k: str(v) for k, v in scored(by=pm.MARGIN + 0.01).items()}
+    assert rs.typed({**r, "clear": "False"})["clear"] is False and rs.typed({**r, "clear": "True"})["clear"] is True
+
+
+def test_a_full_run_refuses_a_roll_no_longer_assumed_before_it_scores(monkeypatch, tmp_path):
+    eye = tmp_path / "eye.csv"
+    eye.write_text("# note\nfilm_roll,reading\nbc9,right\n")
+    monkeypatch.setattr(rs, "EYE", eye)
+    monkeypatch.setattr(rs, "published_frames", lambda: [frame(1)])
+    monkeypatch.setattr(rs, "jobs", lambda *a, **k: pytest.fail("scored first"))
+    with pytest.raises(SystemExit, match="bc9"):
+        rs.main([])
+
+
+def test_a_named_frame_with_no_reference_is_said_and_not_scored(monkeypatch, capsys):
+    monkeypatch.setattr(rs, "published_frames", lambda: [frame(1)])
+    assert rs.main(["--frames", "1"]) == 1
+    assert "not scored: 1" in capsys.readouterr().out
+
+
 def test_every_committed_roll_has_an_outcome_and_its_table_follows_from_the_other_two():
     if not rs.ROLLS_OUT.exists():
         pytest.skip("the screen has not run")
@@ -183,6 +205,7 @@ def test_every_committed_roll_has_an_outcome_and_its_table_follows_from_the_othe
     assert all(r["outcome"] for r in rolls)
     by = {r["film_roll"]: r for r in rolls}
     eye, scored = rs.table(rs.EYE), [rs.typed(r) for r in rs.table(rs.FRAMES_OUT)]
+    assert len({r["airp_id"] for r in eye}) == len(eye)          # one row per frame read
     assert {r["film_roll"] for r in eye} | {r["film_roll"] for r in scored} <= set(by)
     for name, r in by.items():
         v = rs.verdict([s for s in scored if s["film_roll"] == name])

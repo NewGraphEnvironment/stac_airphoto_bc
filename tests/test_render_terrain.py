@@ -42,6 +42,13 @@ def test_the_lowest_ground_is_blue_and_on_its_own_side(tmp_path):
     assert relief == pytest.approx(1000, abs=30)  # the frame's 2 km of the slope, not the DEM's 4
 
 
+def test_the_light_is_the_photos_own_from_the_south_east(tmp_path):
+    y, x = np.mgrid[0:200, 0:200]
+    hill = 1000 - 8.0 * np.hypot(x - 100, y - 100)             # its top at the frame's centre
+    img, _ = rt.terrain(cog(tmp_path / "f.tif"), [dem(tmp_path / "d.tif", hill)], 100)
+    assert img[0, 70, 70] > 200 and img[0, 35, 35] < 60         # south-east flank bright, north-west dark
+
+
 def test_the_dem_that_covers_the_frame_is_used(tmp_path):
     away = dem(tmp_path / "away.tif", slope(), west=W + 50000)
     here = dem(tmp_path / "here.tif", slope())

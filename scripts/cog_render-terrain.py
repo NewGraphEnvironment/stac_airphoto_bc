@@ -5,7 +5,7 @@ Usage:
 
 A frame turned a quarter or half turn is a valid picture on its own. The terrain model owes
 nothing to any film, so beside it a turned frame has its river on the wrong side (#88). Each
-pair is [frame | hillshade], north up, over the frame's own extent, with the lowest tenth of
+pair is [frame | hillshade], north up, lit from the south-east as the photos are, over the frame's own extent, with the lowest tenth of
 the elevations in blue and mapped lakes, rivers and larger streams in yellow. Judge on something with no symmetry, a bend, a junction, a shoreline
 or a side valley, never on a straight valley, which lines up after a half turn too.
 
@@ -89,7 +89,9 @@ def terrain(src, dems: list, size: int, water: Water | None = None) -> tuple[np.
         raise Unreadable(f"{Path(src).name}: {high - low:.0f} m of relief, under {MIN_RELIEF_M:.0f}")
     cell = (box.right - box.left) / size, (box.top - box.bottom) / size
     south, east = np.gradient(best, cell[1], cell[0])
-    shade = np.nan_to_num(np.clip(0.6 - (east + south) * 1.2, 0, 1)) * 200 + 30   # lit from the north-west
+    # Lit from the south-east, not a map's usual north-west: the photos have a southern sun, so a
+    # slope is dark on the same side in both panels.
+    shade = np.nan_to_num(np.clip(0.6 - (east + south) * 1.2, 0, 1)) * 200 + 30
     out = np.repeat(shade[None], 3, 0).astype(np.uint8)
     out[:, best < low + 0.1 * (high - low)] = np.array(LOW, np.uint8)[:, None]
     out[:, wet] = np.array(WATER, np.uint8)[:, None]

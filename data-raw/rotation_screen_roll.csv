@@ -20,14 +20,14 @@ bc77108,1977,3,90,2,0,0,undecided,1,right,right
 bc7723,1975,101,90,3,0,0,undecided,2,right unreadable,right
 bc7726,1975,53,90,3,1,0,undecided,2,right,right
 bc7736,1975,5,90,3,0,0,undecided,2,right,right
-bc7739,1975,138,90,3,2,0,agrees,2,right,right
+bc7739,1975,138,90,3,1,0,undecided,2,right,right
 bc7744,1975,149,90,3,0,0,undecided,2,right,right
 bc7745,1975,36,90,3,1,0,undecided,2,right,right
 bc7746,1975,50,90,3,3,0,agrees,0,,right
 bc7747,1975,29,90,3,3,0,agrees,0,,right
 bc7796,1975,57,90,3,2,0,agrees,0,,right
 bc78030,1978,2,90,2,2,0,agrees,1,right,right
-bc78099,1978,47,90,3,1,0,undecided,2,right,right
+bc78099,1978,47,90,3,2,0,agrees,2,right,right
 bc78100,1978,31,90,3,3,0,agrees,0,,right
 bc78107,1978,5,90,2,0,0,undecided,2,right,right
 bc78118,1978,5,90,0,0,0,no_reference,2,right,right
@@ -143,7 +143,7 @@ bcc434,1986,4,90,3,0,0,undecided,1,right,right
 bcc687,1987,21,90,3,3,0,agrees,0,,right
 bcc763,1987,23,90,3,1,0,undecided,2,right,right
 bcc765,1987,50,90,3,3,0,agrees,0,,right
-bcc801,1988,6,90,3,0,0,undecided,3,right unreadable,right
+bcc801,1988,6,90,3,0,0,undecided,2,right unreadable,right
 bcc802,1988,111,90,3,0,0,undecided,2,right,right
 bcc806,1988,32,90,3,0,0,undecided,2,right unreadable,right
 bcc837,1988,3,90,2,1,0,undecided,1,right,right

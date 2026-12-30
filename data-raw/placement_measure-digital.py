@@ -61,7 +61,7 @@ MARGIN = 0.05        # how far one survey's score must stand clear to be used al
 @dataclass(frozen=True)
 class Grid:
     """What `measure()` searches: the constants above, unless a caller passes its own
-    (`rotation_screen-reference.py`, whose frames are 2 to 18 km across)."""
+    (`rotation_screen-reference.py`, whose frames are 1.3 to 18.6 km across)."""
     res_m: float
     size: int
     reach_m: float
