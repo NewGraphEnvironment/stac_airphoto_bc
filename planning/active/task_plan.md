@@ -160,12 +160,12 @@ What the exploration found:
 
 ## Phase 6: Records
 
-- [ ] `research/rotation_placement.md`: the screen, its controls, the result by decade, what was
+- [x] `research/rotation_placement.md`: the screen, its controls, the result by decade, what was
       read by eye, what was found turned, and what the check still cannot see
 - [ ] `research/collection_history.md` (the build, if one ran), `CLAUDE.md` (Known issues: the
       rolls on a series rotation, now checked), `NEWS.md` under `## Unreleased`, and `README.Rmd`
       with `README.md` only where a count they state changes
-- [ ] File the off-ground frames as their own issue, with the list from Phase 2 and what a
+- [x] File the off-ground frames as their own issue, with the list from Phase 2 and what a
       correction needs (every frame on each affected flight line). It is split from move 6 and
       placed nowhere in `planning/backlog.md`
 - [ ] Revise the body of #88 to what was found

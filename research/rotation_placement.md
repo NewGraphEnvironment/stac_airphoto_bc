@@ -1,6 +1,6 @@
 # Rotation and placement: what is assumed, and why
 
-**Verified:** as of the dates in the text; moved from `CLAUDE.md` on 2026-12-21, the overlap measurement added 2026-12-24 and extended to 17 more rolls 2026-12-28, with `bc5688`'s placement · **Issues:** #23, #54, #60, #67, #75, #81, #82, #87, #88 ·
+**Verified:** as of the dates in the text; moved from `CLAUDE.md` on 2026-12-21, the overlap measurement added 2026-12-24 and extended to 17 more rolls 2026-12-28, with `bc5688`'s placement; the 229 rolls on a default checked 2026-12-30 · **Issues:** #23, #54, #60, #67, #75, #81, #82, #87, #88, #91 ·
 **Produced by:** `scripts/aoi.R` (`aoi_rotation_default()`), `data-raw/rotation_roll.csv`, `data-raw/placement_frame.csv`, `data-raw/rotation_calibrate-overlap.R` and the three `data-raw/rotation_roll_overlap*.csv` files it writes, `data-raw/placement_measure-digital.py` and its two `data-raw/placement_digital*.csv`
 
 Why a frame's rotation is a per-roll value rather than derived per frame, what the series default assumes, where placement is extrapolated, and why the window carries roll neighbours. `CLAUDE.md` keeps the rules (Known issues, Item properties and COG tags).
@@ -52,8 +52,9 @@ The 1964 value rests on four measured rolls, all 270: `bc4261` and `bc4277` here
 `bc4234` in fly's shipped table.
 
 The 90 for `bc6xxx` on, `bcb` and `bcc` holds for 62 of the 66 rolls known here. The other four
-are 270: `bcc72`, `bcc73` and `bcc74` (1972) and `bcb00003` (2000). 229 published rolls still take
-a series default; checking them is #88.
+are 270: `bcc72`, `bcc73` and `bcc74` (1972) and `bcb00003` (2000). One roll of the `bc5xxx` series
+through 1974 is 270 too, not 0: `bc5255` (1967). The rolls that publish on a series default were all
+checked in #88 (below).
 
 ## Measuring a roll from its own overlap
 
@@ -99,7 +100,7 @@ junction or a shoreline, never on a straight line.
 
 ### 17 of the rolls that published on a default
 
-The most doubtful of the 243 that did. 229 still take a default (#88).
+The most doubtful of the 243 that did. The other 229 are the next section.
 
 | roll | year | decisive lines | result |
 |---|---|---|---|
@@ -127,6 +128,45 @@ roll, `bc80055`, is itself only on a series rotation, so neither modern frame wa
 What the method cannot see: a scan mirrored about the flight line, which agrees with itself
 exactly; and anything about where the roll lies. No roll in either table is at 180, so no control
 covers that value.
+
+### The 229 rolls that still published on a default
+
+Checked 2026-12-30 (#88), without changing a label: 11,521 frames.
+
+**Scored first.** `data-raw/rotation_screen-reference.py` lays up to three frames of each roll on digital frames of the
+same ground, or on film whose own rotation is known, at all four turns. A roll `agrees` when two of its frames stand clear
+at the published turn. On 30 rolls of known rotation, 182 rows, no frame stood clear at a wrong turn; 16 of 27 agreed
+against digital frames and 15 of 30 against film.
+
+| flown | agrees | undecided | no reference | rolls |
+|---|---:|---:|---:|---:|
+| 1960s | 2 | 4 | 1 | 7 |
+| 1970s | 9 | 18 | 3 | 30 |
+| 1980s | 14 | 36 | 7 | 57 |
+| 1990s | 39 | 58 | 4 | 101 |
+| 2000s | 16 | 13 | 5 | 34 |
+
+**Then by eye.** 170 rolls, every one that did not agree among them, were drawn beside their terrain and the Freshwater
+Atlas's lakes and rivers (`scripts/cog_render-terrain.py`), 344 frames. They were read without
+their names in eight batches; the frames looked at again with the roll known say so in `data-raw/rotation_screen_eye.csv`. 27 pictures of known
+frames, some drawn turned, were mixed in, and every one was read as drawn. 20 rolls that had agreed on the score were read
+too, and all were right. Mapped water did most of the work: many frames show no valley on a 30 m terrain model, and
+a lake's shape has no symmetry.
+
+**Result:** 225 rolls right, one turned, three on other ground.
+
+- **`bc5255`** (1967, frames 203 and 204) was a quarter turn out: a lake wide at one end and tapering at the other fits only
+  after 270 degrees clockwise. Its own overlap has two decisive lines, both 270, on parallel bearings, so fly does not
+  decide it. `reviewed`, set by the owner.
+- **`bc82049`, `bc82050` and `bc89069`** fit at no turn: they show another place (#91), so their rotation is not known.
+- **`bc79013`** has one published frame, and its reading was made with the roll known, not blind.
+
+What it cannot see: 59 rolls stand on the score alone. A roll with one misplaced line can still be right on the frames
+drawn. A roll a new window brings in is not covered.
+
+**From a picture to a value.** A scan is drawn turned clockwise by its bearing plus its table value (12 frames on 7
+rolls at 0, 90 and 270, each within 1 degree), so the right value is the published one plus the clockwise turn the
+picture needs.
 
 ## Where `bc5688` lies
 

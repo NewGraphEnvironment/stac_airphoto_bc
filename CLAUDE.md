@@ -84,6 +84,7 @@ right. After a rotation changes, draw a frame beside one already placed on the s
 and judge it on a bend or a junction, never a straight road (#75):
 ```bash
 uv run python scripts/cog_render-beside.py NEW:KNOWN ...
+uv run python scripts/cog_render-terrain.py <airp_id> ...   # beside its own terrain and mapped water: needs no known frame
 ```
 
 **Rewrite check, right after any change to the Python environment** (#44). The COG
@@ -233,7 +234,7 @@ An 01 run that includes `morr_ff04` reads the live `morr_all_ff04` item and its 
 the first fetch.
 
 The only database the pipeline touches is fwapg, for the Neexdzii Kwa watershed polygon
-(`fresh::frs_watershed_at_measure()`). Point `fresh` at any fwapg instance for one run,
+(`fresh::frs_watershed_at_measure()`); `scripts/water_fetch-fwa.R`, for the terrain pictures, reads mapped water from it. Point `fresh` at any fwapg instance for one run,
 bypassing the user R environ file:
 ```bash
 R_ENVIRON_USER=/dev/null PG_HOST_SHARE=<host> PG_PORT_SHARE=<port> PG_DB_SHARE=fwapg \
@@ -347,8 +348,11 @@ which stamps the source commit on line 1 of each CSV; correct a value there, nev
   (#78, `research/build_checks.md`)
 - `bc5688`'s 31 frames carry a placement shift of 1.3 to 2.0 km, since the catalogue's positions for them are wrong;
   most of their footprints are also a few percent too large, which nothing corrects (#82, `research/rotation_placement.md`)
-- 229 published rolls still take a series rotation, few of them ever looked at, and one that did (`bcb00003`) was a half
-  turn out (#88). Film is a safe reference for another roll only when its own rotation is known
+- 228 published rolls keep `assumed_by_series`, but every one was checked on 2026-12-30 (#88): the label says how the value
+  was set, and `data-raw/rotation_screen_roll.csv` says what the check found. A roll a new window brings in is unchecked:
+  screen it before publishing. Film is a safe reference for another roll only when its own rotation is known
+- 177 published frames, all of `bc82049`, `bc82050` and `bc89069`, show other ground than where they are published, and some
+  frames of other rolls lie 0.5 to 3.6 km off theirs (#91). No rotation puts them right
 - Frames whose footprint reaches the AOI but have no thumbnail URL in the catalogue are ledgered `no_thumbnail_url` and not published (counts per AOI: `research/collection_history.md`)
 - `2073143` and `2073144` (`bcd13305` 100 and 101) are `georef_failed` at every build until fly sizes them: the catalogue links no calibration, and fly's focal-length 92 fallback is another camera's shape (NewGraphEnvironment/fly#121; `research/collection_history.md`)
 - **PAT-B files are linked, not parsed** (#21): they come in several spellings and keys,

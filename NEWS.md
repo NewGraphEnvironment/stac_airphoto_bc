@@ -1,5 +1,14 @@
 # stac_airphoto_bc
 
+## Unreleased
+
+- Every film roll published on an assumed rotation was checked against ground that owes nothing to the
+  roll: 229 rolls, 11,521 frames. 225 are the right way up. `bc5255`'s two frames (1967) were a quarter
+  turn out and are rebuilt at 270, `reviewed`, set by eye against a mapped lake. The other rolls keep
+  their `assumed_by_series` label (#88).
+- Known and not corrected here: the 177 frames of `bc82049`, `bc82050` and `bc89069` show other ground
+  than where they are published, since the catalogue's positions for them look wrong (#91).
+
 ## v1.5.0 (2026-12-29)
 
 - `certifi` is 2026.11.20 in `uv.lock`, past the bundle that trusted emSign's compromised

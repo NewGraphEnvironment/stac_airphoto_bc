@@ -43,7 +43,9 @@
   enumerated 41 write and exit places and about 460 statements; round 4, over the last fixes, clean). No outcome changed.
   **No verdict file yet:** Phase 6 edits `CLAUDE.md`, `NEWS.md`, `README`, `research/` and `scripts/README.md`, so it needs
   round 5 over them, then the verdict block with `ENDED=enumeration`, `ROUNDS=5`, `INSIDE=yes`.
-- **Phase 5 started 2026-12-30 16:08Z** at pipeline `23897f9bd684`: 01 for every AOI, three processes, logs in
+- Phase 6 written while 01 runs: `research/rotation_placement.md`, `CLAUDE.md`, `NEWS.md`, `README`, `scripts/README.md`, and
+  issue #91 for the off-ground frames. Left: this build's entry in `research/collection_history.md`, the body of #88, round 5.
+- **Phase 5 started 2026-12-30 16:04Z** at pipeline `23897f9bd684`: 01 for every AOI, three processes, logs in
   `data/logs/rebuild88/` (`01_end.txt` and rc in the log when done). Commit nothing under `scripts/` or `data-raw/` but
   markdown until 05 has run.
 
