@@ -111,7 +111,10 @@ So the overlap gives it no row, and its value is the owner's to set (Open decisi
 ## By eye, 132 rolls so far (2026-12-30)
 
 - 269 frames in `data-raw/rotation_screen_eye.csv`: 228 right, 28 off their ground, 12 unreadable, 1 turned. Every roll read
-  has at least one settled frame. All 21 known frames mixed in unlabelled were read as drawn, 14 of them turned.
+  has at least one settled frame. All 21 pictures of known frames (16 frames) mixed in unlabelled were read as drawn, 14 of them turned.
+- Four rows were settled on a second look, with the roll known, and say so: `bc7824` 167 (a half turn when blind),
+  `bcb90064` 238 (fitted at no turn), `bc79013` 183 and `bcc801` 106 (unreadable). `bc79013` has only that frame, so its
+  outcome rests on a reading that was not blind.
 - Sheets, keys and readings: `data/logs/rotation_screen/eye88/b1` to `b6`; the scripts beside them (`blind.py`, `keyed.py`,
   `nextbatch.py`, `state.py`, `tally.py`, `beside.py`) hold paths into a session scratchpad that has to be edited to reuse them.
 - Right way up but displaced, for the off-ground issue: `bcb90064` (26 frames), `bcc95057` 150 (over half a frame), some of

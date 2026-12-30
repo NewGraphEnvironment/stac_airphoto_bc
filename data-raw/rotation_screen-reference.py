@@ -239,6 +239,10 @@ def typed(r: dict) -> dict:
     return {**r, "turn": int(r["turn"]), "clear": {"True": True, "False": False}[r["clear"]]}
 
 
+def eye_table() -> list[dict]:
+    return table(EYE) if EYE.exists() else []
+
+
 def refuse_stray(rolls: dict, rows: list[dict]) -> None:
     if stray := {r["film_roll"] for r in rows} - set(rolls):
         raise SystemExit(f"Not published on {ASSUMED}: {', '.join(sorted(stray))}")
@@ -272,8 +276,7 @@ def roll_rows(rolls: dict, scored: list[dict], eye: list[dict]) -> list[dict]:
     return out
 
 
-def write_rolls(rolls: dict, scored: list[dict]) -> None:
-    out = roll_rows(rolls, scored, table(EYE) if EYE.exists() else [])
+def write_rolls(out: list[dict]) -> None:
     write(ROLLS_OUT, "Each film roll published on an assumed rotation, scored and read by eye", out)
     for column in ("verdict", "outcome"):
         n = Counter(r[column] or "still to read" for r in out)
@@ -353,7 +356,7 @@ def main(argv: list[str] | None = None) -> int:
             assumed[r["film_roll"]].append(r)
     print(f"{len(assumed)} rolls published on {ASSUMED}, {sum(map(len, assumed.values()))} frames")
     if args.rolls:
-        write_rolls(assumed, [typed(r) for r in table(FRAMES_OUT)])
+        write_rolls(roll_rows(assumed, [typed(r) for r in table(FRAMES_OUT)], eye_table()))
         return 0
     if args.controls:
         rolls = control_rolls(rows, places)
@@ -385,10 +388,11 @@ def main(argv: list[str] | None = None) -> int:
         for line in report(got):
             print(line)
         return 0
+    out = roll_rows(assumed, got, eye_table())  # may refuse an eye table edited since the start: neither is written
     write(FRAMES_OUT, "Frames of rolls on an assumed rotation, scored at four turns on known ground",
           [{k: v for k, v in r.items() if k != "drawn_turned"} for r in got])
     print(f"{len(got)} frames -> {FRAMES_OUT}")
-    write_rolls(assumed, got)
+    write_rolls(out)
     return 0
 
 

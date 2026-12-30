@@ -246,8 +246,9 @@ aoi_rotation_needs_review <- function(film_roll, year) {
 #' never seen — is `NA`, not a guess. `01_fetch.R` withholds a film frame left
 #' `NA` as `no_rotation_rule` (`aoi_rotation_withheld()`, #54), and stops the run
 #' if one is already published, rather than shipping it turned. A wrong
-#' default is a quarter or half turn, which shows only beside a frame already placed on the
-#' same ground (`scripts/cog_render-beside.py`).
+#' default is a quarter or half turn, which shows beside a frame already placed on the same
+#' ground (`scripts/cog_render-beside.py`) or beside the terrain (`scripts/cog_render-terrain.py`),
+#' never alone.
 aoi_rotation_default <- function(film_roll, year) {
   year <- as.integer(year)
   old  <- !is.na(film_roll) & grepl("^bc5[0-9]{3}$", film_roll)

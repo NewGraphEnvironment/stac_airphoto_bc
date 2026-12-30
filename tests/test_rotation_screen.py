@@ -196,6 +196,22 @@ def test_a_full_run_refuses_what_it_would_lose_or_cannot_read_before_it_scores(
         rs.main([])
 
 
+def test_an_eye_table_spoiled_while_a_run_scores_leaves_both_tables_as_they_were(monkeypatch, tmp_path):
+    for n in ("EYE", "ROLLS_OUT", "FRAMES_OUT"):
+        monkeypatch.setattr(rs, n, tmp_path / n)
+    f = {**frame(1), "rotation": 90}
+    monkeypatch.setattr(rs, "published_frames", lambda: [f])
+    monkeypatch.setattr(rs, "jobs", lambda *a, **k: [()])
+
+    def spoil(*a):
+        rs.EYE.write_text("# note\nfilm_roll,reading\nbc9,right\n")
+        return [{**scored(airp_id=1), "film_roll": f["film_roll"]}]
+    monkeypatch.setattr(rs, "run", spoil)
+    with pytest.raises(SystemExit, match="bc9"):
+        rs.main([])
+    assert not rs.FRAMES_OUT.exists() and not rs.ROLLS_OUT.exists()
+
+
 def test_a_named_frame_with_no_reference_is_said_and_not_scored(monkeypatch, capsys):
     monkeypatch.setattr(rs, "published_frames", lambda: [frame(1)])
     assert rs.main(["--frames", "1"]) == 1

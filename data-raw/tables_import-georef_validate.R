@@ -139,7 +139,7 @@ placement_frame <- placement_frame[order(as.integer(placement_frame$airp_id)), ]
 # --- Guards ---------------------------------------------------------------
 # Counts are the ones the #23 body and research section 15 publish, plus roll bc5688's 31
 # frames, 30 correlator and 1 roll_model, measured here and carried there (#82:
-# placement_measure-digital.py), and three rolls set by eye there (#81). A re-measured table
+# placement_measure-digital.py), and four rolls set by eye there (#81, #87, #88). A re-measured table
 # will move them; update them here deliberately, with the issue body, rather than letting
 # a changed table ride through unread.
 
