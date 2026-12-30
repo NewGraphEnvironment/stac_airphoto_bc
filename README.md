@@ -209,8 +209,8 @@ Browsing the airphoto collection in QGIS STAC Data Source Manager
   on 2026-12-30 against digital frames, film of known rotation, or the
   terrain), and frames stay where the catalogue puts them. For some that
   is not the ground they show: all 177 frames of rolls `bc82049`,
-  `bc82050` and `bc89069`, and a few on other rolls
-  ([#91](https://github.com/NewGraphEnvironment/stac_airphoto_bc/issues/91)).
+  `bc82050` and `bc89069`, and some on other rolls
+  ([\#91](https://github.com/NewGraphEnvironment/stac_airphoto_bc/issues/91)).
   A film roll with no measured rotation and no series default is not
   published until it has one or the other. Extending the measurement is
   how those labels change.

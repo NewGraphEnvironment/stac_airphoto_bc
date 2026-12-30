@@ -63,7 +63,10 @@
 - **Drawn, 20:16Z:** beside the terrain both show the lake as mapped, wide at the south-west and tapering north-east. Beside
   2018 digital frame `2307124`, 203's road lies on the same road. Against the film of `bc5300`, 203 shares 2% of the panel and
   204 nothing, so film decides nothing here.
-- **Left:** both suites, round 5 of `/code-check branch`, the verdict, `/planning-archive`, `/gh-pr-push`.
+- Both suites pass at `e520a1c`: 332 R, 306 Python.
+- Round 5 of `/code-check branch`, an enumeration of 113 statements and 16 groups of other copies in the records: 4 findings, all in
+  the text (which readings were blind, 21 rolls and not 20, `index.html` not rendered, "a few" for "some"). Fixed; no outcome changed.
+- **Left:** round 6 over those fixes, the verdict, `/planning-archive`, `/gh-pr-push`.
 
 ### Resume
 

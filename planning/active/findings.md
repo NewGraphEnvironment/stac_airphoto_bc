@@ -138,7 +138,7 @@ So the overlap gives it no row, and its value is the owner's to set (Open decisi
 | 2000s | 16 | 13 | 5 | 34 |
 
 No frame stood clear at a turn other than the published one. With the eye: 225 rolls right, 1 turned (`bc5255`), 3 on other ground.
-All 20 seeded rolls that passed on the score alone read right by eye, and all 27 pictures of known frames (17 frames, some
+All 20 seeded rolls that passed on the score, and `bc78099`, which also passed, read right by eye, and all 27 pictures of known frames (17 frames, some
 drawn more than once) mixed in unlabelled were read as drawn, so the other 59 that passed stand on the score. In all, 344 frames on 170 rolls were read.
 
 ### Clear matches more than 500 m from the catalogue position

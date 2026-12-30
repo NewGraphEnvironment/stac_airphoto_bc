@@ -147,10 +147,12 @@ against digital frames and 15 of 30 against film.
 | 2000s | 16 | 13 | 5 | 34 |
 
 **Then by eye.** 170 rolls, every one that did not agree among them, were drawn beside their terrain and the Freshwater
-Atlas's lakes and rivers (`scripts/cog_render-terrain.py`), 344 frames. They were read without
-their names in eight batches; the frames looked at again with the roll known say so in `data-raw/rotation_screen_eye.csv`. 27 pictures of known
-frames, some drawn turned, were mixed in, and every one was read as drawn. 20 rolls that had agreed on the score were read
-too, and all were right. Mapped water did most of the work: many frames show no valley on a 30 m terrain model, and
+Atlas's lakes and rivers (`scripts/cog_render-terrain.py`), 344 frames. 316 were read without
+their names in eight batches. The other 28 were read only with the roll known, 21 of them on the three rolls on other
+ground, and four of the 316 were settled that way on a second look; those rows say `not blind` in
+`data-raw/rotation_screen_eye.csv`. 27 pictures of known
+frames, some drawn turned, were mixed in, and every one was read as drawn. 21 rolls that had agreed on the score were read
+too, 20 of them drawn by seed, and all were right. Mapped water did most of the work: many frames show no valley on a 30 m terrain model, and
 a lake's shape has no symmetry.
 
 **Result:** 225 rolls right, one turned, three on other ground.
@@ -160,7 +162,9 @@ a lake's shape has no symmetry.
   decide it. `reviewed`, set by the owner. After the rebuild, the road in 203 lies on
   the same road in a 2018 digital frame (`2307124`).
 - **`bc82049`, `bc82050` and `bc89069`** fit at no turn: they show another place (#91), so their rotation is not known.
-- **`bc79013`** has one published frame, and its reading was made with the roll known, not blind.
+- **Six of the rolls counted as right have no blind reading that says so**, and none of them agrees on the score: `bc7824`,
+  `bc79013`, `bc80079`, `bcb90064`, `bcc04008` and `bcc801`, 62 published frames. Read blind, their frames were unreadable
+  or were read another way; the readings that settled them were made with the roll known.
 
 What it cannot see: 59 rolls stand on the score alone. A roll with one misplaced line can still be right on the frames
 drawn. A roll a new window brings in is not covered.
