@@ -103,3 +103,16 @@ tapering at the other matches the Freshwater Atlas's only after 270 degrees cloc
 A scan is drawn turned clockwise by its bearing plus its table value: measured by laying the raw thumbnails of 12
 frames on 7 rolls (values 0, 90 and 270) on their COGs, every one within 1 degree. So a roll's right value is the
 published one plus the clockwise turn its picture needs, and `bc5255` is 0 + 270 = 270.
+
+`bc5255`'s own overlap (fly 0.24.3, 116 frames in 6 lines): two decisive lines, both 270; two more best at 270, two at 180
+and not decisive. fly returns `single_direction`, not decided, since no two decisive lines fly bearings 90 degrees apart.
+So the overlap gives it no row, and its value is the owner's to set (Open decisions).
+
+## By eye, 132 rolls so far (2026-12-30)
+
+- 270 frames in `data-raw/rotation_screen_eye.csv`: 228 right, 28 off their ground, 13 unreadable, 1 turned. Every roll read
+  has at least one settled frame. All 21 known frames mixed in unlabelled were read as drawn, 15 of them turned.
+- Sheets, keys and readings: `data/logs/rotation_screen/eye88/b1` to `b6`; the scripts beside them (`blind.py`, `keyed.py`,
+  `nextbatch.py`, `state.py`, `tally.py`, `beside.py`) hold paths into a session scratchpad that has to be edited to reuse them.
+- Right way up but displaced, for the off-ground issue: `bcb90064` (26 frames), `bcc95057` 150 (over half a frame), some of
+  `bcc1036` (46, 97), `bc7824`.

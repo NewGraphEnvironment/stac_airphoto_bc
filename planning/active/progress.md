@@ -17,6 +17,15 @@
 - The 2018 and 2012 digital surveys, never checked before, are the right way up: a pond in two 2018
   frames lies on the Freshwater Atlas's, the same way round.
 - `scripts/water_fetch-fwa.R` added: mapped water beside the hillshade, since many frames show no valley.
+- Controls passed (a commit each: 3bfc9e3 the screen, 45281d4 the overlap list for turned rolls). 132 rolls read by eye in
+  six blind batches; `bc5255` is the one roll turned, `bc82049`, `bc82050` and `bc89069` show other ground.
+- **In flight at 2026-12-30 06:30Z:** the screen of all 229 rolls, writing `data-raw/rotation_screen.csv` and
+  `rotation_screen_roll.csv` when it ends (`data/logs/rotation_screen/20261230T050345Z/progress.log`, 656 jobs, about 600 done).
+  It started before `outcome` was added, so its roll table is in the old shape.
+- **Next, in order:** (1) `uv run python data-raw/rotation_screen-reference.py --rolls`, which joins the eye table; (2) draw and
+  read blind every roll whose `outcome` is empty, with known frames mixed in; (3) 20 seeded rolls that passed on the score, read
+  the same way (if one reads turned, every roll goes to the eye); (4) add the rows to `rotation_screen_eye.csv`, `--rolls` again,
+  commit the three tables; (5) the open decision on `bc5255`, then Phases 4 to 6.
 
 ### Resume
 

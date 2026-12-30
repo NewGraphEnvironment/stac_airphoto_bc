@@ -70,6 +70,13 @@ What the exploration found:
 - **Phase 5 starts after the branch review, on a committed tree,** compares the windows directly, and
   leaves the installed fresh alone.
 
+## Open decisions
+
+1. **`bc5255` (2 published frames, 1967, southeast): set it to 270?** It is published at the assumed 0. A mapped lake
+   matches only after a quarter turn, and its own overlap has two decisive lines at 270, but they are parallel, so fly
+   leaves it undecided. The value would be set in the private orthophoto catalogue's table and imported, as for the
+   four rolls set by eye in move 5. Recommended: yes. Needed before Phase 5; the rebuild and publish follow from it.
+
 ## Phase 1: The screen, tests first
 
 - [x] `tests/test_rotation_screen.py`, failing first: a synthetic frame drawn a quarter, a half and
@@ -98,7 +105,7 @@ What the exploration found:
 
 ## Phase 2: Score all 229 rolls
 
-- [ ] Time ten frames, then run the whole screen in the background with a deadline, logging to
+- [x] Time ten frames, then run the whole screen in the background with a deadline, logging to
       `data/logs/rotation_screen/<stamp>/`
 - [ ] Commit both tables. Count the rolls by decade and verdict; the four verdicts sum to the roll
       count the script printed
@@ -108,7 +115,7 @@ What the exploration found:
 
 ## Phase 3: Beside the terrain, by eye
 
-- [ ] `scripts/cog_render-terrain.py`, with `tests/test_render_terrain.py` first: each frame named
+- [x] `scripts/cog_render-terrain.py`, with `tests/test_render_terrain.py` first: each frame named
       beside the hillshade of its own ground from `data/dem/<aoi>.tif`, the lowest tenth of the
       elevations in blue, the relief printed; a frame the DEMs do not cover, or with too little
       relief to read, is refused by name. Output under `data/logs/render/<stamp>-terrain/`
@@ -127,7 +134,7 @@ What the exploration found:
 
 ## Phase 4: Settle the turned rolls
 
-- [ ] Pin which table value a reading of 90 or 270 gives, on `bc5675` (published at 90, now 0)
+- [x] Pin which table value a reading of 90 or 270 gives, on `bc5675` (published at 90, now 0)
 - [ ] Run `data-raw/rotation_calibrate-overlap.R` on the rolls collected, on a list of their own. A
       roll that decides at a value other than the published one gets its row in `data-raw/rotation_roll_overlap.csv` at the value it
       decides, once its picture agrees, by the script's own rule
