@@ -77,3 +77,23 @@ All four read the turn they are published at. The shift is what would lay each o
 - The most a wrong turn led the published one is 0.035, under the 0.05 margin. All 9 frames drawn turned read so.
 - Only 6 rows are of frames 9 km across or more; all read as published, 4 clear.
 - Scoring the least-relief frames instead was not tried: the planned rule met the bar.
+
+## Three rolls that show other ground (2026-12-30, by eye beside the terrain and mapped water)
+
+Every frame drawn of these rolls fits its terrain at no turn, and no digital match was found within 4 km at any
+bearing for the four 1982 frames tried. The pictures are of another place than the catalogue position.
+
+| roll | year | published frames | drawn | what gives it away |
+|---|---|---:|---:|---|
+| `bc82049` | 1982 | 48 | 9 | an open pit, plant and tailings pond; a town and highway; a long lakeshore; none on the map there |
+| `bc82050` | 1982 | 40 | 8 | a shoreline running east-west where the mapped lake runs north-east |
+| `bc89069` | 1989 | 89 | 10 | a wide braided river where creeks are mapped; 112 should be open lake and shows a glacier |
+
+A rotation cannot be judged on them. They are not corrected here: they go to the issue on frames off their ground.
+`bc7824` (1975, 23 frames) is the right way up but drifts from its ground along the roll: about 0.5 km at frame 145,
+about 3.6 km at 155.
+
+## A turned roll (2026-12-30)
+
+`bc5255` (1967, frames 203 and 204, southeast): published at the assumed 0. In 204 a lake wide at one end and
+tapering at the other matches the Freshwater Atlas's only after 270 degrees clockwise. No reference frame reaches the roll.
