@@ -48,3 +48,18 @@ Measured in passing against digital frames, not corrected, and not known to be t
 
 From backlog move 5 (#87).
 
+
+## The four off-ground frames, scored by name (2026-12-30, `data/logs/rotation_screen/20261230T050619Z`)
+
+All four read the turn they are published at. The shift is what would lay each on its ground, EPSG:3005 east, north.
+
+| frame | against | shift (m) | distance (m) | clear |
+|---|---|---|---:|---|
+| `bc7483` 268 | 2012 digital | 873, -477 | 995 | yes |
+| `bc7483` 268 | known film | 1014, -454 | 1,111 | yes |
+| `bc7483` 274 | 2012 digital | 1169, 7 | 1,169 | yes |
+| `bc7483` 274 | known film | 1289, 7 | 1,289 | yes |
+| `bc7328` 239 | 2013 digital | 1349, -378 | 1,401 | no |
+| `bc7434` 124 | known film | 1590, 510 | 1,670 | no |
+
+`bc7328` 239 and `bc7434` 124 do not stand clear of a second place, so their shifts are not to be used as they are.
