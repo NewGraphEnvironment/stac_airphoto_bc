@@ -48,6 +48,8 @@ What the exploration found:
 - **A film reference comes only from a roll labelled `measured` or `reviewed`** (mechanism, from
   the issue): never `assumed_by_series` or `disputed`, which is how `bcb00003` misled.
 - **A roll with fewer than two frames that can be scored goes to the eye** (mechanism).
+- **`bc5255` is set to 270** (the owner, 2026-12-30), from 0: `reviewed`, in the private orthophoto catalogue's table on a
+  branch and pull request of its own, imported here. Its 2 published frames, 203 and 204, are the only ones that should move.
 - **No build if no roll is turned** (mechanism): the next build's 01 restamps the windows for the
   moved `pipeline_sha`, as every build does.
 - No comment on the issue asks for anything: it has none.
@@ -69,13 +71,6 @@ What the exploration found:
   published one, so a roll found right keeps its label.
 - **Phase 5 starts after the branch review, on a committed tree,** compares the windows directly, and
   leaves the installed fresh alone.
-
-## Open decisions
-
-1. **`bc5255` (2 published frames, 1967, southeast): set it to 270?** It is published at the assumed 0. A mapped lake
-   matches only after a quarter turn, and its own overlap has two decisive lines at 270, but they are parallel, so fly
-   leaves it undecided. The value would be set in the private orthophoto catalogue's table and imported, as for the
-   four rolls set by eye in move 5. Recommended: yes. Needed before Phase 5; the rebuild and publish follow from it.
 
 ## Phase 1: The screen, tests first
 

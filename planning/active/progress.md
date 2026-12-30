@@ -27,7 +27,8 @@
   the same way (if one reads turned, every roll goes to the eye); (4) add the rows to `rotation_screen_eye.csv`, `--rolls` again,
   commit the three tables; (5) the open decision on `bc5255`, then Phases 4 to 6.
 - Phases 2 and 3 done: every roll has an outcome (225 right, 1 turned, 3 on other ground); batches b7 and b8 read and in the
-  eye table. The "Next, in order" list above is finished to step (4). **Next: the open decision on `bc5255`, then Phase 4.**
+  eye table. The "Next, in order" list above is finished to step (4). **The owner set `bc5255` to 270 on
+  2026-12-30. Next: Phase 4, the row in the private catalogue's rotation table (follow how move 5 added `bcb00003`), then the import.**
 
 ### Resume
 
