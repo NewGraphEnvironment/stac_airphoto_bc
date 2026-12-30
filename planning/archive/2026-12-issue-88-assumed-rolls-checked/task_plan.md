@@ -187,8 +187,8 @@ What the exploration found:
 - [x] Tests pass: `tests/test_rotation_screen.py`, `tests/test_render_terrain.py`,
       `tests/test_placement_measure.py`, `tests/test_aoi.R`, and the rest of both suites
 - [x] `/code-check` clean (once over the branch with `/code-check branch`)
-- [ ] PWF checkboxes match landed work
-- [ ] `/planning-archive` on completion
+- [x] PWF checkboxes match landed work
+- [x] `/planning-archive` on completion
 
 How each change is proved:
 
