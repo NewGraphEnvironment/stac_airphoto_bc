@@ -19,7 +19,7 @@
 - `scripts/water_fetch-fwa.R` added: mapped water beside the hillshade, since many frames show no valley.
 - Controls passed (a commit each: 3bfc9e3 the screen, 45281d4 the overlap list for turned rolls). 132 rolls read by eye in
   six blind batches; `bc5255` is the one roll turned, `bc82049`, `bc82050` and `bc89069` show other ground.
-- **In flight at 2026-12-30 06:30Z:** the screen of all 229 rolls, writing `data-raw/rotation_screen.csv` and
+- **The screen of all 229 rolls finished 2026-12-30 06:38Z**, and step (1) below is done; it wrote `data-raw/rotation_screen.csv` and
   `rotation_screen_roll.csv` when it ends (`data/logs/rotation_screen/20261230T050345Z/progress.log`, 656 jobs, about 600 done).
   It started before `outcome` was added, so its roll table is in the old shape.
 - **Next, in order:** (1) `uv run python data-raw/rotation_screen-reference.py --rolls`, which joins the eye table; (2) draw and
