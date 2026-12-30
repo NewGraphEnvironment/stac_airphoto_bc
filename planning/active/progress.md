@@ -7,6 +7,17 @@
 - Scaffolded PWF baseline from issue #88 with approved phases
 - Next: parked 2026-12-29; paste the block under ### Resume into a fresh session
 
+## Session 2026-12-30
+
+- Phase 1: the screen, its tests and the terrain renderer. The plan review ran beside it
+  (`review-plan.md`); its B3 had killed the first controls run (a `Grid` a worker could not unpickle).
+- `bc5688`'s table reproduces byte for byte with the grid passed in. It was remade one edit before the
+  last: `clear()` then gained the test for a turn not tried, which changes no score, and
+  `tests/test_placement_measure.py` recomputes each `confident` from the table under it.
+- The 2018 and 2012 digital surveys, never checked before, are the right way up: a pond in two 2018
+  frames lies on the Freshwater Atlas's, the same way round.
+- `scripts/water_fetch-fwa.R` added: mapped water beside the hillshade, since many frames show no valley.
+
 ### Resume
 
 ```

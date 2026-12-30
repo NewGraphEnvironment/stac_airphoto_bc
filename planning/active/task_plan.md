@@ -52,14 +52,32 @@ What the exploration found:
   moved `pipeline_sha`, as every build does.
 - No comment on the issue asks for anything: it has none.
 
+## Changed after the plan review (mechanism, 2026-12-30; `review-plan.md` has each finding)
+
+- **The search grid fits each frame.** The assumed frames are 2 to 18 km across and `bc5688`'s about
+  2, so the grid puts 160 cells across whatever the frame. Controls are reported by frame width.
+- **Each digital year is scored apart**, and a clear turn in one is never outvoted: `candidate` wins
+  over `agrees`. A turn or place with too little overlap to try is not counted as beaten.
+- **A kind of reference (digital, film) passes a roll only if it passes its own controls:** at least
+  half its control rolls agree, and none reads another turn clear. Otherwise it only ranks, and its
+  rolls go to the eye.
+- **Readings by eye live in their own hand-kept table**, `data-raw/rotation_screen_eye.csv`, joined to
+  the roll table by the script, so a second run cannot erase them. Every roll ends with an outcome:
+  right, turned, or not readable.
+- **The eye gets controls too:** known frames, some drawn turned, mixed in unlabelled.
+- **#88's rolls get their own list in the overlap script,** and a row only at a value other than the
+  published one, so a roll found right keeps its label.
+- **Phase 5 starts after the branch review, on a committed tree,** compares the windows directly, and
+  leaves the installed fresh alone.
+
 ## Phase 1: The screen, tests first
 
-- [ ] `tests/test_rotation_screen.py`, failing first: a synthetic frame drawn a quarter, a half and
+- [x] `tests/test_rotation_screen.py`, failing first: a synthetic frame drawn a quarter, a half and
       three quarters round reads that turn; a win under the margin reads undecided; two clear
       frames at the published turn pass a roll, one clear frame at another turn makes it a
       candidate, anything else sends it to the eye; a film reference on an assumed or disputed
       roll is refused; the frames picked for a roll are the same on a second run
-- [ ] `data-raw/rotation_screen-reference.py`: lists the rolls published on `assumed_by_series`
+- [x] `data-raw/rotation_screen-reference.py`: lists the rolls published on `assumed_by_series`
       from the five windows and the published snapshot, and prints the count (229 and 11,521 today,
       read, not written in); picks up to three frames a roll, most relief first by `dem_elev_sd`,
       from different flight lines where the roll has them; scores each with `measure()` against
@@ -68,14 +86,15 @@ What the exploration found:
       score elsewhere, the shift, whether it stands clear by the placement script's margin, the
       reference rolls) and one row per roll to `data-raw/rotation_screen_roll.csv` (verdict:
       `agrees`, `candidate`, `undecided`, `no_reference`)
-- [ ] `data-raw/placement_measure-digital.py` changes only so a caller can pass its own search
+- [x] `data-raw/placement_measure-digital.py` changes only so a caller can pass its own search
       grid; run with `--out` to a scratch file, its table for `bc5688` matches the committed
       `data-raw/placement_digital.csv` byte for byte
-- [ ] `--controls`: a seeded sample of 30 rolls labelled `measured` or `reviewed`, the five turned
-      in move 5 among them, scored as published and again with the frame turned a quarter, a half
-      and three quarters round. Record how many read the right turn, how many stand clear, and how
-      many read a wrong turn clear. A wrong turn read clear on a control stops the move at a report
-- [ ] `scripts/README.md` gains the script's line
+- [ ] `--controls`: a seeded sample of 30 rolls labelled `measured` or `reviewed`, the turned
+      rolls of move 5 that can be scored among them, scored as published on digital frames and on film
+      apart, and three frames drawn turned as a sign check. Record how many read the right turn, how
+      many stand clear, how many read a wrong turn clear, and which frames of a roll score best (most
+      or least relief). A kind that reads a wrong turn clear, or agrees on under half, passes no roll
+- [x] `scripts/README.md` gains the script's line
 
 ## Phase 2: Score all 229 rolls
 
@@ -84,7 +103,8 @@ What the exploration found:
 - [ ] Commit both tables. Count the rolls by decade and verdict; the four verdicts sum to the roll
       count the script printed
 - [ ] List every scored frame whose clear match lies more than 500 m off its catalogue position,
-      and say what the screen reads for `bc7483` 268 and 274, `bc7328` 239 and `bc7434` 124
+      and score `bc7483` 268 and 274, `bc7328` 239 and `bc7434` 124 by name (`--frames`), since two of
+      those rolls are not on an assumed rotation
 
 ## Phase 3: Beside the terrain, by eye
 
@@ -96,7 +116,9 @@ What the exploration found:
       20 seeded rolls that did
 - [ ] Read each picture on something with no symmetry (a river bend, a junction, a shoreline, a
       side valley), never a straight valley. Record the reading and what it was judged on in
-      `data-raw/rotation_screen_roll.csv`
+      `data-raw/rotation_screen_eye.csv`
+- [ ] Mix in about ten frames of known rolls, some drawn turned, and read them before looking at
+      which they are
 - [ ] A roll on flat ground, or outside the DEMs: draw it with `scripts/cog_render-beside.py`
       beside a digital frame, or film on a `measured` or `reviewed` roll
 - [ ] If any of the 20 control rolls reads turned by eye, the score is not trusted: draw and read
@@ -105,8 +127,9 @@ What the exploration found:
 
 ## Phase 4: Settle the turned rolls
 
-- [ ] Run `data-raw/rotation_calibrate-overlap.R` on the rolls collected, added to its list. A
-      roll that decides gets its row in `data-raw/rotation_roll_overlap.csv` at the value it
+- [ ] Pin which table value a reading of 90 or 270 gives, on `bc5675` (published at 90, now 0)
+- [ ] Run `data-raw/rotation_calibrate-overlap.R` on the rolls collected, on a list of their own. A
+      roll that decides at a value other than the published one gets its row in `data-raw/rotation_roll_overlap.csv` at the value it
       decides, once its picture agrees, by the script's own rule
 - [ ] A roll the overlap does not decide: put its pictures to the owner, who sets the value. It is
       set in the private orthophoto catalogue's table and comes back through
@@ -118,10 +141,10 @@ What the exploration found:
 
 ## Phase 5: Rebuild what moved (only if a rotation changed)
 
-- [ ] Install the newest fresh and report the versions before and after
-- [ ] Copy `data/window`, run `Rscript scripts/01_fetch.R` for every AOI, then
-      `scripts/window_agree-check.py --snapshot <copy>`: the frames it names are exactly the
-      published frames of the rolls whose rotation changed
+- [ ] `/code-check branch` and both suites pass, and `scripts/` and `data-raw/` are committed
+- [ ] Copy `data/window`, run `Rscript scripts/01_fetch.R` for every AOI, then compare the two
+      window sets by roll: the published frames that moved are exactly those of the rolls whose
+      rotation changed
 - [ ] `Rscript scripts/02_georef.R`, `uv run python scripts/03_cog.py`,
       `uv run python scripts/05_stac_register.py --require-all-published`, then
       `uv run python scripts/stac_validate.py`: every item passes
