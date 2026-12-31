@@ -49,19 +49,19 @@ What the exploration found:
 
 In the stacs repository, on its own issue, branch and pull request.
 
-- [ ] File the issue there, then write failing tests in `tests/test_register.py` using its ssh stub, with
+- [x] File the issue there, then write failing tests in `tests/test_register.py` using its ssh stub, with
       the fake launcher extended to answer the delete
-- [ ] `stacs remove --config stacs.toml --ids-file ids.txt [--dryrun]`, reusing `_read_ids_file()`,
+- [x] `stacs remove --config stacs.toml --ids-file ids.txt [--dryrun]`, reusing `_read_ids_file()`,
       `collection_item_links()`, `_api_probe()`, `probe()`, `_send()` and `remote_script()`'s guards
       (line count, database check, success line)
-- [ ] It refuses before writing when an id is still linked by the published collection, when the
+- [x] It refuses before writing when an id is still linked by the published collection, when the
       collection id does not match, or when the list is empty. Ids the API already lacks are reported and
       skipped, so a second run is safe
-- [ ] The removal is one statement, scoped to the collection, all or nothing. Afterwards it reads the ids
+- [x] The removal is one statement, scoped to the collection, all or nothing. Afterwards it reads the ids
       back and fails if one is still served. It never touches the collection row
-- [ ] README, `CLAUDE.md` ("upsert-only" becomes "nothing is removed except ids named to `remove`") and
+- [x] README, `CLAUDE.md` ("upsert-only" becomes "nothing is removed except ids named to `remove`") and
       `NEWS.md`; each new guard is removed once to see its test fail
-- [ ] Review the branch, open the pull request, merge once CI passes, release v0.7.0
+- [ ] Review the branch (done, three rounds), open the pull request, merge once CI passes, release v0.7.0
 
 ## Phase 2: Batch 11, the lock (#93)
 
