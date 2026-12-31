@@ -22,7 +22,8 @@
 - Round 3 on the withdrawal code, an enumeration (48 places that hold something about the published set, 18 ways a link leaves
   or stays): no way to lose or keep a wrong item; 4 findings in documents, fixed. `index.html`, the served page, renders
   from `README.Rmd` too, which the plan missed. What is left for round 4 is the lock, the pins and the build's records
-- Phase 1 done: stacs PR 27 merged and v0.7.0 released, 2026-12-31. Its CI after the merge is being watched
+- Phase 1 done: stacs PR 27 merged and v0.7.0 released, 2026-12-31. Its CI passed after the merge, and a commit on its main points the
+  README's install line at v0.7.0, which the tag had left at v0.6.0
 - Phase 2: the lock moved `pyarrow` to 26.0.1 and stacs to v0.7.0 and nothing else. The rewrite check started 16:00 UTC on 8
   workers, in the background: `data/logs/rebuild95/rewrite.log`, and `rewrite_end.txt` when it ends (`rc=0` is a pass). No stage
   runs and no script changes until it does
@@ -32,3 +33,9 @@
   which Phase 2 makes true, and the counts are what the build must reach
 - Check scripts kept beside the build's, in `data/logs/rebuild95/tools/`: the guard-removal runs for both repositories, the
   comparison of the two list readers, stacs against a scratch pgstac, and the reviewers' instructions and material
+- Phase 2 done: the rewrite check read 21,080 same, 0 not, in 3 h 42 min (16:00 to 19:42 UTC) on a busy machine, so the lock
+  stands and the fallback is not needed
+- Phase 4 started 19:43 UTC: 01 for every area, in the background (`01_*.log` and, at its end, `01_end.txt` in
+  `data/logs/rebuild95/`). No file under `scripts/` or `data-raw/` changes until 05 has run
+- stacs v0.8.0 came out the same day, from other work: it can read the STAC host from the environment. This build stays on v0.7.0,
+  since moving the lock again would need the rewrite check again

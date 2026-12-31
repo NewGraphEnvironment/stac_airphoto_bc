@@ -70,9 +70,9 @@ In the stacs repository, on its own issue, branch and pull request.
       item's recipe id to `data/_pre95/`
 - [x] Pin stacs v0.7.0 in `pyproject.toml` and `tests/test_stacs_config.py`, then
       `uv lock --upgrade-package pyarrow==26.0.1 --upgrade-package stacs`; only those two packages move
-- [ ] `uv run python scripts/cog_rewrite-check.py` over all 21,080 COGs, before any stage runs and before
+- [x] `uv run python scripts/cog_rewrite-check.py` over all 21,080 COGs, before any stage runs and before
       any file moves. Run it in the background with a deadline, alone
-- [ ] If any COG differs: put `pyarrow` back, keep the stacs pin, run the check again, set batch 11 back to
+- [x] (Not needed: none differed) If any COG differs: put `pyarrow` back, keep the stacs pin, run the check again, set batch 11 back to
       "not yet in a move" in `planning/backlog.md`, and go on with the withdrawal
 - [x] `NEWS.md` under `## Unreleased`
 
@@ -96,7 +96,7 @@ In the stacs repository, on its own issue, branch and pull request.
 - [x] `scripts/README.md`: the list, and how a roll goes back
 - [x] After the plan review: `run_pipeline.sh` and `06_catalogue_promote.sh` say what now removes ids, and 05
       writes the withdrawn ids to `data/stac/withdrawn_ids.txt` for the removal
-- [ ] Both test suites, side by side; then review the branch before building, so no fix moves the
+- [x] Both test suites, side by side; then review the branch before building, so no fix moves the
       pipeline commit after 01 has run
 
 ## Phase 4: The build

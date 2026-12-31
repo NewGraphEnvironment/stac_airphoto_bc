@@ -50,3 +50,14 @@ still in the bucket with nothing linking to them.
 | issue | title |
 |---|---|
 | #94 | Withdraw the 177 frames of three rolls that show other ground, until they are placed |
+
+## Learned during the build
+
+- 173 published frames on 33 other rolls are selected only because they are already published (their footprints reach no
+  AOI). If one of those rolls is ever withdrawn and published so, deleting its row will not bring those frames back.
+  The three rolls withdrawn here have none
+- `rotation_screen-reference.py` refuses today, because its committed tables still name `bc5255`, whose rotation is no longer
+  assumed. It will also refuse for the three withdrawn rolls once they are out of the published list (#97)
+- Two parsers of one hand-kept file disagree on an unquoted comma, a stray quote or a no-break space (R's `read.csv()` and
+  `trimws()`, Python's `csv` and `strip()`). One whole-line pattern used by both ended it, checked on 8,000 random files
+- `xargs -P 6 shasum >> one file` lost 1 line of 63,241. Checksum lists are written by one process now
