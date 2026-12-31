@@ -30,7 +30,7 @@ ids <- aoi_ids()
 prov <- aoi_provenance()
 withdrawn_rolls <- aoi_withdrawn_rolls()
 
-# Selection keeps every published frame; the snapshot naming them must be the live
+# Selection keeps every published frame but a withdrawn roll's (#94); the snapshot naming them must be the live
 # collection's before any AOI selects on it (#37).
 aoi_published_check()
 
@@ -215,7 +215,7 @@ for (id in ids) {
   ]
 
   # The union (#23): every frame already published is rebuilt, whether or not the
-  # DEM-corrected footprint still reaches the AOI, so no published item keeps the
+  # DEM-corrected footprint still reaches the AOI (but not a withdrawn roll's, #94), so no published item keeps the
   # old geometry. Recorded as `selection_basis`, a column of its own, because
   # 02_georef.R rewrites `rejected_reason` and would erase a reason-coded basis.
   published_ids <- aoi_published_ids()

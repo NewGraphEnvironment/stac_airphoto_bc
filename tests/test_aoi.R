@@ -1717,6 +1717,24 @@ for (bad in list(c("blank", "bcA,x,91,d", ",x,91,d"), c("blank", "NA,x,91,d"),
   ok(paste0("a roll that is ", bad[1], " is refused (", bad[length(bad)], ")"),
      grepl(bad[1], refusal(aoi_withdrawn_rolls(wd))))
 }
+# read.csv() takes each of these slips without an error, and loses or renames a roll.
+slip <- function(...) { wd_write(wd_head, ...); refusal(aoi_withdrawn_rolls(wd)) }
+ok("a comma in an unquoted reason is refused, in the first row",
+   grepl("4 fields", slip("bcA,other, ground,91,d", "bcB,x,91,d")))
+ok("  ... in every row", grepl("4 fields", slip("bcA,other, ground,91,d", "bcB,o, g,91,d")))
+ok("  ... and in the last of many",
+   grepl("4 fields", slip(sprintf("bc%d,x,91,d", 1:9), "bcA,other, ground,91,d")))
+ok("a stray quote is refused, not read as fewer rolls",
+   grepl("4 fields", slip('bcA,the 5" pit,91,d', "bcB,x,91,d", 'bcC,y,91,d')))
+ok("  ... two of them too",
+   grepl("4 fields", slip('bcA,the 5" pit,91,d', 'bcB,the 6" pit,91,d', 'bcC,y,91,d')))
+ok("a # in an unquoted reason is refused", grepl("4 fields", slip("bcA,see #91,91,d")))
+ok("a row with a field missing is refused", grepl("4 fields", slip("bcA,x,91")))
+ok("text after a closing quote is refused, as Python refuses it",
+   grepl("4 fields", slip('bcA,"x" y,91,d')))
+wd_write(wd_head, 'bcA,"see #91, all of it",91,d', "", "bcB,x,91,d")
+ok("the same characters quoted, and a blank line, are read",
+   identical(aoi_withdrawn_rolls(wd), c("bcA", "bcB")))
 unlink(wd)
 
 ok("a listed roll's frames are withdrawn, another roll's and one with no roll are not",

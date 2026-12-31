@@ -358,14 +358,27 @@ aoi_rotation_withheld <- function(media, rotation, airp_id, published_ids) {
 #'
 #' `data-raw/withdrawn_roll.csv`, one row per roll, kept by hand. A frame on one is
 #' withheld even where it is already published, and `05_stac_register.py` drops exactly
-#' those frames' links from the collection (it reads the same file, by the same rules).
-#' Refused when absent or malformed: read as "none", a withdrawn roll would be built and
-#' published again. A list with no rows is a list of none.
+#' those frames' links from the collection. Refused when absent or malformed: a roll
+#' misread here would be built again, and only 05 would stop, hours later. `read.csv()`
+#' takes a row with a comma too many as row names and a stray quote as fewer rows, so
+#' every line is held to one form first, the form `load_withdrawn_rolls()` in 05 holds it
+#' to: four fields, each quoted whole, or with no quote or `#` in it. A list with no rows
+#' is a list of none.
 aoi_withdrawn_rolls <- function(path = "data-raw/withdrawn_roll.csv") {
   if (!file.exists(path)) {
     stop("Withdrawn-roll list not found: ", path, call. = FALSE)
   }
-  x <- utils::read.csv(path, comment.char = "#", colClasses = "character")
+  lines <- readLines(path, warn = FALSE, encoding = "UTF-8")
+  lines <- lines[!grepl("^#|^[ \t]*$", lines)]
+  field <- '("([^"]|"")*"|[^",#]*)'
+  bad <- !grepl(paste0("^", field, "(,", field, "){3}$"), lines, perl = TRUE)
+  if (any(bad)) {
+    stop(path, ": ", sum(bad), " line(s) are not 4 fields, e.g. ", lines[bad][1],
+         "\nQuote the whole of a reason that holds a comma, a quote or a #.", call. = FALSE)
+  }
+  if (!length(lines)) stop(path, " has no film_roll column", call. = FALSE)
+  x <- utils::read.csv(text = lines, comment.char = "", colClasses = "character",
+                       encoding = "UTF-8")
   if (!"film_roll" %in% names(x)) stop(path, " has no film_roll column", call. = FALSE)
   roll <- x$film_roll
   refuse <- function(bad, why) {

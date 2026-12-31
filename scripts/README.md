@@ -60,7 +60,7 @@ queried by bounding box and cut back to 8 km of the outline, never buffered.
 | Step | Script | What it does |
 |------|--------|--------------|
 | 0 | `00_review_samples.R` | Grab a few thumbnails per year and inspect their properties (band count, dimensions, pixel values) — useful for understanding what the source data looks like before processing |
-| 1 | `01_fetch.R` | Query the BC Data Catalogue for air photo locations in the study area, size each footprint with a DEM, give each frame its roll's scanning rotation and its measured placement shift, select every frame that reaches the AOI plus every frame already published, then download the thumbnails (6 in parallel) |
+| 1 | `01_fetch.R` | Query the BC Data Catalogue for air photo locations in the study area, size each footprint with a DEM, give each frame its roll's scanning rotation and its measured placement shift, select every frame that reaches the AOI plus every frame already published, less those on a withdrawn roll (below), then download the thumbnails (6 in parallel) |
 | 2 | `02_georef.R` | Position each thumbnail on the map by stretching it to match its ground footprint (BC Albers, EPSG 3005). Hands `fly` the whole rolls, so each frame's flight bearing is the one the ledger records. Runs `window_agree-check.py` first, and deletes nothing unless it passes |
 | 3 | `03_cog.py` | Move each image by its placement shift, stamp it with descriptive and provenance metadata, and write it once as a COG. A file is replaced only when its bytes change. A run that finishes stamps the Python environment it wrote every COG under, and a digest of the georef manifest values receipts read (`data/cog_env.json`, #52) |
 | 4 | `04_s3_upload.R` | Re-check every item against its COG (`stac_validate.py`), back up the published collection and item JSONs, then sync to S3 with SHA-256 checksums and spot-check what arrived |
@@ -224,14 +224,15 @@ A roll that shows other ground than where it is published is withdrawn until it 
 (#94): `../data-raw/withdrawn_roll.csv`, one row per roll, kept by hand. 01 gives its frames
 the reason `withdrawn`, even where they are already published, and 05 drops exactly those
 frames' links from the collection, prints how many on each roll, and writes their ids to
-`data/stac/withdrawn_ids.txt`. Every other published item missing from a run is still
-refused. Nothing is deleted from the bucket: the withdrawn COGs, items and receipts stay
+`data/stac/withdrawn_ids.txt`. No other published link is dropped: an item this run did not
+build keeps its link, and with `--require-all-published` is refused. A listed roll's published
+frame that no window holds counts as such an item. Nothing is deleted from the bucket: the withdrawn COGs, items and receipts stay
 there with nothing linking to them.
 
 To withdraw a roll: add its row, commit, and run 01 for every AOI. Then move its frames'
 GeoTIFFs, COGs, item JSONs and receipts out of `data/raw/georef/` and `data/stac/`, since 03
 and 05 refuse a file no ledger selects and `stac_validate.py` an item with no COG. Then 02,
-03 and 05. After the sync, `stacs remove` takes the ids out of the API (After the Pipeline).
+03, and 05 with `--require-all-published`. After the sync, `stacs remove` takes the ids out of the API (After the Pipeline).
 `../data-raw/rotation_screen-reference.py` looks for a COG behind every published frame, so
 run it only once the published-id snapshot is refreshed.
 

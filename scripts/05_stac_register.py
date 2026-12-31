@@ -32,6 +32,7 @@ import argparse
 import csv
 import json
 import os
+import re
 import shutil
 import sys
 import urllib.error
@@ -422,16 +423,23 @@ def link_id(href: str) -> str:
 def load_withdrawn_rolls(path: Path = WITHDRAWN) -> list[str]:
     """Film rolls taken out of the collection until they are placed (#94).
 
-    The same file and refusals as `aoi_withdrawn_rolls()` (scripts/aoi.R), which 01
-    withholds their frames by. "NA" is blank here because it is NA there.
+    The file `aoi_withdrawn_rolls()` (scripts/aoi.R) reads, by which 01 withholds their
+    frames, held to the same form by the same pattern, so neither reads a list the other
+    refuses. "NA" is blank here because it is NA there.
     """
     if not Path(path).exists():
         raise SystemExit(f"Withdrawn-roll list not found: {path}")
-    with Path(path).open(newline="") as fh:
-        reader = csv.DictReader(line for line in fh if not line.startswith("#"))
-        if "film_roll" not in (reader.fieldnames or []):
-            raise SystemExit(f"{path} has no film_roll column")
-        rolls = [row["film_roll"] or "" for row in reader]
+    lines = [line for line in Path(path).read_text(encoding="utf-8").split("\n")
+             if not re.match(r"#|[ \t]*$", line)]
+    field = r'("([^"]|"")*"|[^",#]*)'
+    odd = [line for line in lines if not re.fullmatch(f"{field}(,{field}){{3}}", line)]
+    if odd:
+        raise SystemExit(f"{path}: {len(odd)} line(s) are not 4 fields, e.g. {odd[0]}")
+    rows = list(csv.reader(lines))
+    if not rows or "film_roll" not in rows[0]:
+        raise SystemExit(f"{path} has no film_roll column")
+    col = rows[0].index("film_roll")
+    rolls = [row[col] for row in rows[1:]]
     for bad, why in (([r for r in rolls if not r.strip() or r == "NA"], "blank"),
                      ([r for r in rolls if r.strip() != r], "with spaces around them"),
                      ([r for r, n in Counter(rolls).items() if n > 1], "listed twice")):

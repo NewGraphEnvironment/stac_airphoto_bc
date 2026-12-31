@@ -58,6 +58,22 @@ def test_a_bad_roll_is_refused(tmp_path, rows, why):
         reg.load_withdrawn_rolls(_list(tmp_path, *rows))
 
 
+@pytest.mark.parametrize("rows", [
+    ["bcA,other, ground,91,d", "bcB,x,91,d"], ["bcA,x,91"],
+    ['bcA,"unclosed,91,d', "bcB,x,91,d"], ['bcA,"x" y,91,d'],
+    ['bcA,the 5" pit,91,d'], ["bcA,see #91,91,d"]])
+def test_a_row_that_is_not_four_fields_is_refused(tmp_path, rows):
+    """R refuses each of these too (tests/test_aoi.R); one reader taking a row the other
+    does not would build a roll that 05 then stops on."""
+    with pytest.raises(SystemExit, match="4 fields"):
+        reg.load_withdrawn_rolls(_list(tmp_path, *rows))
+
+
+def test_a_quoted_comma_and_hash_and_a_blank_line_are_read(tmp_path):
+    p = _list(tmp_path, 'bcA,"see #91, all of it",91,d', "", "bcB,x,91,d")
+    assert reg.load_withdrawn_rolls(p) == ["bcA", "bcB"]
+
+
 def test_a_list_with_no_film_roll_column_is_refused(tmp_path):
     with pytest.raises(SystemExit, match="film_roll"):
         reg.load_withdrawn_rolls(_list(tmp_path, "bcA,x", head="roll,reason\n"))
