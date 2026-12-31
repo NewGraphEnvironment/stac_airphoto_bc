@@ -19,7 +19,9 @@
   an enumeration of 24 inputs, 32 exits and 63 sentences. The removal is now one DELETE over the whole list (177 ids in
   0.8 s on pgstac 0.9.6, 0.4 s on 0.10.0), refused while the collection links a named id or an item the API lacks, so it
   runs after the registration. 1,136 tests pass. No verdict file there: the branch has no plan
-- Round 3 on the withdrawal code (an enumeration) is running; its findings go to `review-round3.md` here
+- Round 3 on the withdrawal code, an enumeration (48 places that hold something about the published set, 18 ways a link leaves
+  or stays): no way to lose or keep a wrong item; 4 findings in documents, fixed. `index.html`, the served page, renders
+  from `README.Rmd` too, which the plan missed. What is left for round 4 is the lock, the pins and the build's records
 - Next: open the stacs pull request, merge it once CI passes and release v0.7.0 (a minor bump). Then Phase 2's lock and
   rewrite check, the round 3 findings here, and Phase 4's build
 - The records are committed as drafts, ahead of what they describe: `NEWS.md` already says `pyarrow` 26.0.1 and stacs v0.7.0,

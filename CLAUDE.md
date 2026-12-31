@@ -60,7 +60,7 @@ overlapping frames).
 
 | Step | Script | What |
 |------|--------|------|
-| Fetch | `01_fetch.R` | Query BC Data Catalogue centroids, size DEM-corrected footprints, assign per-roll rotation and per-frame placement, select footprint overlap ∪ already published, write the window and the ledger, download thumbnails |
+| Fetch | `01_fetch.R` | Query BC Data Catalogue centroids, size DEM-corrected footprints, assign per-roll rotation and per-frame placement, select footprint overlap ∪ already published, less the withdrawn rolls, write the window and the ledger, download thumbnails |
 | Georef | `02_georef.R` | Warp thumbnails to ground footprints (BC Albers 3005), handing fly the intact rolls; one year per PSOCK worker (`--workers=N`) |
 | COG | `03_cog.py` | Translate by the placement shift, tag, write each COG once (DEFLATE) via rasterio, on a process pool (`--workers N`) |
 | STAC | `05_stac_register.py` | Generate items with `file:checksum`, provenance and a provenance receipt each (#52), **merge** into the published collection, validate |

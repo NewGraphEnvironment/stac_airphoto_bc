@@ -495,7 +495,8 @@ aoi_live_item_ids <- function(url = aoi_collection_url()) {
 
 #' Refuse a published-id snapshot that is not the live collection's (#37)
 #'
-#' `01_fetch.R` selects footprint overlap union published, and reads "published"
+#' `01_fetch.R` selects footprint overlap union published, less the withdrawn rolls
+#' (#94), and reads "published"
 #' from the snapshot. One that is behind the live collection drops a published
 #' frame whose footprint moved off its AOI, and only 05's `--require-all-published`
 #' would notice, hours later. So the two id sets must be equal before any

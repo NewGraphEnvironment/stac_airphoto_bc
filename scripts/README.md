@@ -233,14 +233,16 @@ To withdraw a roll: add its row, commit, and run 01 for every AOI. Then move its
 GeoTIFFs, COGs, item JSONs and receipts out of `data/raw/georef/` and `data/stac/`, since 03
 and 05 refuse a file no ledger selects and `stac_validate.py` an item with no COG. Then 02,
 03, and 05 with `--require-all-published`. After the sync, `stacs remove` takes the ids out of the API (After the Pipeline).
-`../data-raw/rotation_screen-reference.py` looks for a COG behind every published frame, so
-run it only once the published-id snapshot is refreshed.
+`../data-raw/rotation_screen-reference.py` then refuses to run over all its rolls: its tables
+hold rolls that are no longer published on an assumed rotation.
 
 To put a roll back, once it is placed: delete its row, commit, and run every stage. Leave the
 files moved aside where they are. 02 warps the frames again from the thumbnails in
 `data/raw/thumbs/`, and has to: a frame that gained a shift has a new COG, which 03 refuses
 to write from a reused GeoTIFF. The list must keep a roll's row until then, since 01 would
-otherwise select its frames as new ones.
+otherwise select its frames as new ones. A frame that was selected only because it was
+published (`selection_basis` `published` before the withdrawal) does not come back this way,
+since it is published no longer; the three rolls of #94 have none.
 
 ## Prerequisites
 
