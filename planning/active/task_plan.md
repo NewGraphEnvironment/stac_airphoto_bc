@@ -61,20 +61,20 @@ In the stacs repository, on its own issue, branch and pull request.
       back and fails if one is still served. It never touches the collection row
 - [x] README, `CLAUDE.md` ("upsert-only" becomes "nothing is removed except ids named to `remove`") and
       `NEWS.md`; each new guard is removed once to see its test fail
-- [ ] Review the branch (done, three rounds), open the pull request, merge once CI passes, release v0.7.0
+- [x] Review the branch (done, three rounds), open the pull request, merge once CI passes, release v0.7.0
 
 ## Phase 2: Batch 11, the lock (#93)
 
 - [x] Before building: the backlog's members re-check for batch 11, as /planning-init step 4 gives it
 - [x] Snapshot first: copy `data/window` to `data/_pre95/window`, and a sha256 list of `data/stac` and every
       item's recipe id to `data/_pre95/`
-- [ ] Pin stacs v0.7.0 in `pyproject.toml` and `tests/test_stacs_config.py`, then
+- [x] Pin stacs v0.7.0 in `pyproject.toml` and `tests/test_stacs_config.py`, then
       `uv lock --upgrade-package pyarrow==26.0.1 --upgrade-package stacs`; only those two packages move
 - [ ] `uv run python scripts/cog_rewrite-check.py` over all 21,080 COGs, before any stage runs and before
       any file moves. Run it in the background with a deadline, alone
 - [ ] If any COG differs: put `pyarrow` back, keep the stacs pin, run the check again, set batch 11 back to
       "not yet in a move" in `planning/backlog.md`, and go on with the withdrawal
-- [ ] `NEWS.md` under `## Unreleased`
+- [x] `NEWS.md` under `## Unreleased`
 
 ## Phase 3: Batch 12, the withdrawal code, tests first (#94)
 

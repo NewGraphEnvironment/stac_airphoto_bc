@@ -22,8 +22,12 @@
 - Round 3 on the withdrawal code, an enumeration (48 places that hold something about the published set, 18 ways a link leaves
   or stays): no way to lose or keep a wrong item; 4 findings in documents, fixed. `index.html`, the served page, renders
   from `README.Rmd` too, which the plan missed. What is left for round 4 is the lock, the pins and the build's records
-- Next: open the stacs pull request, merge it once CI passes and release v0.7.0 (a minor bump). Then Phase 2's lock and
-  rewrite check, the round 3 findings here, and Phase 4's build
+- Phase 1 done: stacs PR 27 merged and v0.7.0 released, 2026-12-31. Its CI after the merge is being watched
+- Phase 2: the lock moved `pyarrow` to 26.0.1 and stacs to v0.7.0 and nothing else. The rewrite check started 16:00 UTC on 8
+  workers, in the background: `data/logs/rebuild95/rewrite.log`, and `rewrite_end.txt` when it ends (`rc=0` is a pass). No stage
+  runs and no script changes until it does
+- Next: on a pass, Phase 4: `bash data/logs/rebuild95/run_01.sh` in the background, `ledger_compare.py`, `move_aside.py --go`, then 02,
+  03 and 05. On a difference, the plan's fallback: put `pyarrow` back and keep the stacs pin
 - The records are committed as drafts, ahead of what they describe: `NEWS.md` already says `pyarrow` 26.0.1 and stacs v0.7.0,
   which Phase 2 makes true, and the counts are what the build must reach
 - Check scripts kept beside the build's, in `data/logs/rebuild95/tools/`: the guard-removal runs for both repositories, the
