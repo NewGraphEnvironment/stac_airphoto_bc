@@ -179,11 +179,12 @@ Run end-to-end: `bash scripts/run_pipeline.sh [aoi_id ...]`
 **pgstac registration, after the sync** (#42), is the
 [`stacs`](https://github.com/NewGraphEnvironment/stacs) package, pinned to a tag in
 `pyproject.toml` (`[tool.uv.sources]`) and locked in `uv.lock`. `stacs.toml` declares the catalogue: API, collection id, bucket, the
-required `thumbnail` asset, and the STAC host it writes through. `tests/test_stacs_config.py` pins the collection id, bucket and asset key to
+required `thumbnail` asset, and how it writes on the STAC host. The host itself is `STACS_HOST`,
+an ssh target (`<user>@<host>`) each machine that registers sets once; no setting or script here names it. `tests/test_stacs_config.py` pins the collection id, bucket and asset key to
 `05_stac_register.py`; the API and the host are in no module, so only a live run checks
 them. From the repo root:
 ```bash
-uv run stacs register --config stacs.toml --mode all
+uv run stacs register --config stacs.toml --mode all --host "${STACS_HOST:?set it to <user>@<host>}"
 uv run stacs verify   --config stacs.toml
 ```
 `register` fetches the **published** `collection.json` and every item it links, audits
@@ -384,8 +385,8 @@ which stamps the source commit on line 1 of each CSV; correct a value there, nev
   success for frames it did not write this run.
 - The infrastructure repo's `stac_register-pypgstac.sh` **deletes and reloads** from
   `collection.json`, and aborts after the delete if any item fetch fails, leaving
-  the collection empty. Register with `stacs register --config stacs.toml --mode all`
-  instead (Pipeline, above).
+  the collection empty. Register with the `stacs register` command under Pipeline, above,
+  instead.
 
 <!-- BEGIN SOUL CONVENTIONS — DO NOT EDIT BELOW THIS LINE -->
 

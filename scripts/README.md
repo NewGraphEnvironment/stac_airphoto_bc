@@ -111,8 +111,7 @@ Two things worth knowing before you use `--limit`:
   validator prints `VACUOUS:` when this happens rather than letting a green
   partial run read as evidence.
 - The sync is not the end. pgstac still holds the old items until the collection
-  is re-registered with `stacs register --config stacs.toml --mode all` (After the
-  Pipeline, below).
+  is re-registered, with the `stacs register` command under After the Pipeline, below.
 
 ### Property casing, because pgstac `=` is case-sensitive
 
@@ -223,7 +222,7 @@ disk, so a re-run over a populated tree reports success for frames it did not wr
 |-----------|---------------|
 | R packages | `fly`, `fresh`, `flooded`, `terra`, `sf`, `dplyr`, `arrow`, `purrr`. fly 0.24.3 or later: `aoi_require_fly()` refuses an older one, and asserts that `dem` reaches `fly_filter()`, `fly_footprint()` and `fly_georef()`. Take the latest fly. |
 | Python (uv) | [uv](https://docs.astral.sh/uv/). `pyproject.toml` + `uv.lock` declare `pystac`, `rasterio`, `shapely`, `pyarrow`, and [`stacs`](https://github.com/NewGraphEnvironment/stacs) at the tag `pyproject.toml` pins; `uv run` builds `.venv/` on first use |
-| catalogue host | For pgstac registration: tailnet SSH to `<user>@<host>` with a key that logs in non-interactively. stacs runs on this machine and loads through `pypgstac` on the host; the database password stays there |
+| catalogue host | For pgstac registration: SSH with a key that logs in non-interactively. Its ssh target, `<user>@<host>`, is the environment variable `STACS_HOST`, set once per machine. stacs runs on this machine and loads through `pypgstac` on the host; the database password stays there |
 | AWS CLI | Configured with write access to `s3://stac-airphoto-bc` |
 
 ## After the Pipeline
@@ -231,12 +230,13 @@ disk, so a re-run over a populated tree reports success for frames it did not wr
 The pipeline produces COGs on S3 and STAC catalog files on disk. To make the collection searchable at `images.a11s.one`, register it into pgstac with [`stacs`](https://github.com/NewGraphEnvironment/stacs), after the S3 sync, from the repo root:
 
 ```bash
-uv run stacs register --config stacs.toml --mode all
+uv run stacs register --config stacs.toml --mode all --host "${STACS_HOST:?set it to <user>@<host>}"
 uv run stacs verify   --config stacs.toml
 ```
 
 `stacs.toml` declares the catalogue: the API, the collection id, the bucket, the
-`thumbnail` asset every item must carry, and the STAC host it writes through.
+`thumbnail` asset every item must carry, and how it writes on the STAC host, whose ssh target the command
+takes from `STACS_HOST`.
 `register` reads the **published** `collection.json`, fetches every item it links,
 and audits every item it will send (collection id, the `thumbnail` asset, no id
 twice; under `--mode all`, every item) before

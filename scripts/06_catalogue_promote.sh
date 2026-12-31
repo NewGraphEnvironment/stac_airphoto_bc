@@ -106,9 +106,10 @@ cat <<'EOF'
 
 Synced. The new properties are on S3 but NOT yet queryable: pgstac still holds
 the old items. Register them to make them searchable (upsert; nothing is
-deleted). From the repo root; stacs reaches the STAC host over ssh:
+deleted). From the repo root; stacs reaches the STAC host over ssh
+(its target is $STACS_HOST):
 
-  uv run stacs register --config stacs.toml --mode all
+  uv run stacs register --config stacs.toml --mode all --host "${STACS_HOST:?set it to <user>@<host>}"
   uv run stacs verify   --config stacs.toml
 
 --mode all because the backfill rewrote every item it touched. verify compares
