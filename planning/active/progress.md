@@ -39,3 +39,8 @@
   `data/logs/rebuild95/`). No file under `scripts/` or `data-raw/` changes until 05 has run
 - stacs v0.8.0 came out the same day, from other work: it can read the STAC host from the environment. This build stays on v0.7.0,
   since moving the lock again would need the rewrite check again
+- 01's first run (19:42 to 22:51 UTC) finished for four areas and stopped for `morr_ff04` at its eighth year: 6 of 6 local R
+  workers did not connect within 125 s, on a busy machine. No download failed. The window was written, the ledger was not.
+  The four finished ledgers match the snapshot row for row
+- `morr_ff04` re-run alone from 22:53 UTC on the same pipeline commit, with 10 minutes for workers to connect
+  (`run_01_morr.sh`; `01_end.txt` when it ends). The first run's log is kept as `01_morr_ff04.failed1.log`
