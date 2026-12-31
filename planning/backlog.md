@@ -19,6 +19,13 @@ one, 23 more have one within 1 km of film whose rotation is known, and 8 (28 fra
 stacs' newest tag is still v0.6.0 and its mapping v1.2.0 work is open, so move 4 waits · open work
 searched in fly: its overlap measurement has an open issue on one wrong flight line, not in flight
 
+**Verified:** 2026-12-30 against 6 open issues · **Produced by:** a read of the three unbatched open
+issue bodies and their comments, after move 6 merged · published collection counted at 21,080 item
+links; `bc82049` 48, `bc82050` 40 and `bc89069` 89 of them, all in the `morr_ff04` window alone ·
+`uv lock --upgrade-package pyarrow` tried on a copy: it lands on 27.0.0, and
+`pyarrow==26.0.1` moves only `pyarrow` · stacs' newest tag is still v0.6.0, whose code deletes nothing,
+so move 4 waits
+
 How to use this file: `/backlog-sweep` writes it. Take the first move in **Moves** that is not
 ticked and not **waiting**; `/planning-init <umbrella>` plans it, one phase per batch, one PR.
 A move that waits only on other moves is `open`, with them in `waits on`; `**waiting**` is for
@@ -44,6 +51,8 @@ counts them): run `/backlog-sweep` again, the backlog is not finished.
 | - [ ] 4 | #76 | 5: receipt follow-ups (2 issues) | **waiting** on a stacs release that maps crate's receipt mapping v1.2.0 or carries a raster fingerprint | C | — | opus |
 | - [x] 5 | #87 | 6, 7, 8, 9: frames drawn wrong, rebuilt and published once (4 issues) | done: https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/90 | A | — | fable then opus |
 | - [x] 6 | #88 | 10: rolls on an assumed rotation, against reliable ground (1 issue) | done: https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/92 | A | — | fable then opus |
+| - [ ] 7 | #95 | 11, 12: the pyarrow lock bump; 177 frames withdrawn, published once (2 issues) | open: start here | A | — | opus |
+| - [ ] 8 | #91 | 13: frames that lie off the ground they show (1 issue) | open | A | 7 | fable then opus |
 
 ## Order
 
@@ -59,6 +68,9 @@ counts them): run `/backlog-sweep` again, the backlog is not finished.
 | 8 | #87 | roll bc5688's positions: #82 | 1 | a shift per flight line in the placement table (corrected at its source and imported) or a flag on the items | — | measured against the same digital frames as batch 7; moves 31 published frames |
 | 9 | #87 | film collars kept: #78 | 1 | `srcnodata` for the 22 frames, a lower mask threshold, or leave them as a known issue | — | changes the pinned `fly_georef()` call, so a reuse check or regenerated GeoTIFFs, then the same publish |
 | 10 | #88 | rolls on an assumed rotation, against reliable ground: #88 | 1 | which rolls: all 229, or the 64 flown in the 1970s and 2000s first; and whether the four frames seen 1 to 2 km off their ground are measured and corrected here | — | one screen, one look by eye, then one rebuild and one publish for whatever is found |
+| 11 | #95 | the pyarrow lock bump: #93 | 1 | — | likely | any lock change rewrites every receipt, so it rides on a publish that happens anyway |
+| 12 | #95 | withdraw 177 frames: #94 | 1 | how the 177 ids leave the API; whether frames 203 and 204 of `bc5255` go out first | — | the publish batch 11 rides on, and a stacs release for the removal would change the lock too |
+| 13 | #91 | frames off their ground: #91 | 1 | which frames: the flight lines measured off first, or the three withdrawn rolls too | — | puts a withdrawn roll back by taking it off batch 12's list |
 
 ### 1. Repo front matter
 
@@ -166,6 +178,59 @@ checked beside film whose own rotation is known, and the 8 with neither beside t
 rolls found wrong so far were all flown in 1972, 1975 or 2000. A roll found turned is corrected, by
 way of the imported table where it was set by eye, and its frames are rebuilt and published once.
 Members: #88.
+
+### 11. The pyarrow lock bump
+
+- [ ] Carried by move 7, #95
+
+**Touches:** `uv.lock`, `NEWS.md`
+
+Locks `pyarrow` at 26.0.1 by naming the version, since a plain upgrade takes 27.0.0, then runs the
+rewrite check before any stage runs under the new lock and before batch 12 moves a file, while the
+local COGs are still the reference. If the check finds a COG that differs, the bump leaves this move
+and the withdrawal goes on without it. Members: #93.
+
+**Done when:** the rewrite check passes on every local COG, and once 03 has run under the new lock, a 05
+into a scratch folder differs from the items on disk only in the receipt checksums.
+
+### 12. Withdraw 177 frames
+
+- [ ] Carried by move 7, #95
+
+**Touches:** `scripts/aoi.R`, `scripts/01_fetch.R`, `scripts/05_stac_register.py`, `scripts/README.md`, a new `data-raw/withdrawn_roll.csv`, `tests/test_aoi.R`, a new `tests/test_stac_register.py`, `tests/test_stacs_config.py`, `pyproject.toml`, `uv.lock`, `README.Rmd`, `README.md`, `CLAUDE.md`, `research/collection_history.md`, `research/rotation_placement.md`, `NEWS.md`
+
+Adds a tracked list of withdrawn rolls, a ledger reason in 01 that wins over "already published", and
+in 05 the removal of exactly the listed ids from the merge, still refusing any other loss. The local
+GeoTIFFs and COGs of the 177 move aside, since 03 refuses what no ledger vouches for and 05 builds an
+item for every COG it finds. Every item's receipt checksum moves with batch 11, so "no other frame
+moved" is shown by COG checksums and recipe ids, not by item bytes. Then 01 for every area, 02, 03, 05,
+one sync, one registration and one tag. Members: #94.
+
+**Gate:** how the 177 ids leave the API: a removal of named ids added to stacs and pinned here
+(recommended, since stacs deletes nothing today and its check fails on ids left behind), or one
+removal by hand. And whether frames 203 and 204 of `bc5255` go out with this publish (recommended) or
+before it.
+
+**Done when:** the collection and the API agree at 20,903 items, and the 177 files of each kind are
+still in the bucket with nothing linking to them.
+
+### 13. Frames that lie off the ground they show
+
+- [ ] Carried by move 8, #91
+
+**Touches:** `data-raw/placement_frame.csv`, `data-raw/placement_measure-digital.py`, `data-raw/placement_digital.csv`, `data-raw/placement_digital_shift.csv`, `data-raw/withdrawn_roll.csv`, `tests/test_placement_measure.py`, `README.Rmd`, `README.md`, `CLAUDE.md`, `research/rotation_placement.md`, `research/collection_history.md`, `NEWS.md`
+
+Measures every frame on each affected flight line against digital frames of the same ground, shifts
+the ones that stand clear, and looks for the true ground of the three withdrawn rolls. A roll that is
+placed comes off batch 12's list, so it is built on that batch's code. Members: #91.
+
+**Gate:** which frames this move takes: the flight lines measured off their ground first, with the
+three withdrawn rolls as a second piece (recommended), or all of them.
+
+### Singles, tracks and closures, 2026-12-30
+
+- Placed: the three issues no move held (#91, #93, #94) form moves 7 and 8; move 4 keeps #69 and #71,
+  still waiting on stacs. No closures.
 
 ### Singles, tracks and closures, 2026-12-26
 
