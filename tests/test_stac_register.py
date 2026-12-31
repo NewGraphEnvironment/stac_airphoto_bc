@@ -37,8 +37,8 @@ def _list(tmp_path, *rows, head=HEAD):
 
 
 def test_the_rolls_are_read(tmp_path):
-    p = _list(tmp_path, 'bcA,"other ground, all of it",91,2026-12-31', "bcB,x,91,d")
-    assert reg.load_withdrawn_rolls(p) == ["bcA", "bcB"]
+    p = _list(tmp_path, 'bc7,"other ground, all of it",91,2026-12-31', "bc8,x,91,d")
+    assert reg.load_withdrawn_rolls(p) == ["bc7", "bc8"]
 
 
 def test_a_list_with_no_rows_withdraws_nothing(tmp_path):
@@ -50,33 +50,46 @@ def test_a_missing_list_is_refused(tmp_path):
         reg.load_withdrawn_rolls(tmp_path / "none.csv")
 
 
-@pytest.mark.parametrize("rows, why", [
-    (["bcA,x,91,d", ",x,91,d"], "blank"), (["NA,x,91,d"], "blank"),
-    (["bcA ,x,91,d"], "spaces"), (["bcA,x,91,d", "bcA,y,91,d"], "twice")])
-def test_a_bad_roll_is_refused(tmp_path, rows, why):
-    with pytest.raises(SystemExit, match=why):
-        reg.load_withdrawn_rolls(_list(tmp_path, *rows))
+@pytest.mark.parametrize("roll", ["", "NA", "bc7 ", " bc7", "bc7\u00a0", "bc7\t", "BC7", "bc",
+                                  "91", "bc7_x", '"bc7'])
+def test_what_is_not_a_roll_is_refused(tmp_path, roll):
+    with pytest.raises(SystemExit, match="1 line.* not a roll"):
+        reg.load_withdrawn_rolls(_list(tmp_path, "bc8,x,91,d", f"{roll},x,91,d"))
+
+
+def test_a_byte_order_mark_is_not_part_of_the_header(tmp_path):
+    p = tmp_path / "bom.csv"
+    p.write_text(HEAD.split("\n", 1)[1] + "bc7,x,91,d\n", encoding="utf-8-sig")
+    assert reg.load_withdrawn_rolls(p) == ["bc7"]
+
+
+def test_a_roll_listed_twice_is_refused(tmp_path):
+    with pytest.raises(SystemExit, match="listed twice: bc7"):
+        reg.load_withdrawn_rolls(_list(tmp_path, "bc7,x,91,d", '"bc7",y,91,d'))
 
 
 @pytest.mark.parametrize("rows", [
-    ["bcA,other, ground,91,d", "bcB,x,91,d"], ["bcA,x,91"],
-    ['bcA,"unclosed,91,d', "bcB,x,91,d"], ['bcA,"x" y,91,d'],
-    ['bcA,the 5" pit,91,d'], ["bcA,see #91,91,d"]])
+    ["bc7,other, ground,91,d", "bc8,x,91,d"], ["bc7,x,91"],
+    ['bc7,"unclosed,91,d', "bc8,x,91,d"], ['bc7,"x" y,91,d'],
+    ['bc7,the 5" pit,91,d'], ["bc7,see #91,91,d"]])
 def test_a_row_that_is_not_four_fields_is_refused(tmp_path, rows):
     """R refuses each of these too (tests/test_aoi.R); one reader taking a row the other
     does not would build a roll that 05 then stops on."""
-    with pytest.raises(SystemExit, match="4 fields"):
+    with pytest.raises(SystemExit, match="not a roll"):
         reg.load_withdrawn_rolls(_list(tmp_path, *rows))
 
 
 def test_a_quoted_comma_and_hash_and_a_blank_line_are_read(tmp_path):
-    p = _list(tmp_path, 'bcA,"see #91, all of it",91,d', "", "bcB,x,91,d")
-    assert reg.load_withdrawn_rolls(p) == ["bcA", "bcB"]
+    p = _list(tmp_path, 'bc7,"see #91, all of it",91,d', "", "bc8,x,91,d")
+    assert reg.load_withdrawn_rolls(p) == ["bc7", "bc8"]
 
 
-def test_a_list_with_no_film_roll_column_is_refused(tmp_path):
-    with pytest.raises(SystemExit, match="film_roll"):
-        reg.load_withdrawn_rolls(_list(tmp_path, "bcA,x", head="roll,reason\n"))
+@pytest.mark.parametrize("head", ["roll,reason,issue,date\n", " film_roll,reason,issue,date\n",
+                                  "film_roll,reason,issue\n", "reason,film_roll,issue,date\n", ""])
+def test_a_list_without_the_header_is_refused(tmp_path, head):
+    # The whole message: pytest names tmp_path after the test, and the path is in it.
+    with pytest.raises(SystemExit, match="does not start with the header"):
+        reg.load_withdrawn_rolls(_list(tmp_path, "bc7,x,91,d", head=head))
 
 
 def test_the_committed_list_reads_as_r_reads_it():
@@ -89,25 +102,25 @@ def test_the_committed_list_reads_as_r_reads_it():
 # Which frames that is
 # =============================================================================
 
-WINDOW = {1: {"film_roll": "bcA"}, 2: {"film_roll": "bcA"}, 3: {"film_roll": "bcB"},
+WINDOW = {1: {"film_roll": "bc7"}, 2: {"film_roll": "bc7"}, 3: {"film_roll": "bc8"},
           4: {"film_roll": None}}
 
 
 def test_the_ids_are_the_window_frames_of_the_rolls():
-    assert reg.withdrawn_frames(["bcA"], WINDOW, selected={"3", "4"}) == {"1": "bcA", "2": "bcA"}
+    assert reg.withdrawn_frames(["bc7"], WINDOW, selected={"3", "4"}) == {"1": "bc7", "2": "bc7"}
     assert reg.withdrawn_frames([], WINDOW, selected={"1"}) == {}
 
 
 def test_a_frame_a_ledger_still_selects_is_refused():
     """The list changed after 01 ran: the ledgers and the list would tell two stories."""
     with pytest.raises(SystemExit, match="1 frame.* still select"):
-        reg.withdrawn_frames(["bcA"], WINDOW, selected={"2", "3"})
+        reg.withdrawn_frames(["bc7"], WINDOW, selected={"2", "3"})
 
 
 def test_a_listed_roll_in_no_window_is_refused():
     """A misspelt roll would otherwise withdraw nothing and say nothing."""
-    with pytest.raises(SystemExit, match="bcZ"):
-        reg.withdrawn_frames(["bcA", "bcZ"], WINDOW, selected=set())
+    with pytest.raises(SystemExit, match="bc9"):
+        reg.withdrawn_frames(["bc7", "bc9"], WINDOW, selected=set())
 
 
 # =============================================================================
@@ -129,7 +142,7 @@ def run(tmp_path, monkeypatch, capsys):
     out = tmp_path / "stac"
 
     def go(local, published, rolls, *args, window=None, selected=None):
-        window = window or {i: {"film_roll": "bcA" if i in (1, 2) else "bcB"}
+        window = window or {i: {"film_roll": "bc7" if i in (1, 2) else "bc8"}
                             for i in {*local, *published}}
         sel = {str(i) for i in local} if selected is None else selected
         monkeypatch.setattr(reg, "load_centroids", lambda *a: {})
@@ -168,9 +181,9 @@ ALL = "--require-all-published"
 
 @pytest.mark.parametrize("args", [[], [ALL]])
 def test_exactly_the_listed_frames_leave(run, args):
-    rc, ids, out = run([3, 4, 5], [1, 2, 3, 4, 5], ["bcA"], *args)
+    rc, ids, out = run([3, 4, 5], [1, 2, 3, 4, 5], ["bc7"], *args)
     assert (rc, ids) == (0, [3, 4, 5]), out
-    assert "Withdrawn: 2 published item(s)" in out and "bcA 2" in out
+    assert "Withdrawn: 2 published item(s)" in out and "bc7 2" in out
     assert (run.out / "withdrawn_ids.txt").read_text() == "1\n2\n"
 
 
@@ -182,12 +195,12 @@ def test_nothing_listed_and_nothing_leaves(run):
 
 def test_a_published_item_not_built_here_keeps_its_link(run):
     """A partial run: 5 is published, not local and not withdrawn."""
-    rc, ids, out = run([3, 4], [1, 2, 3, 4, 5], ["bcA"])
+    rc, ids, out = run([3, 4], [1, 2, 3, 4, 5], ["bc7"])
     assert (rc, ids) == (0, [3, 4, 5]), out
 
 
 def test_one_other_missing_item_is_still_refused(run):
-    rc, ids, out = run([3, 4], [1, 2, 3, 4, 5], ["bcA"], ALL)
+    rc, ids, out = run([3, 4], [1, 2, 3, 4, 5], ["bc7"], ALL)
     assert (rc, ids) == (1, None)
     assert "1 published item(s) were not rebuilt" in out
     assert (run.out / "not_rebuilt.txt").read_text() == "5\n"
@@ -203,7 +216,7 @@ def test_a_link_lost_in_the_merge_is_still_refused(run, monkeypatch, args):
         links, gone = merge(*a)
         return links[:-1], gone
     monkeypatch.setattr(reg, "merge_links", lossy)
-    rc, ids, out = run([3, 4, 5], [1, 2, 3, 4, 5], ["bcA"], *args)
+    rc, ids, out = run([3, 4, 5], [1, 2, 3, 4, 5], ["bc7"], *args)
     assert (rc, ids) == (1, None)
     assert "1 published items absent" in out
 
@@ -211,22 +224,22 @@ def test_a_link_lost_in_the_merge_is_still_refused(run, monkeypatch, args):
 def test_a_withdrawn_link_left_in_the_collection_is_refused(run, monkeypatch):
     merge = reg.merge_links
     monkeypatch.setattr(reg, "merge_links", lambda o, n, w: (merge(o, n, {})[0], ["1", "2"]))
-    rc, ids, out = run([3, 4, 5], [1, 2, 3, 4, 5], ["bcA"])
+    rc, ids, out = run([3, 4, 5], [1, 2, 3, 4, 5], ["bc7"])
     assert (rc, ids) == (1, None)
     assert "2 withdrawn item(s) still linked" in out
 
 
 def test_a_published_frame_of_the_roll_in_no_window_is_a_loss(run):
     """Its roll is unknown here, so nothing says it was withdrawn."""
-    window = {1: {"film_roll": "bcA"}, **{i: {"film_roll": "bcB"} for i in (3, 4, 5)}}
-    rc, ids, out = run([3, 4, 5], [1, 2, 3, 4, 5], ["bcA"], ALL, window=window)
+    window = {1: {"film_roll": "bc7"}, **{i: {"film_roll": "bc8"} for i in (3, 4, 5)}}
+    rc, ids, out = run([3, 4, 5], [1, 2, 3, 4, 5], ["bc7"], ALL, window=window)
     assert rc == 1 and "1 published item(s) were not rebuilt" in out
 
 
 def test_after_the_publish_a_second_run_withdraws_nothing_and_keeps_the_list(run):
-    run([3, 4, 5], [1, 2, 3, 4, 5], ["bcA"], ALL)
-    window = {i: {"film_roll": "bcA" if i in (1, 2) else "bcB"} for i in range(1, 6)}
-    rc, ids, out = run([3, 4, 5], [3, 4, 5], ["bcA"], ALL, window=window)
+    run([3, 4, 5], [1, 2, 3, 4, 5], ["bc7"], ALL)
+    window = {i: {"film_roll": "bc7" if i in (1, 2) else "bc8"} for i in range(1, 6)}
+    rc, ids, out = run([3, 4, 5], [3, 4, 5], ["bc7"], ALL, window=window)
     assert (rc, ids) == (0, [3, 4, 5]), out
     assert "Withdrawn" not in out
     assert (run.out / "withdrawn_ids.txt").read_text() == "1\n2\n"

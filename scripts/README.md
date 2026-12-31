@@ -30,7 +30,7 @@ uv run python scripts/03_cog.py            # global
 uv run python scripts/05_stac_register.py
 Rscript scripts/04_s3_upload.R              # AFTER 05_stac_register.py, not before
 
-# A full rebuild (#23): fail if any published item was not rebuilt locally
+# A full rebuild (#23): fail if any published item, but a withdrawn roll's, was not rebuilt locally
 uv run python scripts/05_stac_register.py --require-all-published --out /tmp/dry
 ```
 

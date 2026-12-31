@@ -1699,46 +1699,54 @@ wd <- tempfile(fileext = ".csv")
 wd_write <- function(...) writeLines(c("# why these rolls are withheld", ...), wd)
 wd_head <- "film_roll,reason,issue,date"
 
-wd_write(wd_head, 'bcA,"other ground, all of it",91,2026-12-31', "bcB,x,91,2026-12-31")
+wd_write(wd_head, 'bc7,"other ground, all of it",91,2026-12-31', "bc8,x,91,2026-12-31")
 ok("the rolls on the list are read, a comma in a reason and all",
-   identical(aoi_withdrawn_rolls(wd), c("bcA", "bcB")))
+   identical(aoi_withdrawn_rolls(wd), c("bc7", "bc8")))
 wd_write(wd_head)
 ok("a list with no rows withdraws nothing", identical(aoi_withdrawn_rolls(wd), character()))
-ok("  ... and no frame", identical(aoi_withdrawn(c("bcA", NA), aoi_withdrawn_rolls(wd)),
+ok("  ... and no frame", identical(aoi_withdrawn(c("bc7", NA), aoi_withdrawn_rolls(wd)),
                                    c(FALSE, FALSE)))
 ok("a missing list is refused, not read as none",
    grepl("not found", refusal(aoi_withdrawn_rolls(paste0(wd, ".none")))))
-wd_write("roll,reason,issue,date", "bcA,x,91,2026-12-31")
-ok("a list with no film_roll column is refused",
-   grepl("film_roll", refusal(aoi_withdrawn_rolls(wd))))
-for (bad in list(c("blank", "bcA,x,91,d", ",x,91,d"), c("blank", "NA,x,91,d"),
-                 c("spaces", "bcA ,x,91,d"), c("twice", "bcA,x,91,d", "bcA,y,91,d"))) {
-  wd_write(wd_head, bad[-1])
-  ok(paste0("a roll that is ", bad[1], " is refused (", bad[length(bad)], ")"),
-     grepl(bad[1], refusal(aoi_withdrawn_rolls(wd))))
+wd_write("roll,reason,issue,date", "bc7,x,91,2026-12-31")
+for (h in c("roll,reason,issue,date", " film_roll,reason,issue,date", "film_roll,reason,issue",
+           "reason,film_roll,issue,date")) {
+  wd_write(h, "bc7,x,91,d")
+  ok(paste0("a list headed `", h, "` is refused"),
+     grepl("does not start with the header", refusal(aoi_withdrawn_rolls(wd))))
 }
+wd_write()
+ok("a list with no header is refused",
+   grepl("does not start with the header", refusal(aoi_withdrawn_rolls(wd))))
+for (bad in c("", "NA", "bc7 ", " bc7", "bc7\u00a0", "bc7\t", "BC7", "bc", "91", "bc7_x", '"bc7')) {
+  wd_write(wd_head, "bc8,x,91,d", paste0(bad, ",x,91,d"))
+  ok(paste0("`", bad, "` is refused as a roll"), grepl("not a roll", refusal(aoi_withdrawn_rolls(wd))))
+}
+wd_write(wd_head, "bc7,x,91,d", '"bc7",y,91,d')
+ok("a roll listed twice is refused, however it is quoted",
+   grepl("listed twice: bc7", refusal(aoi_withdrawn_rolls(wd))))
 # read.csv() takes each of these slips without an error, and loses or renames a roll.
 slip <- function(...) { wd_write(wd_head, ...); refusal(aoi_withdrawn_rolls(wd)) }
 ok("a comma in an unquoted reason is refused, in the first row",
-   grepl("4 fields", slip("bcA,other, ground,91,d", "bcB,x,91,d")))
-ok("  ... in every row", grepl("4 fields", slip("bcA,other, ground,91,d", "bcB,o, g,91,d")))
+   grepl("not a roll", slip("bc7,other, ground,91,d", "bc8,x,91,d")))
+ok("  ... in every row", grepl("not a roll", slip("bc7,other, ground,91,d", "bc8,o, g,91,d")))
 ok("  ... and in the last of many",
-   grepl("4 fields", slip(sprintf("bc%d,x,91,d", 1:9), "bcA,other, ground,91,d")))
+   grepl("not a roll", slip(sprintf("bc1%d,x,91,d", 1:9), "bc7,other, ground,91,d")))
 ok("a stray quote is refused, not read as fewer rolls",
-   grepl("4 fields", slip('bcA,the 5" pit,91,d', "bcB,x,91,d", 'bcC,y,91,d')))
+   grepl("not a roll", slip('bc7,the 5" pit,91,d', "bc8,x,91,d", 'bc9,y,91,d')))
 ok("  ... two of them too",
-   grepl("4 fields", slip('bcA,the 5" pit,91,d', 'bcB,the 6" pit,91,d', 'bcC,y,91,d')))
-ok("a # in an unquoted reason is refused", grepl("4 fields", slip("bcA,see #91,91,d")))
-ok("a row with a field missing is refused", grepl("4 fields", slip("bcA,x,91")))
+   grepl("not a roll", slip('bc7,the 5" pit,91,d', 'bc8,the 6" pit,91,d', 'bc9,y,91,d')))
+ok("a # in an unquoted reason is refused", grepl("not a roll", slip("bc7,see #91,91,d")))
+ok("a row with a field missing is refused", grepl("not a roll", slip("bc7,x,91")))
 ok("text after a closing quote is refused, as Python refuses it",
-   grepl("4 fields", slip('bcA,"x" y,91,d')))
-wd_write(wd_head, 'bcA,"see #91, all of it",91,d', "", "bcB,x,91,d")
+   grepl("not a roll", slip('bc7,"x" y,91,d')))
+wd_write(wd_head, 'bc7,"see #91, all of it",91,d', "", "bc8,x,91,d")
 ok("the same characters quoted, and a blank line, are read",
-   identical(aoi_withdrawn_rolls(wd), c("bcA", "bcB")))
+   identical(aoi_withdrawn_rolls(wd), c("bc7", "bc8")))
 unlink(wd)
 
 ok("a listed roll's frames are withdrawn, another roll's and one with no roll are not",
-   identical(aoi_withdrawn(c("bcA", "bcAB", "bca", NA, "bcA"), "bcA"),
+   identical(aoi_withdrawn(c("bc7", "bc71", "BC7", NA, "bc7"), "bc7"),
              c(TRUE, FALSE, FALSE, FALSE, TRUE)))
 ok("withdrawn is a ledger reason", "withdrawn" %in% aoi_reasons())
 ok("the committed list is the three rolls of #94",
@@ -1763,10 +1771,10 @@ reason_expr <- local({
 ok("01 has one rejected_reason expression", length(reason_expr) == 1L)
 reason_of <- function(...) {
   row <- utils::modifyList(list(
-    airp_id = 1, film_roll = "bcA", media = "Film - BW", rotation = 90L,
+    airp_id = 1, film_roll = "bc7", media = "Film - BW", rotation = 90L,
     footprint_terrain = "dem", footprint_bearing = 10, thumbnail_image_url = "u",
     selection_basis = "footprint"), list(...))
-  eval(reason_expr[[1]], c(row, list(published_ids = "1", withdrawn_rolls = "bcA")),
+  eval(reason_expr[[1]], c(row, list(published_ids = "1", withdrawn_rolls = "bc7")),
        globalenv())
 }
 ok("a published frame on a listed roll is withdrawn", reason_of() == "withdrawn")
@@ -1777,7 +1785,7 @@ ok("  ... and with no bearing, URL or rotation",
 ok("a frame of the roll that misses the AOI still says so",
    reason_of(selection_basis = NA) == "footprint_misses_aoi")
 ok("taken off the list, the roll is selected again",
-   reason_of(film_roll = "bcB") == "selected")
+   reason_of(film_roll = "bc8") == "selected")
 
 # --- aoi_backup_check() (#86) -----------------------------------------------
 # The listing is not recursive, so it prints one `PRE receipts/` line among the items.

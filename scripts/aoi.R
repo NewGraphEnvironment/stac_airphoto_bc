@@ -359,34 +359,34 @@ aoi_rotation_withheld <- function(media, rotation, airp_id, published_ids) {
 #' `data-raw/withdrawn_roll.csv`, one row per roll, kept by hand. A frame on one is
 #' withheld even where it is already published, and `05_stac_register.py` drops exactly
 #' those frames' links from the collection. Refused when absent or malformed: a roll
-#' misread here would be built again, and only 05 would stop, hours later. `read.csv()`
-#' takes a row with a comma too many as row names and a stray quote as fewer rows, so
-#' every line is held to one form first, the form `load_withdrawn_rolls()` in 05 holds it
-#' to: four fields, each quoted whole, or with no quote or `#` in it. A list with no rows
-#' is a list of none.
+#' misread here would be built again, and only 05 would stop, hours later. So the roll is
+#' taken by a pattern each line must match whole, the same one `load_withdrawn_rolls()`
+#' uses in 05, and not by `read.csv()`, which reads a comma or a quote too many as other
+#' rows. A list with no rows is a list of none.
 aoi_withdrawn_rolls <- function(path = "data-raw/withdrawn_roll.csv") {
   if (!file.exists(path)) {
     stop("Withdrawn-roll list not found: ", path, call. = FALSE)
   }
-  lines <- readLines(path, warn = FALSE, encoding = "UTF-8")
-  lines <- lines[!grepl("^#|^[ \t]*$", lines)]
+  lines <- readLines(path, warn = FALSE)
+  bom <- "^\xef\xbb\xbf"  # the byte order mark Excel writes, first in the file or a character
+  if (length(lines)) lines[1] <- sub(bom, "", lines[1], useBytes = TRUE)
+  lines <- lines[!grepl("^#|^[ \t]*$", lines, perl = TRUE, useBytes = TRUE)]
+  if (!length(lines) || gsub('"', "", lines[1], fixed = TRUE) != "film_roll,reason,issue,date") {
+    stop(path, " does not start with the header film_roll,reason,issue,date", call. = FALSE)
+  }
   field <- '("([^"]|"")*"|[^",#]*)'
-  bad <- !grepl(paste0("^", field, "(,", field, "){3}$"), lines, perl = TRUE)
+  row <- paste0('^("?)([a-z]+[0-9]+)\\1(,', field, "){3}$")
+  bad <- !grepl(row, lines[-1], perl = TRUE, useBytes = TRUE)
   if (any(bad)) {
-    stop(path, ": ", sum(bad), " line(s) are not 4 fields, e.g. ", lines[bad][1],
-         "\nQuote the whole of a reason that holds a comma, a quote or a #.", call. = FALSE)
+    stop(path, ": ", sum(bad), " line(s) are not a roll, a reason, an issue and a date, e.g. ",
+         lines[-1][bad][1], "\nA roll is letters then digits, with no space. Quote the whole ",
+         "of a reason that holds a comma, a quote or a #.", call. = FALSE)
   }
-  if (!length(lines)) stop(path, " has no film_roll column", call. = FALSE)
-  x <- utils::read.csv(text = lines, comment.char = "", colClasses = "character",
-                       encoding = "UTF-8")
-  if (!"film_roll" %in% names(x)) stop(path, " has no film_roll column", call. = FALSE)
-  roll <- x$film_roll
-  refuse <- function(bad, why) {
-    if (any(bad)) stop(path, ": ", sum(bad), " film_roll value(s) ", why, call. = FALSE)
+  roll <- sub(row, "\\2", lines[-1], perl = TRUE, useBytes = TRUE)
+  if (anyDuplicated(roll)) {
+    stop(path, ": listed twice: ", paste(unique(roll[duplicated(roll)]), collapse = ", "),
+         call. = FALSE)
   }
-  refuse(is.na(roll) | !nzchar(trimws(roll)), "blank")
-  refuse(trimws(roll) != roll, "with spaces around them")
-  refuse(duplicated(roll), "listed twice")
   roll
 }
 
@@ -1922,7 +1922,8 @@ aoi_fetch_buffer <- function() 8000
 #'   3621 * 1.12 * sqrt(2) = 5,736 m
 #'
 #' That was 6,000, and it assumed every selected frame sits near the AOI. Since
-#' #23 selects the union — every published frame in the window is rebuilt — a
+#' #23 selects the union — every published frame in the window, but a withdrawn
+#' roll's (#94), is rebuilt — a
 #' selected frame can sit anywhere in the 8 km window, and on `se_a` seven of
 #' them reached 2,008 m past a 6,000 m margin (measured 2026-09-26, fly 0.15.0).
 #' 10,000 covers 5,736 + 2,008 with about 25% to spare. The check is not this

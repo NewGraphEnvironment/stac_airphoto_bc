@@ -29,7 +29,6 @@ item links otherwise.
 """
 
 import argparse
-import csv
 import json
 import os
 import re
@@ -424,27 +423,27 @@ def load_withdrawn_rolls(path: Path = WITHDRAWN) -> list[str]:
     """Film rolls taken out of the collection until they are placed (#94).
 
     The file `aoi_withdrawn_rolls()` (scripts/aoi.R) reads, by which 01 withholds their
-    frames, held to the same form by the same pattern, so neither reads a list the other
-    refuses. "NA" is blank here because it is NA there.
+    frames, by the same pattern over each whole line: a list one of them reads, the other
+    reads the same.
     """
     if not Path(path).exists():
         raise SystemExit(f"Withdrawn-roll list not found: {path}")
-    lines = [line for line in Path(path).read_text(encoding="utf-8").split("\n")
-             if not re.match(r"#|[ \t]*$", line)]
+    # Bytes R reads as they are; a character that is not UTF-8 is no roll in either. The
+    # byte order mark Excel writes is dropped, as it is there.
+    text = Path(path).read_text(encoding="utf-8", errors="surrogateescape")
+    lines = [line for line in text.removeprefix("\ufeff").split("\n") if not re.match(r"#|[ \t]*\Z", line)]
+    if not lines or lines[0].replace('"', "") != "film_roll,reason,issue,date":
+        raise SystemExit(f"{path} does not start with the header film_roll,reason,issue,date")
     field = r'("([^"]|"")*"|[^",#]*)'
-    odd = [line for line in lines if not re.fullmatch(f"{field}(,{field}){{3}}", line)]
+    rows = [re.fullmatch(rf'("?)([a-z]+[0-9]+)\1(,{field}){{3}}', line) for line in lines[1:]]
+    odd = [line for line, m in zip(lines[1:], rows) if m is None]
     if odd:
-        raise SystemExit(f"{path}: {len(odd)} line(s) are not 4 fields, e.g. {odd[0]}")
-    rows = list(csv.reader(lines))
-    if not rows or "film_roll" not in rows[0]:
-        raise SystemExit(f"{path} has no film_roll column")
-    col = rows[0].index("film_roll")
-    rolls = [row[col] for row in rows[1:]]
-    for bad, why in (([r for r in rolls if not r.strip() or r == "NA"], "blank"),
-                     ([r for r in rolls if r.strip() != r], "with spaces around them"),
-                     ([r for r, n in Counter(rolls).items() if n > 1], "listed twice")):
-        if bad:
-            raise SystemExit(f"{path}: {len(bad)} film_roll value(s) {why}")
+        raise SystemExit(f"{path}: {len(odd)} line(s) are not a roll, a reason, an issue "
+                         f"and a date, e.g. {odd[0]!r}")
+    rolls = [m[2] for m in rows]
+    twice = sorted(r for r, n in Counter(rolls).items() if n > 1)
+    if twice:
+        raise SystemExit(f"{path}: listed twice: {', '.join(twice)}")
     return rolls
 
 
@@ -497,8 +496,9 @@ def main() -> int:
     ap.add_argument("--no-merge", action="store_true",
                     help="rebuild from local COGs only; discards published links")
     ap.add_argument("--require-all-published", action="store_true",
-                    help="a full rebuild (#23): fail unless every published item was "
-                         "rebuilt locally, so none keeps its old item by default")
+                    help="a full rebuild (#23): fail unless every published item, "
+                         "but a withdrawn roll's (#94), was rebuilt locally, so none keeps "
+                         "its old item by default")
     args = ap.parse_args()
 
     out_dir = Path(args.out)
