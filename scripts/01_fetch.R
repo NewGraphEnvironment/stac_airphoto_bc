@@ -28,6 +28,7 @@ FORCE_REFRESH  <- FALSE   # TRUE re-queries the catalogue for the named AOIs
 
 ids <- aoi_ids()
 prov <- aoi_provenance()
+withdrawn_rolls <- aoi_withdrawn_rolls()
 
 # Selection keeps every published frame; the snapshot naming them must be the live
 # collection's before any AOI selects on it (#37).
@@ -245,6 +246,10 @@ for (id in ids) {
       # `footprint_misses_aoi` and was reported as "sized, but missing the AOI"
       # for a frame that was never sized.
       #
+      # `withdrawn` (#94): before every reason below, and before `published` can select
+      # the frame, so a roll on the list is never built. After `footprint_misses_aoi`,
+      # which says more about a frame that was never this AOI's.
+      #
       # `no_bearing`: a frame with no adjacent roll neighbour in the window gets
       # an axis-aligned ring. A per-roll rotation on that ring places a film
       # picture as though the aircraft flew due north, and fly's own fallback
@@ -256,6 +261,7 @@ for (id in ids) {
       rejected_reason = dplyr::case_when(
         is.na(footprint_terrain)                ~ "no_footprint",
         is.na(selection_basis)                  ~ "footprint_misses_aoi",
+        aoi_withdrawn(film_roll, withdrawn_rolls) ~ "withdrawn",
         is.na(footprint_bearing)                ~ "no_bearing",
         is.na(thumbnail_image_url)              ~ "no_thumbnail_url",
         aoi_rotation_withheld(media, rotation, airp_id,

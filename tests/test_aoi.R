@@ -1689,6 +1689,78 @@ ok("film with no rotation is withheld; with one, digital, or no media, it is not
 ok("a published frame is never withheld, whatever selected it (round 2)",
    identical(wh[c(2, 6)], c(FALSE, FALSE)))
 
+# --- Withdrawn rolls (#94) --------------------------------------------------
+# A published roll taken out of the collection until it is placed. The list is read by 01
+# and by 05, so a list that cannot be read must stop the run, never read as "none".
+
+message("\n# aoi_withdrawn_rolls()\n")
+
+wd <- tempfile(fileext = ".csv")
+wd_write <- function(...) writeLines(c("# why these rolls are withheld", ...), wd)
+wd_head <- "film_roll,reason,issue,date"
+
+wd_write(wd_head, 'bcA,"other ground, all of it",91,2026-12-31', "bcB,x,91,2026-12-31")
+ok("the rolls on the list are read, a comma in a reason and all",
+   identical(aoi_withdrawn_rolls(wd), c("bcA", "bcB")))
+wd_write(wd_head)
+ok("a list with no rows withdraws nothing", identical(aoi_withdrawn_rolls(wd), character()))
+ok("  ... and no frame", identical(aoi_withdrawn(c("bcA", NA), aoi_withdrawn_rolls(wd)),
+                                   c(FALSE, FALSE)))
+ok("a missing list is refused, not read as none",
+   grepl("not found", refusal(aoi_withdrawn_rolls(paste0(wd, ".none")))))
+wd_write("roll,reason,issue,date", "bcA,x,91,2026-12-31")
+ok("a list with no film_roll column is refused",
+   grepl("film_roll", refusal(aoi_withdrawn_rolls(wd))))
+for (bad in list(c("blank", "bcA,x,91,d", ",x,91,d"), c("blank", "NA,x,91,d"),
+                 c("spaces", "bcA ,x,91,d"), c("twice", "bcA,x,91,d", "bcA,y,91,d"))) {
+  wd_write(wd_head, bad[-1])
+  ok(paste0("a roll that is ", bad[1], " is refused (", bad[length(bad)], ")"),
+     grepl(bad[1], refusal(aoi_withdrawn_rolls(wd))))
+}
+unlink(wd)
+
+ok("a listed roll's frames are withdrawn, another roll's and one with no roll are not",
+   identical(aoi_withdrawn(c("bcA", "bcAB", "bca", NA, "bcA"), "bcA"),
+             c(TRUE, FALSE, FALSE, FALSE, TRUE)))
+ok("withdrawn is a ledger reason", "withdrawn" %in% aoi_reasons())
+ok("the committed list is the three rolls of #94",
+   identical(sort(aoi_withdrawn_rolls()), c("bc82049", "bc82050", "bc89069")))
+
+# 01's own case_when, run: which reason a frame gets is its order, and "wins over already
+# published" is a fact about that order. The expression is taken from the parsed file, so
+# this is the code that runs and not a copy of it.
+reason_expr <- local({
+  found <- NULL
+  walk <- function(e) {
+    if (is.call(e)) {
+      if ("rejected_reason" %in% names(e) && is.call(e$rejected_reason)) {
+        found <<- c(found, list(e$rejected_reason))
+      }
+      for (x in as.list(e)) if (!missing(x)) walk(x)
+    }
+  }
+  for (e in as.list(parse("scripts/01_fetch.R"))) walk(e)
+  found
+})
+ok("01 has one rejected_reason expression", length(reason_expr) == 1L)
+reason_of <- function(...) {
+  row <- utils::modifyList(list(
+    airp_id = 1, film_roll = "bcA", media = "Film - BW", rotation = 90L,
+    footprint_terrain = "dem", footprint_bearing = 10, thumbnail_image_url = "u",
+    selection_basis = "footprint"), list(...))
+  eval(reason_expr[[1]], c(row, list(published_ids = "1", withdrawn_rolls = "bcA")),
+       globalenv())
+}
+ok("a published frame on a listed roll is withdrawn", reason_of() == "withdrawn")
+ok("  ... selected only because it is published, too",
+   reason_of(selection_basis = "published") == "withdrawn")
+ok("  ... and with no bearing, URL or rotation",
+   reason_of(footprint_bearing = NA, thumbnail_image_url = NA, rotation = NA) == "withdrawn")
+ok("a frame of the roll that misses the AOI still says so",
+   reason_of(selection_basis = NA) == "footprint_misses_aoi")
+ok("taken off the list, the roll is selected again",
+   reason_of(film_roll = "bcB") == "selected")
+
 # --- aoi_backup_check() (#86) -----------------------------------------------
 # The listing is not recursive, so it prints one `PRE receipts/` line among the items.
 # Counted as a line, it stood in for a missing item JSON.

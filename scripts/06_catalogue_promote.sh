@@ -105,8 +105,8 @@ Rscript scripts/04_s3_upload.R
 cat <<'EOF'
 
 Synced. The new properties are on S3 but NOT yet queryable: pgstac still holds
-the old items. Register them to make them searchable (upsert; nothing is
-deleted). From the repo root; stacs reaches the STAC host over ssh:
+the old items. Register them to make them searchable (upsert; register deletes
+nothing). From the repo root; stacs reaches the STAC host over ssh:
 
   uv run stacs register --config stacs.toml --mode all
   uv run stacs verify   --config stacs.toml

@@ -65,8 +65,8 @@ In the stacs repository, on its own issue, branch and pull request.
 
 ## Phase 2: Batch 11, the lock (#93)
 
-- [ ] Before building: the backlog's members re-check for batch 11, as /planning-init step 4 gives it
-- [ ] Snapshot first: copy `data/window` to `data/_pre95/window`, and a sha256 list of `data/stac` and every
+- [x] Before building: the backlog's members re-check for batch 11, as /planning-init step 4 gives it
+- [x] Snapshot first: copy `data/window` to `data/_pre95/window`, and a sha256 list of `data/stac` and every
       item's recipe id to `data/_pre95/`
 - [ ] Pin stacs v0.7.0 in `pyproject.toml` and `tests/test_stacs_config.py`, then
       `uv lock --upgrade-package pyarrow==26.0.1 --upgrade-package stacs`; only those two packages move
@@ -78,22 +78,24 @@ In the stacs repository, on its own issue, branch and pull request.
 
 ## Phase 3: Batch 12, the withdrawal code, tests first (#94)
 
-- [ ] Before building: the backlog's members re-check for batch 12, as /planning-init step 4 gives it
-- [ ] `tests/test_aoi.R`, failing first: a listed roll is withheld though published; an unlisted one is not; a
+- [x] Before building: the backlog's members re-check for batch 12, as /planning-init step 4 gives it
+- [x] `tests/test_aoi.R`, failing first: a listed roll is withheld though published; an unlisted one is not; a
       list with no rows withholds nothing; a missing, duplicated or blank roll is refused; `withdrawn` is a
       ledger reason
-- [ ] `tests/test_stac_register.py` (new), failing first: exactly the listed published ids leave the
+- [x] `tests/test_stac_register.py` (new), failing first: exactly the listed published ids leave the
       collection; one other lost id still fails, with and without `--require-all-published`; a withdrawn
       frame still selected in a ledger is refused; a withdrawn published id in no window is refused; a
       second run after the publish removes nothing and passes
-- [ ] `data-raw/withdrawn_roll.csv`: `film_roll`, `reason`, `issue`, `date`; three rows
-- [ ] `scripts/aoi.R`: `aoi_withdrawn_rolls()`, `withdrawn` in `aoi_reasons()`, its line in
+- [x] `data-raw/withdrawn_roll.csv`: `film_roll`, `reason`, `issue`, `date`; three rows
+- [x] `scripts/aoi.R`: `aoi_withdrawn_rolls()`, `withdrawn` in `aoi_reasons()`, its line in
       `aoi_report_write()`. `scripts/01_fetch.R`: the reason comes after `footprint_misses_aoi` and before
       every other, so it wins over "already published"
-- [ ] `scripts/05_stac_register.py`: pull the merge into a function the tests can call, drop the withdrawn
+- [x] `scripts/05_stac_register.py`: pull the merge into a function the tests can call, drop the withdrawn
       ids from it, except them in the loss checks and in `--require-all-published`, and print how many
       were withdrawn from each roll
-- [ ] `scripts/README.md`: the list, and how a roll goes back
+- [x] `scripts/README.md`: the list, and how a roll goes back
+- [x] After the plan review: `run_pipeline.sh` and `06_catalogue_promote.sh` say what now removes ids, and 05
+      writes the withdrawn ids to `data/stac/withdrawn_ids.txt` for the removal
 - [ ] Both test suites, side by side; then review the branch before building, so no fix moves the
       pipeline commit after 01 has run
 

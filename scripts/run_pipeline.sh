@@ -71,7 +71,7 @@ echo ""
 echo "=== DONE ==="
 cat <<'EOF'
 Register into pgstac to make it searchable. From the repo root; stacs reaches the
-STAC host (<user>@<host>) over ssh, upserts only, and deletes nothing:
+STAC host (<user>@<host>) over ssh, and register upserts only, deleting nothing:
 
   uv run stacs register --config stacs.toml --mode all
   uv run stacs verify   --config stacs.toml
@@ -79,5 +79,8 @@ STAC host (<user>@<host>) over ssh, upserts only, and deletes nothing:
 --mode drift also works: it compares bodies, so it sends the collection and only
 the items the API lacks or serves differently, which includes every item this run
 rebuilt. verify follows register because only verify fails on orphans (ids
-registered but no longer published).
+registered but no longer published). A run that withdrew frames (05 says so) leaves
+them registered; take them out between the two:
+
+  uv run stacs remove --config stacs.toml --ids-file data/stac/withdrawn_ids.txt
 EOF
