@@ -43,7 +43,7 @@ counts them): run `/backlog-sweep` again, the backlog is not finished.
 | - [x] 3 | #75 | 4: the Morice floodplain gaps (2 issues) | done: https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/83 | B | 2 | fable then opus |
 | - [ ] 4 | #76 | 5: receipt follow-ups (2 issues) | **waiting** on a stacs release that maps crate's receipt mapping v1.2.0 or carries a raster fingerprint | C | — | opus |
 | - [x] 5 | #87 | 6, 7, 8, 9: frames drawn wrong, rebuilt and published once (4 issues) | done: https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/90 | A | — | fable then opus |
-| - [ ] 6 | #88 | 10: rolls on an assumed rotation, against reliable ground (1 issue) | open: start here | A | — | fable then opus |
+| - [x] 6 | #88 | 10: rolls on an assumed rotation, against reliable ground (1 issue) | done: https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/92 | A | — | fable then opus |
 
 ## Order
 
@@ -154,7 +154,7 @@ regenerates them. The move then rebuilds on every batch's change and publishes o
 
 ### 10. Rolls on an assumed rotation, against reliable ground
 
-- [ ] Carried by move 6, #88
+- [x] Carried by move 6, #88 (merged in https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/92)
 
 **Touches:** `data-raw/placement_measure-digital.py`, `data-raw/rotation_roll.csv`, `data-raw/placement_frame.csv`, `data-raw/rotation_roll_overlap.csv`, `scripts/aoi.R`, `tests/test_aoi.R`, `tests/test_placement_measure.py`, `research/rotation_placement.md`, `research/collection_history.md`, `CLAUDE.md`, `NEWS.md`, `README.Rmd`, `README.md`
 
