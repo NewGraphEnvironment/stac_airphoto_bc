@@ -31,6 +31,7 @@ import argparse
 import csv
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -57,6 +58,22 @@ SURVEYS_M = 300.0    # how far apart the two surveys can place one spot themselv
 MARGIN = 0.05        # how far one survey's score must stand clear to be used alone
 
 
+@dataclass(frozen=True)
+class Grid:
+    """What `measure()` searches: the constants above, unless a caller passes its own
+    (`rotation_screen-reference.py`, whose frames are 1.3 to 18.6 km across)."""
+    res_m: float
+    size: int
+    reach_m: float
+    same_m: float
+    bearings: tuple
+    scales: tuple
+
+
+def default_grid() -> Grid:
+    return Grid(RES_M, SIZE, REACH_M, SAME_M, BEARINGS, SCALES)
+
+
 def box_mean(a: np.ndarray, r: int) -> np.ndarray:
     """Mean over a (2r+1)-square window, zero beyond the edge."""
     c = np.pad(a, ((r + 1, r), (r + 1, r))).cumsum(0).cumsum(1)
@@ -72,10 +89,11 @@ def flatten(img: np.ndarray, mask: np.ndarray, r: int = 12) -> np.ndarray:
     return np.where(mask, np.clip((img - mean) / np.sqrt(var + 4.0), -3, 3), 0.0)
 
 
-def load(path: str) -> tuple:
-    """Flattened grey image and its mask on a `RES_M` grid, with its west and north edges."""
+def load(path: str, res_m: float | None = None) -> tuple:
+    """Flattened grey image and its mask on a `res_m` grid, with its west and north edges."""
+    res_m = res_m or RES_M
     with rasterio.open(path) as d:
-        h, w = round(d.height * d.res[1] / RES_M), round(d.width * d.res[0] / RES_M)
+        h, w = round(d.height * d.res[1] / res_m), round(d.width * d.res[0] / res_m)
         a = d.read(out_shape=(d.count, h, w), resampling=Resampling.average).astype(float)
         west, north = d.bounds.left, d.bounds.top
     mask = a[-1] > 250
@@ -88,8 +106,10 @@ def centre(path: str) -> tuple[float, float]:
     return (b.left + b.right) / 2, (b.bottom + b.top) / 2
 
 
-def mosaic(images, x: float, y: float) -> tuple:
-    """The images on one `SIZE`-square grid about x, y, each cell from the nearest centre."""
+def mosaic(images, x: float, y: float, grid: Grid | None = None) -> tuple:
+    """The images on one `size`-square grid about x, y, each cell from the nearest centre."""
+    g = grid or default_grid()
+    SIZE, RES_M = g.size, g.res_m
     out, near = np.zeros((SIZE, SIZE)), np.full((SIZE, SIZE), np.inf)
     west = (round(x / RES_M) - SIZE // 2) * RES_M
     north = (round(y / RES_M) + SIZE // 2) * RES_M
@@ -122,13 +142,15 @@ def turned(a: np.ndarray, m: np.ndarray, degrees: float, scale: float, side: int
     return np.where(ok, img, 0), ok
 
 
-def measure(film: tuple, ref: tuple) -> dict:
+def measure(film: tuple, ref: tuple, grid: Grid | None = None) -> dict:
     """The shift, scale and bearing change that lay `film` on `ref`, the best score at each
     quarter turn, and `score_elsewhere`: the best at the winning turn over `SAME_M` away.
 
     A score is the masked normalised correlation (Padfield), weighted down where the two
     share less than the whole film frame. It is computed by FFT on the mosaic's own grid:
     `SIZE` leaves room for the frame at `REACH_M`, so nothing wraps onto a shift tried."""
+    grid = grid or default_grid()
+    SIZE, RES_M, REACH_M, SAME_M = grid.size, grid.res_m, grid.reach_m, grid.same_m
     a, m, fw, fn = film
     r, rm, west, north = ref
     f = lambda z: np.fft.rfft2(z.astype(np.float32))
@@ -161,7 +183,7 @@ def measure(film: tuple, ref: tuple) -> dict:
 
     best, top = {}, {}
     for t in TURNS:
-        surfaces = {(b, c): at(t, b, c) for b in BEARINGS for c in SCALES}
+        surfaces = {(b, c): at(t, b, c) for b in grid.bearings for c in grid.scales}
         best[t] = max((peak(s) + key for key, s in surfaces.items()))
         top[t] = np.max(list(surfaces.values()), axis=0)
     turn = max(best, key=lambda t: best[t][0])
@@ -176,6 +198,13 @@ def measure(film: tuple, ref: tuple) -> dict:
             "score_elsewhere": elsewhere}
 
 
+def clear(r: dict) -> bool:
+    """Whether a row's winning turn and place beat every other by `MARGIN`. A turn or a place
+    `measure()` could not try (-1, too little overlap) was not beaten, so the row is not clear."""
+    others = [r[f"score_{t}"] for t in TURNS if t != r["turn"]] + [r["score_elsewhere"]]
+    return min(others) > -1 and r[f"score_{r['turn']}"] - max(others) >= MARGIN
+
+
 def confident(rows: list[dict]) -> bool:
     """Whether one frame's `SHIFT_SURVEY` row, the one `shifts()` uses, may be used: at the turn
     the frame is published at, and either a survey stands clear by `MARGIN` of every other turn
@@ -185,10 +214,6 @@ def confident(rows: list[dict]) -> bool:
     Two surveys that both stand clear have found the same ground if they are within
     `SURVEYS_M`: over frames 123 and 141 to 146 each is unmistakable, and they are 205 to
     237 m apart, which is the digital frames' own placement and no doubt about the match."""
-    def clear(r):
-        others = [r[f"score_{t}"] for t in TURNS if t != r["turn"]] + [r["score_elsewhere"]]
-        return r[f"score_{r['turn']}"] - max(others) >= MARGIN
-
     sure = [r for r in rows if clear(r)]
     ours = [r for r in rows if r["survey"] == SHIFT_SURVEY]
     use, within = (sure + ours, SURVEYS_M) if sure else (list(rows), SAME_M)

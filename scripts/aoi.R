@@ -224,28 +224,31 @@ aoi_rotation_needs_review <- function(film_roll, year) {
 #'
 #' Follows the roll **series**, not the decade (stac_orthophoto_bc research §14).
 #' A first rule set it by decade and the placement review proved it wrong for
-#' `bc5420`, `bc5440` and `bc5688`, 1970s rolls of the older series. Over the 70
+#' `bc5420`, `bc5440` and `bc5688`, 1970s rolls of the older series. Over the 71
 #' imported rolls and the 14 measured from their own overlap (#60, #81), with `bc4218` and
 #' `bc4234` from fly's table:
 #'
 #'   | series                             | 0  | 90 | 270 | default          |
 #'   |------------------------------------|----|----|-----|------------------|
 #'   | `bc4xxx`, 1964                     | 0  | 0  | 4   | 270              |
-#'   | `bc5xxx`, through 1974             | 11 | 0  | 0   | 0                |
+#'   | `bc5xxx`, through 1974             | 11 | 0  | 1   | 0                |
 #'   | `bc5xxx`, 1975-76                  | 3  | 2  | 0   | 90, review each  |
 #'   | every other (`bc7xxx` on, bcb, bcc)| 0  | 62 | 4   | 90               |
 #'
-#' The last row's default is known to be wrong for some rolls: `bcc72`, `bcc73` and `bcc74`
-#' (1972) and `bcb00003` (2000) are 270, and their own rows decide them. fly's table has
+#' Three defaults are known to be wrong for some rolls: `bcc72`, `bcc73` and `bcc74` (1972) and
+#' `bcb00003` (2000) are 270 where the last row says 90, `bc5255` (1967) is 270 where the first
+#' `bc5xxx` row says 0, and the 1975-76 row above splits. Their own rows decide them. fly's table has
 #' seven more at 270 (`bc7012`, `bc7049`, `bcc16`, `bcc23`, `bcc24`, `bcc87`, `bcc00116`),
-#' none in a window here. A roll still `assumed_by_series` can be one of these.
+#' none in a window here. Every roll published on `assumed_by_series` on 2026-12-30 was checked
+#' (`data-raw/rotation_screen_roll.csv`, #88); one a new window brings in can still be one of these.
 #'
 #' Anything else — a `bc5xxx` roll outside those years, a 1963 `bc4xxx` roll, a series this table has
 #' never seen — is `NA`, not a guess. `01_fetch.R` withholds a film frame left
 #' `NA` as `no_rotation_rule` (`aoi_rotation_withheld()`, #54), and stops the run
 #' if one is already published, rather than shipping it turned. A wrong
-#' default is a quarter or half turn, which shows only beside a frame already placed on the
-#' same ground (`scripts/cog_render-beside.py`).
+#' default is a quarter or half turn, which shows beside a frame already placed on the same
+#' ground (`scripts/cog_render-beside.py`) or beside the terrain (`scripts/cog_render-terrain.py`),
+#' never alone.
 aoi_rotation_default <- function(film_roll, year) {
   year <- as.integer(year)
   old  <- !is.na(film_roll) & grepl("^bc5[0-9]{3}$", film_roll)
