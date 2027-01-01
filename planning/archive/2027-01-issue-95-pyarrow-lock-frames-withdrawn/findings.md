@@ -61,3 +61,10 @@ still in the bucket with nothing linking to them.
 - Two parsers of one hand-kept file disagree on an unquoted comma, a stray quote or a no-break space (R's `read.csv()` and
   `trimws()`, Python's `csv` and `strip()`). One whole-line pattern used by both ended it, checked on 8,000 random files
 - `xargs -P 6 shasum >> one file` lost 1 line of 63,241. Checksum lists are written by one process now
+
+## Time limits and a busy machine (2027-01-01)
+
+- 01 for `morr_ff04` stopped after 3 hours when six local R workers did not connect within 125 s. `R_PARALLELLY_MAKENODEPSOCK_CONNECTTIMEOUT=600`
+  in the environment raises the limit with no change to a tracked script
+- One 6 h limit over 02 and 03 together cut 03 short at 76 minutes, because 02 took 4 h 44 min against 50 min in the last build. A
+  limit taken from the last build's times is too tight on a busy machine. The cut lost only time: 03 replaces a file only when its bytes differ

@@ -126,7 +126,7 @@ about twice that or more.
 - [x] `README.Rmd` and `README.md`: 20,903 photos, the badge (still 20,999), and the known issue reworded
 - [x] `CLAUDE.md`: counts, the withdrawn list, `stacs remove` in the registration section, the known issue;
       `research/collection_history.md` (the build) and `research/rotation_placement.md`
-- [ ] Review what changed since Phase 3, archive the planning files, open the pull request
+- [x] Review what changed since Phase 3, archive the planning files, open the pull request
 
 ## Owed at the end (reported, done after merge)
 
@@ -140,10 +140,10 @@ about twice that or more.
 
 ## Validation
 
-- [ ] Tests pass
-- [ ] `/code-check` clean (each commit, or once over the branch with `/code-check branch`)
-- [ ] PWF checkboxes match landed work
-- [ ] `/planning-archive` on completion
+- [x] Tests pass
+- [x] `/code-check` clean (each commit, or once over the branch with `/code-check branch`)
+- [x] PWF checkboxes match landed work
+- [x] `/planning-archive` on completion
 
 How each change is proved:
 
