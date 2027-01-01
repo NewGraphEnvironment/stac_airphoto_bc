@@ -110,11 +110,11 @@ upload.
       moved. The ledgers show 177 `withdrawn`, 48, 40 and 89, and no other frame changed outcome
 - [x] Move the 177 GeoTIFFs, COGs, item JSONs and receipts to `data/withdrawn/`, keeping their paths.
       The list comes from the ledger; stop unless it is 177 of each
-- [ ] `scripts/02_georef.R`, then `scripts/03_cog.py`: no COG written, 20,903 unchanged
-- [ ] `scripts/05_stac_register.py --require-all-published --out` to a scratch folder: 177 withdrawn, 20,903
+- [x] `scripts/02_georef.R`, then `scripts/03_cog.py`: no COG written, 20,903 unchanged
+- [x] `scripts/05_stac_register.py --require-all-published --out` to a scratch folder: 177 withdrawn, 20,903
       items, and items differ from those on disk only in the receipt checksum. Then the same into
       `data/stac`, and `scripts/stac_validate.py`
-- [ ] Compare with the snapshot: 177 of each file gone, no other COG checksum and no recipe id changed
+- [x] Compare with the snapshot: 177 of each file gone, no other COG checksum and no recipe id changed
 
 Machine times in the last build, with the Mac busy: 01 2 h 23 min, 02 50 min, 03 35 min, 05 17 min,
 validation 3 min. 05 runs twice here. The rewrite check took about 11 minutes for 10,100 frames, so expect

@@ -58,3 +58,7 @@
 - 03's first run was stopped at 76 minutes by this run's own 6 h limit over both stages. It had written nothing. 03, 05 into
   `data/_scratch95`, 05 into `data/stac`, the validation and the comparisons now run in one chain that stops at the first
   failure, started 07:43 UTC: `run_rest.sh`, `rest_times.txt`, `rest_end.txt`
+- Phase 4 done, 11:57 UTC on 2027-01-01 (the chain started 07:41). 03: 0 written, 20,903 unchanged (2 h 47 min). 05 into the
+  scratch folder and then `data/stac`: 20,903 items, 177 links lost (48, 40, 89), extent the same. Validation 20,903 of 20,903.
+  `compare.py` OK on both: 177 of each file gone, no COG moved, no recipe id moved, items differ only in the receipt's checksum
+- Next: merge main (PR #96), then review round 4

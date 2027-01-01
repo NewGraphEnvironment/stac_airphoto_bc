@@ -1,7 +1,7 @@
 # What the collection was built from, and how it got here
 
 **Verified:** as of the dates each line gives; moved from `CLAUDE.md` on 2026-12-21, with
-#23's count corrected to 10,100 and the three earlier backups added from a bucket listing · **Issues:** #13, #23, #36, #47, #52, #53, #54, #60, #62, #63, #67, #75, #87, #88 ·
+#23's count corrected to 10,100 and the three earlier backups added from a bucket listing · **Issues:** #13, #23, #36, #47, #52, #53, #54, #60, #62, #63, #67, #75, #87, #88, #93, #94, #95 ·
 **Produced by:** the ledgers (`data/select/<aoi>.csv`), the local item JSONs and the bucket,
 each read on the date its line names
 
@@ -65,6 +65,16 @@ counts that described it at the time. The current state, and the rules a run fol
   `assumed_by_series` to `reviewed` (`rotation_placement.md`). Against a sha256 list taken before the build, their two COGs,
   items and receipts are the only files of 63,241 that moved; none was added or removed. 11,519 frames on 228 rolls are now
   `assumed_by_series`. 01 took 2 h 23 min in three processes, 02 50 minutes, 03 35, 05 17 and the validation 3.
+- **#95**, built 2026-12-31 and 2027-01-01 on fly 0.24.3 from pipeline commit `535348664fcb`, not yet published: no frame
+  written again and 177 withdrawn, all of rolls `bc82049` (48), `bc82050` (40) and `bc89069` (89), which show other ground
+  than where they are published (#94). 21,080 items become 20,903, and the collection's bounding box and dates do not change.
+  The same build locks `pyarrow` 26.0.1, past GHSA-9v8h-qqgm-4m35, and stacs v0.7.0 (#93). Under that lock all 21,080 COGs
+  first rewrote byte for byte. Against a sha256 list taken before the build, those 177 frames' COGs, items and receipts are the only
+  files gone, `withdrawn_ids.txt` is the only one added, and no COG moved. Every receipt was rewritten, because it
+  records the lock's hash, so each item changed in its receipt's checksum and nowhere else. 11,342 frames on 225 rolls
+  are now `assumed_by_series`. On a busy machine the rewrite check took 3 h 42 min, 02 4 h 44 min, 03 2 h 47 min, 05 37
+  minutes and the validation 4. 01 took 3 h 9 min in three processes, and `morr_ff04` stopped there because its
+  download workers did not connect in time; alone it then took 2 h 48 min.
 
 ## Backups
 
