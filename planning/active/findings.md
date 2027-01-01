@@ -140,3 +140,11 @@ and `data-raw/placement_frame.csv`, with `published_frames()`, `Places` and `sur
 | `bcc995` | 18 | 3 | 18 | 0 | 0 | 2013: 18 | 262, 2013, 995; 209, 2013, 954 |
 
 "Lines" counts the flight lines among a roll's published frames.
+
+## Open work on a file this plan edits, read 2027-01-01 after the park
+
+#97 is open on `data-raw/rotation_screen-reference.py`: its `--rolls` path and its full run stop
+in `refuse_stray()`, because the committed tables hold rolls that are withdrawn or no longer
+assumed. This plan does not fix that and does not depend on it: the only path of that script
+it runs is `--frames` (Phase 6), which does not call `refuse_stray()`. Moving the helpers in
+Phase 2 must leave that refusal as it is, so #97 still describes the script afterwards.
