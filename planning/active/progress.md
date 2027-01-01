@@ -44,3 +44,7 @@
   The four finished ledgers match the snapshot row for row
 - `morr_ff04` re-run alone from 22:53 UTC on the same pipeline commit, with 10 minutes for workers to connect
   (`run_01_morr.sh`; `01_end.txt` when it ends). The first run's log is kept as `01_morr_ff04.failed1.log`
+- 01 done: `morr_ff04`'s re-run ended rc 0 at 01:40 UTC on 2027-01-01 (2 h 48 min). `ledger_compare.py` OK: 177 to `withdrawn`
+  (48, 40, 89), `bcd13305`'s two back to selected until 02, nothing else. The windows agree and all 35,220 frames are as in
+  the snapshot. 708 files moved to `data/withdrawn/`; 20,903 COGs left. 02 then 03 started 01:42 UTC (`run_02_03.sh`,
+  `0203_times.txt`, `0203_end.txt`)

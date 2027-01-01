@@ -104,11 +104,11 @@ In the stacs repository, on its own issue, branch and pull request.
 Started on a committed tree. The stages run one by one, never `scripts/run_pipeline.sh`, which ends in the
 upload.
 
-- [ ] `scripts/01_fetch.R` for every area, in three processes as in the last build
+- [x] `scripts/01_fetch.R` for every area, in three processes as in the last build
       (`neexdzii_kwa`; `morr_ff04`; the three southeast areas)
-- [ ] `scripts/window_agree-check.py --snapshot data/_pre95/window` passes: no footprint, bearing or COG tag
+- [x] `scripts/window_agree-check.py --snapshot data/_pre95/window` passes: no footprint, bearing or COG tag
       moved. The ledgers show 177 `withdrawn`, 48, 40 and 89, and no other frame changed outcome
-- [ ] Move the 177 GeoTIFFs, COGs, item JSONs and receipts to `data/withdrawn/`, keeping their paths.
+- [x] Move the 177 GeoTIFFs, COGs, item JSONs and receipts to `data/withdrawn/`, keeping their paths.
       The list comes from the ledger; stop unless it is 177 of each
 - [ ] `scripts/02_georef.R`, then `scripts/03_cog.py`: no COG written, 20,903 unchanged
 - [ ] `scripts/05_stac_register.py --require-all-published --out` to a scratch folder: 177 withdrawn, 20,903
