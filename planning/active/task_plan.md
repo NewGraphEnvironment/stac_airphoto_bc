@@ -122,9 +122,9 @@ about twice that or more.
 
 ## Phase 5: Records and the pull request
 
-- [ ] `NEWS.md`: what was withdrawn and why, and how a roll goes back
-- [ ] `README.Rmd` and `README.md`: 20,903 photos, the badge (still 20,999), and the known issue reworded
-- [ ] `CLAUDE.md`: counts, the withdrawn list, `stacs remove` in the registration section, the known issue;
+- [x] `NEWS.md`: what was withdrawn and why, and how a roll goes back
+- [x] `README.Rmd` and `README.md`: 20,903 photos, the badge (still 20,999), and the known issue reworded
+- [x] `CLAUDE.md`: counts, the withdrawn list, `stacs remove` in the registration section, the known issue;
       `research/collection_history.md` (the build) and `research/rotation_placement.md`
 - [ ] Review what changed since Phase 3, archive the planning files, open the pull request
 

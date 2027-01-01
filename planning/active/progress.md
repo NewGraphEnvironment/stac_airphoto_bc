@@ -62,3 +62,5 @@
   scratch folder and then `data/stac`: 20,903 items, 177 links lost (48, 40, 89), extent the same. Validation 20,903 of 20,903.
   `compare.py` OK on both: 177 of each file gone, no COG moved, no recipe id moved, items differ only in the receipt's checksum
 - Next: merge main (PR #96), then review round 4
+- Main merged (PR #96); the two conflicts were wording, both sides kept, and every printed `stacs remove` line takes `--host`.
+  348 Python tests and `tests/test_aoi.R` pass on the merged tree. The drafted records match the build. Review round 4 next
