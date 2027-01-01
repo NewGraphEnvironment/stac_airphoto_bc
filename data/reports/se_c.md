@@ -1,6 +1,6 @@
 # se_c — Southeast BC C
 
-Generated 2026-12-30
+Generated 2026-12-31
 
 ## Summary
 
@@ -76,6 +76,9 @@ Rejection reasons:
 - `footprint_misses_aoi` — sized, but the ground footprint does not reach
   the AOI. Expected: the window is buffered by 8 km precisely so no
   overlapping frame is missed, and most of that buffer does not overlap.
+- `withdrawn` — a frame on a roll listed in `data-raw/withdrawn_roll.csv`: it
+  shows other ground than where it would be published, so it is withheld, even
+  where it is already published, until the roll is placed (#94).
 - `no_bearing` — a film frame with no adjacent roll neighbour in the window,
   so fly draws its footprint axis-aligned. Its per-roll rotation would place
   the picture as though the aircraft flew due north, so it is withheld.

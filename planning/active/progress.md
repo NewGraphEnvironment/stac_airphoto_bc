@@ -53,3 +53,8 @@
   `scripts/run_pipeline.sh` and `scripts/06_catalogue_promote.sh` (the printed `register` text). In that merge every
   `stacs remove` line gains the same `--host` (`scripts/run_pipeline.sh`, `scripts/README.md` twice, `CLAUDE.md`); v0.7.0
   takes it
+- 02 done, rc 0, 01:40 to 06:25 UTC on 2027-01-01 (4 h 44 min, against 50 min last build: a busy Mac). 12,456 of `morr_ff04`'s
+  12,458 georeferenced, no GeoTIFF rewritten, manifest unchanged. The ledgers still differ from the snapshot only by the 177
+- 03's first run was stopped at 76 minutes by this run's own 6 h limit over both stages. It had written nothing. 03, 05 into
+  `data/_scratch95`, 05 into `data/stac`, the validation and the comparisons now run in one chain that stops at the first
+  failure, started 07:43 UTC: `run_rest.sh`, `rest_times.txt`, `rest_end.txt`
