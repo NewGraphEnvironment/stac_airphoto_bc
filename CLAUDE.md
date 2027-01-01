@@ -6,7 +6,6 @@ STAC pipeline for BC historical air photos — fetch, georef, COG, S3, STAC cata
 
 **Repository:** NewGraphEnvironment/stac_airphoto_bc
 **Primary Language:** R + Python (uv: `pyproject.toml` + `uv.lock`, run with `uv run`)
-**SRED:** NewGraphEnvironment/sred-2025-2026#22
 **Live:** [images.a11s.one/collections/stac-airphoto-bc](https://images.a11s.one/collections/stac-airphoto-bc)
 **Pages:** [newgraphenvironment.com/stac_airphoto_bc](https://www.newgraphenvironment.com/stac_airphoto_bc/)
 

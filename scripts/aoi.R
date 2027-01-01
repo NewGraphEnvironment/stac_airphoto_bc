@@ -177,7 +177,7 @@ aoi_check_footprint_cols <- function(fp) {
 #' Two of them say how a roll was scanned, and `aoi_rotation_table()` returns both
 #' together:
 #'
-#' - `data-raw/rotation_roll.csv`, imported from the private `stac_orthophoto_bc` repo
+#' - `data-raw/rotation_roll.csv`, imported from a separate validation repo
 #'   by `data-raw/tables_import-georef_validate.R`, where rolls were measured and
 #'   reviewed against provincial orthophotos;
 #' - `data-raw/rotation_roll_overlap.csv`, written by
@@ -222,7 +222,7 @@ aoi_rotation_needs_review <- function(film_roll, year) {
 
 #' The scanning rotation for a film roll nobody measured
 #'
-#' Follows the roll **series**, not the decade (stac_orthophoto_bc research §14).
+#' Follows the roll **series**, not the decade (the validation repo's research, §14).
 #' A first rule set it by decade and the placement review proved it wrong for
 #' `bc5420`, `bc5440` and `bc5688`, 1970s rolls of the older series. Over the 71
 #' imported rolls and the 14 measured from their own overlap (#60, #81), with `bc4218` and
@@ -1940,7 +1940,7 @@ aoi_dem_corner <- function() 10000
 #' with a DEM agrees on width to 0-2% for every sensor it can size, and 2012
 #' digital has no footprint at all without one; against orthophotos, film fitted at
 #' a scale of 0.909 as published and 1.000 with the DEM, closer on 45 of 50 paired
-#' frames (stac_orthophoto_bc, research sections 3 and 6a).
+#' frames (the validation repo's research, sections 3 and 6a).
 #'
 #' It moves selection, because footprints decide which frames are candidates. So
 #' it is on for every AOI at once, never for one region alone: a half-corrected

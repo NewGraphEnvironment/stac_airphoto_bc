@@ -3,7 +3,7 @@
 # Usage (from the repo root):
 #   Rscript data-raw/tables_import-georef_validate.R
 #
-# The rebuild needs two facts measured in the private `stac_orthophoto_bc` repo against
+# The rebuild needs two facts measured in a separate validation repo against
 # provincial orthophotos and the catalogue's published photogrammetric solutions:
 #
 #   data-raw/rotation_roll.csv     one row per film roll whose scanning rotation was
@@ -16,7 +16,7 @@
 # Reduced on purpose. The source tables carry reviewer notes and per-roll diagnostics that
 # stay private; what ships here is the value, where it came from, and the source commit,
 # so the rebuild is reproducible from this repo alone. Method and evidence:
-# stac_orthophoto_bc `research/georeferencing-validation.md`, sections 14 and 15.
+# that repo's `research/georeferencing-validation.md`, sections 14 and 15.
 #
 # Re-run when the source tables change. It refuses a dirty source tree, because the commit
 # it stamps would then not describe the bytes it read.
@@ -39,12 +39,12 @@ git <- function(...) {
 }
 
 if (!dir.exists(SRC_DIR)) {
-  stop("Source tables not found at ", SRC_DIR, " — clone stac_orthophoto_bc there.",
+  stop("Source tables not found at ", SRC_DIR, " — clone the validation repo there.",
        call. = FALSE)
 }
 dirty <- git("status", "--porcelain", "--", "data/georef_validate")
 if (length(dirty)) {
-  stop("stac_orthophoto_bc has uncommitted changes under data/georef_validate/, so the ",
+  stop("The validation repo has uncommitted changes under data/georef_validate/, so the ",
        "commit stamped on the import would not describe what was read:\n",
        paste(dirty, collapse = "\n"), call. = FALSE)
 }
@@ -191,7 +191,7 @@ write_with_header(placement_frame[, c("airp_id", "placement_source",
                   "data-raw/placement_frame.csv",
                   "Per-frame placement shift, EPSG:3005 metres east/north, applied after georeferencing, #23")
 
-message("Imported from stac_orthophoto_bc@", src_sha, ": ",
+message("Imported from the validation repo at ", src_sha, ": ",
         nrow(rotation_roll), " rolls (",
         paste(names(table(rotation_roll$rotation_source)),
               table(rotation_roll$rotation_source), collapse = ", "), "), ",
