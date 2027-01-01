@@ -22,11 +22,8 @@ require_receipt = true
 require = "thumbnail"
 
 [transport]
-# The STAC host, shared with stac_dem_bc's catalogue: same machine, database and loader.
-# MagicDNS name over the tailnet, root-only by design. If the tailnet is the
-# suspect, the DigitalOcean reserved IP is the same machine:
-#   stacs register --config stacs.toml --host <user>@<host> --mode all
-host = "root@geopro"
+# How stacs writes, over ssh to the STAC host. The host is not named here: each machine that
+# registers keeps its ssh target in STACS_HOST, and the commands pass it with --host.
 db = "stac"
 env_file = "/opt/geoserv/.env"
 workdir = "/opt/geoserv/scripts"
