@@ -48,3 +48,8 @@
   (48, 40, 89), `bcd13305`'s two back to selected until 02, nothing else. The windows agree and all 35,220 frames are as in
   the snapshot. 708 files moved to `data/withdrawn/`; 20,903 COGs left. 02 then 03 started 01:42 UTC (`run_02_03.sh`,
   `0203_times.txt`, `0203_end.txt`)
+- PR #96 merged to main during the build: the STAC host's ssh target is now `STACS_HOST`, passed with `--host`. It leaves the
+  lock alone but changes `scripts/`, so main is merged only AFTER 05 has written `data/stac` and validated. It conflicts in
+  `scripts/run_pipeline.sh` and `scripts/06_catalogue_promote.sh` (the printed `register` text). In that merge every
+  `stacs remove` line gains the same `--host` (`scripts/run_pipeline.sh`, `scripts/README.md` twice, `CLAUDE.md`); v0.7.0
+  takes it
