@@ -60,12 +60,12 @@ counts that described it at the time. The current state, and the rules a run fol
   the sync reads 20 of 20 frames byte-identical, among them frames of all six turned or moved rolls. The
   bucket holds 21,080 thumbnails, 69.7 GiB, and 06 re-run the same day: the snapshot holds all
   21,080 published ids (2026-12-29).
-- **#88**, built 2026-12-30 on fly 0.24.3 from pipeline commit `23897f9bd684`, not yet published: two frames written
+- **#88**, built 2026-12-30 on fly 0.24.3 from pipeline commit `23897f9bd684`, published 2027-01-01 as v1.6.0, with #95: two frames written
   again and none added. `bc5255` 203 and 204 (1967) turn a quarter turn, 0 to 270, and change label from
   `assumed_by_series` to `reviewed` (`rotation_placement.md`). Against a sha256 list taken before the build, their two COGs,
   items and receipts are the only files of 63,241 that moved; none was added or removed. 11,519 frames on 228 rolls are now
   `assumed_by_series`. 01 took 2 h 23 min in three processes, 02 50 minutes, 03 35, 05 17 and the validation 3.
-- **#95**, built 2026-12-31 and 2027-01-01 on fly 0.24.3 from pipeline commit `535348664fcb`, not yet published: no frame
+- **#95**, built 2026-12-31 and 2027-01-01 on fly 0.24.3 from pipeline commit `535348664fcb`, published 2027-01-01 as v1.6.0: no frame
   written again and 177 withdrawn, all of rolls `bc82049` (48), `bc82050` (40) and `bc89069` (89), which show other ground
   than where they are published (#94). 21,080 items become 20,903, and the collection's bounding box and dates do not change.
   The same build locks `pyarrow` 26.0.1, past GHSA-9v8h-qqgm-4m35, and stacs v0.7.0 (#93). Under that lock all 21,080 COGs
@@ -74,7 +74,12 @@ counts that described it at the time. The current state, and the rules a run fol
   records the lock's hash, so each item changed in its receipt's checksum and nowhere else. 11,342 frames on 225 rolls
   are now `assumed_by_series`. On a busy machine the rewrite check took 3 h 42 min, 02 4 h 44 min, 03 2 h 47 min (after a run stopped at 76 minutes by a time limit), 05 37
   minutes and the validation 4. 01 took 3 h 9 min in three processes, and `morr_ff04` stopped there because its
-  download workers did not connect in time; alone it then took 2 h 48 min.
+  download workers did not connect in time; alone it then took 2 h 48 min. The sync took 20 minutes with its validation and
+  backup, and uploaded #88's two COGs and every JSON. `stacs register --mode all` sent the 20,903 items, `stacs remove` took
+  out the 177, its first use here, and `stacs verify` reads 20,903 published, all registered with the published body, no orphans.
+  The render check after the sync reads 6 of 6 frames byte-identical, among them `bc5255` 203 and 204. The withdrawn
+  frames' 177 COGs, 177 items and 177 receipts still answer in the bucket, each at its old size. The bucket holds 21,080
+  thumbnails, 69.7 GiB, and 06 re-run the same day: the snapshot holds the 20,903 published ids (2027-01-01).
 
 ## Backups
 
@@ -94,6 +99,7 @@ collection and item JSONs from before each republish:
 | #52 | `backup/*20261217T212422*` |
 | #75 | `backup/*20261224T232938*` |
 | #87 | `backup/*20261228T211032*` |
+| #88 and #95 | `backup/*20270101T090441*` |
 
 ## Frames with no thumbnail URL
 

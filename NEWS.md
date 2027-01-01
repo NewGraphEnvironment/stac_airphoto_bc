@@ -1,6 +1,6 @@
 # stac_airphoto_bc
 
-## Unreleased
+## v1.6.0 (2027-01-01)
 
 - Every film roll published on an assumed rotation was checked against ground that owes nothing to the
   roll: 229 rolls, 11,521 frames. 225 are the right way up. `bc5255`'s two frames (1967) were a quarter
@@ -15,7 +15,9 @@
   listed, and a build still refuses to lose any other published frame (#94).
 - `pyarrow` is 26.0.1 in `uv.lock`, past a critical memory flaw in its Brotli decoder
   (GHSA-9v8h-qqgm-4m35); every Parquet file this pipeline reads is one it wrote (#93). `stacs` is
-  v0.7.0, whose new `stacs remove` takes withdrawn items out of the API.
+  v0.7.0, whose new `stacs remove` takes withdrawn items out of the API. Every COG rewrites byte for
+  byte under the new lock. Every receipt's `context.lockfile_sha256` is rewritten for it, and so every
+  item's receipt checksum; no recipe moves.
 
 ## v1.5.0 (2026-12-29)
 

@@ -26,6 +26,8 @@ Local, not tracked: `data/logs/rebuild95/`, and the snapshot taken before the bu
 
 ## Owed
 
+All done 2027-01-01: published as v1.6.0 (`research/collection_history.md`, #88 and #95).
+
 - The publish, on the owner's word. Look at the pictures of `bc5255` 203 and 204 first. Then sync,
       register every item, remove the 177 ids, and verify: 20,903 published and registered, no orphans.
       The render check then expects the published copies of 203 and 204 to match

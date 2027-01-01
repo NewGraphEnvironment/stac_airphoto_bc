@@ -18,7 +18,7 @@ STAC pipeline for BC historical air photos — fetch, georef, COG, S3, STAC cata
   window (basis `published`), so its selection holds MORR frames that miss the watershed.
   What each rebuild and publish did: `research/collection_history.md`
 - 69.7 GiB of thumbnails on S3 (`s3://stac-airphoto-bc`, 21,080 objects, measured
-  2026-12-29). Backups of `collection.json`, and from #23 on of every item JSON, are under
+  2027-01-01). Backups of `collection.json`, and from #23 on of every item JSON, are under
   `backup/`; `research/collection_history.md` lists them and what each rebuild did
 - Three rolls, 177 frames, are withdrawn until they are placed (#94): `data-raw/withdrawn_roll.csv`. Their
   COGs, items and receipts stay in the bucket with nothing linking to them, so the bucket holds more than the

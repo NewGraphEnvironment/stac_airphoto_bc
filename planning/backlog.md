@@ -51,7 +51,7 @@ counts them): run `/backlog-sweep` again, the backlog is not finished.
 | - [ ] 4 | #76 | 5: receipt follow-ups (2 issues) | **waiting** on a stacs release that maps crate's receipt mapping v1.2.0 or carries a raster fingerprint | C | — | opus |
 | - [x] 5 | #87 | 6, 7, 8, 9: frames drawn wrong, rebuilt and published once (4 issues) | done: https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/90 | A | — | fable then opus |
 | - [x] 6 | #88 | 10: rolls on an assumed rotation, against reliable ground (1 issue) | done: https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/92 | A | — | fable then opus |
-| - [ ] 7 | #95 | 11, 12: the pyarrow lock bump; 177 frames withdrawn, published once (2 issues) | open: start here | A | — | opus |
+| - [x] 7 | #95 | 11, 12: the pyarrow lock bump; 177 frames withdrawn, published once (2 issues) | done: https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/99 | A | — | opus |
 | - [ ] 8 | #91 | 13: frames that lie off the ground they show (1 issue) | open | A | 7 | fable then opus |
 
 ## Order
@@ -166,7 +166,7 @@ regenerates them. The move then rebuilds on every batch's change and publishes o
 
 ### 10. Rolls on an assumed rotation, against reliable ground
 
-- [x] Carried by move 6, #88 (merged in https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/92)
+- [x] Carried by move 6, #88 (merged in https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/92, published as v1.6.0)
 
 **Touches:** `data-raw/placement_measure-digital.py`, `data-raw/rotation_roll.csv`, `data-raw/placement_frame.csv`, `data-raw/rotation_roll_overlap.csv`, `scripts/aoi.R`, `tests/test_aoi.R`, `tests/test_placement_measure.py`, `research/rotation_placement.md`, `research/collection_history.md`, `CLAUDE.md`, `NEWS.md`, `README.Rmd`, `README.md`
 
@@ -181,7 +181,7 @@ Members: #88.
 
 ### 11. The pyarrow lock bump
 
-- [ ] Carried by move 7, #95
+- [x] Carried by move 7, #95 (merged in https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/99, published as v1.6.0)
 
 **Touches:** `uv.lock`, `NEWS.md`
 
@@ -195,7 +195,7 @@ into a scratch folder differs from the items on disk only in the receipt checksu
 
 ### 12. Withdraw 177 frames
 
-- [ ] Carried by move 7, #95
+- [x] Carried by move 7, #95 (merged in https://github.com/NewGraphEnvironment/stac_airphoto_bc/pull/99, published as v1.6.0)
 
 **Touches:** `scripts/aoi.R`, `scripts/01_fetch.R`, `scripts/05_stac_register.py`, `scripts/README.md`, a new `data-raw/withdrawn_roll.csv`, `tests/test_aoi.R`, a new `tests/test_stac_register.py`, `tests/test_stacs_config.py`, `pyproject.toml`, `uv.lock`, `README.Rmd`, `README.md`, `CLAUDE.md`, `research/collection_history.md`, `research/rotation_placement.md`, `NEWS.md`
 

@@ -40,6 +40,8 @@ These readings are the session's, not a person's.
 
 ## Owed
 
+All done 2027-01-01: published as v1.6.0 (`research/collection_history.md`, #88 and #95).
+
 - If a value was set in the private orthophoto catalogue's table, its pull request merges
       first or together with this one, by merge commit
 - If frames changed, the publish, by the owner: look at the pictures first, and do not sync if
