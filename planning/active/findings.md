@@ -1,0 +1,142 @@
+# Findings — Published frames that lie off the ground they show: three whole rolls, and others by 0.5 to 3.6 km (#91)
+
+## Issue context
+
+**If done:** every frame listed here lies on the ground it shows, and the three withdrawn rolls can be published again. **If never:** the 177 frames of those rolls stay out of the collection, and others stay published 0.5 to 3.6 km from their ground.
+
+This issue is the placing. Withdrawing the 177 frames meanwhile is #94, carried by #95. This is move 8 in `planning/backlog.md` and starts after #95 merges, since a roll placed here is put back by taking it off the list #94 adds.
+
+Found while checking every roll on an assumed rotation (#88). None of this is a rotation: turning these frames does not help.
+
+## Three rolls that show another place
+
+Every frame drawn of them, beside the terrain and the Freshwater Atlas, fits at no turn. The four 1982 frames tried matched no digital frame within 4 km at any bearing.
+
+| roll | flown | published frames | drawn | what gives it away |
+|---|---|---:|---:|---|
+| `bc82049` | 1982 | 48 | 9 | an open pit, a plant and a tailings pond; a town and a highway; none mapped there |
+| `bc82050` | 1982 | 40 | 8 | a shoreline running east-west where the mapped lake runs north-east |
+| `bc89069` | 1989 | 89 | 10 | a wide braided river where creeks are mapped; frame 112 should be open lake and shows a glacier |
+
+The catalogue's positions for them look wrong for the whole roll. 16 `bc89069` frames also keep their black film collar (#78).
+
+**Decided by the owner, 2026-12-30:** the 177 frames are withdrawn until they are placed (#94). A roll goes back once its frames lie on their own ground.
+
+## Right way up, but off their ground
+
+By eye: `bc7824` (23 frames) drifts along the roll, from about 0.5 km at frame 145 to about 3.6 km at 155. `bcb90064` (26 frames), `bcc95057` 150 (over half a frame) and some of `bcc1036` are displaced too.
+
+Named before, scored again on 2026-12-30: `bc7483` 268 and 274 are 1.0 and 1.2 km off. `bc7328` 239 (about 1.4 km) and `bc7434` 124 (about 1.7 km) match, but do not stand clear of a second place, so their shifts are not to be used as they are.
+
+40 frames of the up to three scored on each roll stand clear more than 500 m from their catalogue position (median over all clear matches: 211 m):
+
+| frame | distance by survey (m) |
+|---|---|
+| `bc5302` 196 | 2013: 1040 |
+| `bc5303` 28 | 2013: 1004 |
+| `bc5307` 211 | 2013: 644 |
+| `bc5307` 212 | 2013: 550 |
+| `bc5309` 26 | 2013: 774 |
+| `bc5481` 199 | 2013: 1309 |
+| `bc7327` 263 | 2013: 749 |
+| `bc7483` 260 | 2012: 720 |
+| `bc7483` 268 | 2012: 995 |
+| `bc77034` 167 | film: 839 |
+| `bc77034` 174 | film: 1685 |
+| `bc7746` 112 | 2013: 1550 |
+| `bc7746` 130 | 2013: 535 |
+| `bc7746` 161 | 2013: 530 |
+| `bc7747` 70 | 2013: 541 |
+| `bc7796` 102 | 2013: 1725, 2019: 1635 |
+| `bc7796` 137 | 2012: 1263 |
+| `bc78099` 205 | 2013: 850 |
+| `bc79173` 121 | 2013: 1413 |
+| `bc80108` 76 | film: 848 |
+| `bc82035` 114 | film: 1967 |
+| `bc84041` 216 | 2012: 565 |
+| `bc89041` 269 | 2012: 1147 |
+| `bc89062` 230 | 2012: 521 |
+| `bcb90062` 245 | 2013: 1149 |
+| `bcb90063` 4 | 2013: 533 |
+| `bcb90099` 123 | 2012: 1007 |
+| `bcb90099` 149 | 2012: 914 |
+| `bcb90099` 171 | 2012: 774 |
+| `bcc1041` 239 | 2013: 652 |
+| `bcc687` 190 | 2013: 582 |
+| `bcc837` 146 | film: 925 |
+| `bcc90046` 170 | 2013: 549 |
+| `bcc90047` 18 | 2013: 732 |
+| `bcc90047` 22 | 2013: 735 |
+| `bcc93066` 1 | film: 2482 |
+| `bcc992` 218 | 2013: 780 |
+| `bcc992` 219 | 2013: 739 |
+| `bcc995` 209 | 2013: 954 |
+| `bcc995` 262 | 2013: 995 |
+
+Shifts, scores and references: `data-raw/rotation_screen.csv`; readings by eye: `data-raw/rotation_screen_eye.csv`.
+
+## What a correction needs
+
+Every frame on each affected flight line, not only the ones scored, as `bc5688` had in #82: `data-raw/placement_measure-digital.py` measures a roll, and `confident()` says which frames may take their own shift. For the three misplaced rolls the true ground has to be found first.
+
+
+## Exploration, 2027-01-01
+
+Counted from `data/window/*.parquet`, `data/catalogue/published.parquet`, `data-raw/rotation_screen.csv`
+and `data-raw/placement_frame.csv`, with `published_frames()`, `Places` and `surveys()` of
+`data-raw/rotation_screen-reference.py` (a digital reference within 1,500 m, as its `LIMIT`).
+
+- 277 rows of the screen stand clear at the published turn; the median shift is 211 m. By size:
+  92 under 150 m, 94 from 150 to 300 m, 50 from 300 to 500 m, 41 over 500 m (40 frames on 29
+  rolls; one frame is clear over 500 m on two surveys).
+- The 35 rolls hold 1,394 published frames; 1,244 have a digital frame within 1,500 m, on
+  1,347 frame-and-survey pairs.
+- The screen's full run scored 656 pairs in 5,505 s on 5 workers
+  (`data/logs/rotation_screen/20261230T050345Z/progress.log`).
+- Of the 35 rolls, six have every frame in `data-raw/placement_frame.csv`, all as `none`:
+  `bc7746`, `bc7796`, `bc84041`, `bcb90062`, `bc7824`, `bcb90064`. The other 29 are in no row.
+- `scripts/01_fetch.R` joins `aoi_placement_table()` by `airp_id` and gives a frame with no row
+  `none`, 0, 0. Nothing else reads the placement table: 02, 03 and 05 read the window.
+- `placement_measure-digital.py`'s `REACH_M` is 2,500 m; #91 reads `bc7824` 155 as about 3.6 km off.
+- `shifts()` refuses a line with fewer than three confident frames; several of the 29 rolls
+  have two or three published frames in all (`bcc992` 2, `bc5481` 3).
+
+| roll | published | lines | with a digital reference | film only | none | digital surveys (frames) | scored clear over 500 m: frame, survey, m |
+|---|---:|---:|---:|---:|---:|---|---|
+| `bc5302` | 101 | 5 | 88 | 7 | 6 | 2013: 88 | 196, 2013, 1040 |
+| `bc5303` | 37 | 4 | 32 | 0 | 5 | 2013: 32 | 28, 2013, 1004 |
+| `bc5307` | 6 | 2 | 4 | 0 | 2 | 2013: 4 | 212, 2013, 550; 211, 2013, 644 |
+| `bc5309` | 67 | 4 | 59 | 5 | 3 | 2013: 59 | 26, 2013, 774 |
+| `bc5481` | 3 | 2 | 3 | 0 | 0 | 2013: 3 | 199, 2013, 1309 |
+| `bc7327` | 95 | 2 | 95 | 0 | 0 | 2013: 95 | 263, 2013, 749 |
+| `bc7328` | 236 | 6 | 231 | 3 | 2 | 2013: 231 | by eye |
+| `bc7434` | 10 | 3 | 0 | 10 | 0 | none | by eye |
+| `bc7483` | 17 | 2 | 17 | 0 | 0 | 2012: 17 | 268, 2012, 995; 260, 2012, 720 |
+| `bc77034` | 10 | 2 | 0 | 7 | 3 | none | 174, film, 1685; 167, film, 839 |
+| `bc7746` | 50 | 2 | 50 | 0 | 0 | 2013: 45, 2012: 12 | 112, 2013, 1550; 161, 2013, 530; 130, 2013, 535 |
+| `bc7747` | 29 | 2 | 29 | 0 | 0 | 2013: 29 | 70, 2013, 541 |
+| `bc7796` | 57 | 4 | 53 | 4 | 0 | 2019: 20, 2013: 37, 2012: 26 | 102, 2013, 1725 and 2019, 1635; 137, 2012, 1263 |
+| `bc78099` | 47 | 3 | 42 | 0 | 5 | 2013: 42 | 205, 2013, 850 |
+| `bc7824` | 23 | 1 | 23 | 0 | 0 | 2012: 22, 2019: 2, 2013: 6 | by eye |
+| `bc79173` | 11 | 2 | 10 | 1 | 0 | 2013: 10 | 121, 2013, 1413 |
+| `bc80108` | 6 | 2 | 0 | 3 | 3 | none | 76, film, 848 |
+| `bc82035` | 9 | 3 | 0 | 1 | 8 | none | 114, film, 1967 |
+| `bc84041` | 6 | 2 | 4 | 2 | 0 | 2012: 4 | 216, 2012, 565 |
+| `bc89041` | 47 | 6 | 39 | 3 | 5 | 2013: 20, 2012: 22 | 269, 2012, 1147 |
+| `bc89062` | 11 | 1 | 4 | 2 | 5 | 2012: 4 | 230, 2012, 521 |
+| `bcb90062` | 77 | 3 | 59 | 18 | 0 | 2012: 50, 2019: 3, 2013: 24 | 245, 2013, 1149 |
+| `bcb90063` | 33 | 4 | 31 | 2 | 0 | 2013: 23, 2012: 21 | 4, 2013, 533 |
+| `bcb90064` | 26 | 2 | 26 | 0 | 0 | 2013: 17, 2012: 18 | by eye |
+| `bcb90099` | 94 | 4 | 77 | 14 | 3 | 2013: 25, 2012: 68 | 149, 2012, 914; 123, 2012, 1007; 171, 2012, 774 |
+| `bcc1036` | 100 | 7 | 97 | 3 | 0 | 2013: 97 | by eye |
+| `bcc1041` | 33 | 2 | 29 | 4 | 0 | 2013: 29 | 239, 2013, 652 |
+| `bcc687` | 21 | 2 | 18 | 2 | 1 | 2013: 18 | 190, 2013, 582 |
+| `bcc837` | 3 | 1 | 0 | 2 | 1 | none | 146, film, 925 |
+| `bcc90046` | 6 | 1 | 5 | 1 | 0 | 2013: 5 | 170, 2013, 549 |
+| `bcc90047` | 11 | 2 | 8 | 2 | 1 | 2013: 8 | 22, 2013, 735; 18, 2013, 732 |
+| `bcc93066` | 1 | 1 | 0 | 1 | 0 | none | 1, film, 2482 |
+| `bcc95057` | 91 | 3 | 91 | 0 | 0 | 2013: 91 | by eye |
+| `bcc992` | 2 | 1 | 2 | 0 | 0 | 2013: 2 | 218, 2013, 780; 219, 2013, 739 |
+| `bcc995` | 18 | 3 | 18 | 0 | 0 | 2013: 18 | 262, 2013, 995; 209, 2013, 954 |
+
+"Lines" counts the flight lines among a roll's published frames.
