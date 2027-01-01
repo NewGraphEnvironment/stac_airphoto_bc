@@ -72,7 +72,7 @@ counts that described it at the time. The current state, and the rules a run fol
   first rewrote byte for byte. Against a sha256 list taken before the build, those 177 frames' COGs, items and receipts are the only
   files gone, `withdrawn_ids.txt` is the only one added, and no COG moved. Every receipt was rewritten, because it
   records the lock's hash, so each item changed in its receipt's checksum and nowhere else. 11,342 frames on 225 rolls
-  are now `assumed_by_series`. On a busy machine the rewrite check took 3 h 42 min, 02 4 h 44 min, 03 2 h 47 min, 05 37
+  are now `assumed_by_series`. On a busy machine the rewrite check took 3 h 42 min, 02 4 h 44 min, 03 2 h 47 min (after a run stopped at 76 minutes by a time limit), 05 37
   minutes and the validation 4. 01 took 3 h 9 min in three processes, and `morr_ff04` stopped there because its
   download workers did not connect in time; alone it then took 2 h 48 min.
 

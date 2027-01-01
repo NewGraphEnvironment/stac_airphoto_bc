@@ -64,3 +64,5 @@
 - Next: merge main (PR #96), then review round 4
 - Main merged (PR #96); the two conflicts were wording, both sides kept, and every printed `stacs remove` line takes `--host`.
   348 Python tests and `tests/test_aoi.R` pass on the merged tree. The drafted records match the build. Review round 4 next
+- Review round 4, an enumeration since round 3 (43 sentences and numbers, 22 places with a `stacs` command, 28 copies of a changed
+  fact, 55 locked packages, 6 passages of `index.html`): 2 findings, both wrong statements in `research/`, fixed. No code defect

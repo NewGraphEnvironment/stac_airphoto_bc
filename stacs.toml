@@ -1,4 +1,4 @@
-# This catalogue, declared for stacs (#42). stacs register, verify and audit read it with
+# This catalogue, declared for stacs (#42). stacs register, remove, verify and audit read it with
 # `--config stacs.toml`; the commands to run are in CLAUDE.md and scripts/README.md.
 #
 # The catalogue values also live in scripts/05_stac_register.py -- the collection id in
