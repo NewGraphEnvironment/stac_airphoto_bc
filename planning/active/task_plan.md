@@ -54,8 +54,16 @@ By the owner, 2027-01-01:
   rolls the imported table holds as `none`, this repo's table overrules it, and the private
   table goes on saying `none` for those 239 frames.
 - **A flight line is corrected when one of its clearly matched frames is more than 500 m off.**
-  Every frame on such a line then moves; lines under the bar are left alone. Two cases this
-  leaves open are under "Open decisions".
+  Every frame on such a line then moves; lines under the bar are left alone.
+- **On a corrected line, a frame with no clear match of its own follows its line's steady
+  change**, between measured frames and past them (answered after the Plan review, which
+  raised it). A frame past the last measured one moves on trust: on `bc7824` that is about
+  310 m for each frame number past it.
+- **On a line over the bar with only one or two clear matches, or matches that scatter more
+  than 300 m about a steady change, each clearly matched frame moves by its own shift and the
+  line's other frames stay and are listed** (answered after the Plan review). A moved frame can
+  then sit 0.5 km or more from an unmoved neighbour on its line. The plan as first approved
+  left a scattered line whole; this answer replaces that.
 
 By the plan (mechanism), each with its reason:
 
@@ -82,19 +90,6 @@ By the plan (mechanism), each with its reason:
 - **The item vocabulary does not change**: `correlator` for a frame's own shift, `roll_model`
   for its line's.
 - **The publish is the owner's**, after the merge, as in moves 5 and 7.
-
-## Open decisions
-
-1. **On a corrected line, what happens to a frame with no clear match of its own?** At least 109 such frames have no digital frame near them, 47 between measured frames and 62 past the last one; frames with only a weak match add to that once measured.
-   - (a) Recommended: it follows its line's steady change, between measured frames and past them. Neighbours stay joined. A frame past the last measured one moves on trust: on `bc7824` that is about 310 m for each frame number past it. Undone only by a later rebuild and publish.
-   - (b) between measured frames it follows the line; past the last measured frame it takes that frame's shift. A smaller move on trust, and on a line that drifts it falls short by the drift. Undone only by a later rebuild and publish.
-   - (c) between measured frames it follows the line; past the last measured frame it stays and is listed. A moved frame then sits 0.5 km or more from the unmoved neighbour at the line's end.
-   If not answered: every such frame follows its line's steady change, as (a).
-2. **A line has a frame over 500 m off, but only one or two clear matches, or matches that scatter more than 300 m about a steady change. What moves?** How many lines this touches is known only once they are measured.
-   - (a) Recommended: each clearly matched frame moves by its own shift, and the line's other frames stay and are listed. A moved frame can then sit 0.5 km or more from an unmoved neighbour on its line. Undone only by a later rebuild and publish.
-   - (b) the whole line moves by the average of its matched shifts, with nothing to check that against. Undone only by a later rebuild and publish.
-   - (c) the whole line stays and is listed. Nothing moves on thin evidence, and its matched frames stay published over 500 m off.
-   If not answered: each clearly matched frame moves and the rest of the line stays, as (a).
 
 ## The rules, written out
 
@@ -123,9 +118,10 @@ only in part.
   another turn refuses the line by name. On a corrected line with three or more confident
   frames whose shifts lie within 300 m of their straight-line change along the line, each
   confident frame takes its own shift (`correlator`) and every other frame of the line,
-  whether it has no row on that survey, no reference, or no confident match, is placed by open
-  decision 1 (`roll_model`). A corrected line with fewer than three confident frames, or with
-  one more than 300 m off that change, is placed by open decision 2. The bar is an argument so
+  whether it has no row on that survey, no reference, or no confident match, takes the line's
+  change at its frame number, between the confident frames and past them (`roll_model`). A corrected line with fewer than three confident frames, or with
+  one more than 300 m off that change, moves only its confident frames, each by its own shift
+  (`correlator`); its other frames get no row and are printed as left. The bar is an argument so
   the counts at 300 m and at every confident frame need no edit to the constant.
 - **Order.** `placement_digital.csv`: the 15 columns it has, then `film_roll`,
   `flight_line_segment_id`, `reach_m`; rows by roll, frame number, survey, with `bc5688`'s 62
@@ -159,7 +155,7 @@ existing test.
       `test_shifts_keep_a_confident_frame_and_put_the_rest_on_their_line` and
       `test_shifts_refuse_a_line_with_too_few_or_turned_frames` are rewritten for lines read
       from the rows (they patch `LINES` today); a turned confident frame still refuses, and too
-      few follows open decision 2. `test_the_committed_corrections_come_from_the_committed_table`
+      few no longer refuses: the confident frames move and the rest are left. `test_the_committed_corrections_come_from_the_committed_table`
       is rewritten by `airp_id` and holds `bc5688`'s 31 rows to the byte.
       `test_the_committed_table_calls_a_frame_confident_by_the_rule` covers `bc5688`'s 62 rows
       only: for a new roll the column is the run's own answer, and worked out again from
@@ -168,8 +164,8 @@ existing test.
       only, each survey year apart; the grid follows the frame's width; the rim; a winning
       score of -1; one survey alone confident when it stands clear; a frame with no reference
       has its one row; the line's survey and its tie; the bar, and `off_m` as an argument; a
-      corrected line's confident frames and its other frames, under each open decision's
-      default; two rolls sharing frame numbers stay apart
+      corrected line's confident frames and its other frames, between and past the confident
+      ones; a line with too few or too scattered matches moves only its confident frames; two rolls sharing frame numbers stay apart
 - [ ] Move `published_frames()`, `Places`, `surveys()`, `LIMIT`, `grid_for()` and
       `frame_jobs()` into `data-raw/placement_measure-digital.py`, film kind kept;
       `data-raw/rotation_screen-reference.py` keeps those names bound to them.
@@ -227,8 +223,7 @@ On the machine that holds `data/raw` and `data/stac`. Commit first, and edit not
       bcb90099 bcc1036 bcc1041 bcc687 bcc90046 bcc90047 bcc95057 bcc992 bcc995`. Then `bc7824`
       in a run of its own at `--reach-m 4500`. Time each with `date -u` at the start and the end
 - [ ] Count, from the table: frames, frames with no reference, confident frames, and the lines
-      and published frames that move at each bar (300 m, 500 m, every confident frame), under
-      each open decision's answer. The 500 m count is the one applied; the others go in the
+      and published frames that move at each bar (300 m, 500 m, every confident frame). The 500 m count is the one applied; the others go in the
       record beside it
 - [ ] The refactor gives the screen's answers: each of the 34 listed frames that has a digital
       reference (35 rows; the other six of the 40 were scored on film, on rolls this move
@@ -237,8 +232,9 @@ On the machine that holds `data/raw` and `data/stac`. Commit first, and edit not
       is not corrected, with the reason
 - [ ] Report, per corrected line: its survey, how far a second confident survey puts its
       frames where there is one, the most a confident frame lies off the line's change
-      (`bc5688`: 109 m), how many frames are placed by each open decision, and how many lie
-      past the last measured frame. Say which lines have one survey only: for those the
+      (`bc5688`: 109 m), how many frames take the line's change, how many of those lie past
+      the last measured frame, and how many frames are left on lines with too few or too
+      scattered matches. Say which lines have one survey only: for those the
       pictures in Phase 6 are the only check that owes nothing to that survey, and dropping a
       line after them means another run of 01
 - [ ] `--shifts`, then commit both tables with the measured counts in the message
