@@ -354,6 +354,45 @@ aoi_rotation_withheld <- function(media, rotation, airp_id, published_ids) {
     !(as.character(airp_id) %in% published_ids)
 }
 
+#' Film rolls withdrawn from the collection until they are placed (#94)
+#'
+#' `data-raw/withdrawn_roll.csv`, one row per roll, kept by hand. A frame on one is
+#' withheld even where it is already published, and `05_stac_register.py` drops exactly
+#' those frames' links from the collection. Refused when absent or malformed: a roll
+#' misread here would be built again, and only 05 would stop, hours later. So the roll is
+#' taken by a pattern each line must match whole, the same one `load_withdrawn_rolls()`
+#' uses in 05, and not by `read.csv()`, which reads a comma or a quote too many as other
+#' rows. A list with no rows is a list of none.
+aoi_withdrawn_rolls <- function(path = "data-raw/withdrawn_roll.csv") {
+  if (!file.exists(path)) {
+    stop("Withdrawn-roll list not found: ", path, call. = FALSE)
+  }
+  lines <- readLines(path, warn = FALSE)
+  bom <- "^\xef\xbb\xbf"  # the byte order mark Excel writes, first in the file or a character
+  if (length(lines)) lines[1] <- sub(bom, "", lines[1], useBytes = TRUE)
+  lines <- lines[!grepl("^#|^[ \t]*$", lines, perl = TRUE, useBytes = TRUE)]
+  if (!length(lines) || gsub('"', "", lines[1], fixed = TRUE) != "film_roll,reason,issue,date") {
+    stop(path, " does not start with the header film_roll,reason,issue,date", call. = FALSE)
+  }
+  field <- '("([^"]|"")*"|[^",#]*)'
+  row <- paste0('^("?)([a-z]+[0-9]+)\\1(,', field, "){3}$")
+  bad <- !grepl(row, lines[-1], perl = TRUE, useBytes = TRUE)
+  if (any(bad)) {
+    stop(path, ": ", sum(bad), " line(s) are not a roll, a reason, an issue and a date, e.g. ",
+         lines[-1][bad][1], "\nA roll is letters then digits, with no space. Quote the whole ",
+         "of a reason that holds a comma, a quote or a #.", call. = FALSE)
+  }
+  roll <- sub(row, "\\2", lines[-1], perl = TRUE, useBytes = TRUE)
+  if (anyDuplicated(roll)) {
+    stop(path, ": listed twice: ", paste(unique(roll[duplicated(roll)]), collapse = ", "),
+         call. = FALSE)
+  }
+  roll
+}
+
+#' Which frames are on a withdrawn roll
+aoi_withdrawn <- function(film_roll, rolls) !is.na(film_roll) & film_roll %in% rolls
+
 #' Which fly and which commit of this pipeline produced a run (#30)
 #'
 #' Stamped on every window row by `01_fetch.R`, carried into the COG tags by
@@ -456,7 +495,8 @@ aoi_live_item_ids <- function(url = aoi_collection_url()) {
 
 #' Refuse a published-id snapshot that is not the live collection's (#37)
 #'
-#' `01_fetch.R` selects footprint overlap union published, and reads "published"
+#' `01_fetch.R` selects footprint overlap union published, less the withdrawn rolls
+#' (#94), and reads "published"
 #' from the snapshot. One that is behind the live collection drops a published
 #' frame whose footprint moved off its AOI, and only 05's `--require-all-published`
 #' would notice, hours later. So the two id sets must be equal before any
@@ -1883,7 +1923,8 @@ aoi_fetch_buffer <- function() 8000
 #'   3621 * 1.12 * sqrt(2) = 5,736 m
 #'
 #' That was 6,000, and it assumed every selected frame sits near the AOI. Since
-#' #23 selects the union — every published frame in the window is rebuilt — a
+#' #23 selects the union — every published frame in the window, but a withdrawn
+#' roll's (#94), is rebuilt — a
 #' selected frame can sit anywhere in the 8 km window, and on `se_a` seven of
 #' them reached 2,008 m past a 6,000 m margin (measured 2026-09-26, fly 0.15.0).
 #' 10,000 covers 5,736 + 2,008 with about 25% to spare. The check is not this
@@ -2038,7 +2079,7 @@ aoi_centroids_as_sf <- function(x) {
 # outcome. The counts must reconcile to the window, which is what makes
 # "what selection rejected and why" answerable rather than asserted.
 aoi_reasons <- function() {
-  c("selected", "no_footprint", "footprint_misses_aoi", "no_bearing",
+  c("selected", "no_footprint", "footprint_misses_aoi", "withdrawn", "no_bearing",
     "no_rotation_rule", "no_thumbnail_url", "fetch_failed", "georef_failed")
 }
 
@@ -2345,6 +2386,9 @@ aoi_report_write <- function(ledger, id) {
     paste0("  the AOI. Expected: the window is buffered by ",
            aoi_fetch_buffer() / 1000, " km precisely so no"),
     "  overlapping frame is missed, and most of that buffer does not overlap.",
+    "- `withdrawn` — a frame on a roll listed in `data-raw/withdrawn_roll.csv`: it",
+    "  shows other ground than where it would be published, so it is withheld, even",
+    "  where it is already published, until the roll is placed (#94).",
     "- `no_bearing` — a film frame with no adjacent roll neighbour in the window,",
     "  so fly draws its footprint axis-aligned. Its per-roll rotation would place",
     "  the picture as though the aircraft flew due north, so it is withheld.",

@@ -6,8 +6,16 @@
   roll: 229 rolls, 11,521 frames. 225 are the right way up. `bc5255`'s two frames (1967) were a quarter
   turn out and are rebuilt at 270, `reviewed`, set by eye against a mapped lake. The other rolls keep
   their `assumed_by_series` label (#88).
-- Known and not corrected here: the 177 frames of `bc82049`, `bc82050` and `bc89069` show other ground
-  than where they are published, since the catalogue's positions for them look wrong (#91).
+- 177 frames are withdrawn, and the collection holds 20,903: all of rolls `bc82049` (48), `bc82050` (40) and
+  `bc89069` (89) in the Morice floodplain, flown in 1982 and 1989. They show other ground than where
+  they were published, since the catalogue's positions for them look wrong. Their COGs, items and
+  receipts stay in the bucket at the same addresses, with nothing linking to them, and a roll comes
+  back once it is placed (#91, #94).
+- `data-raw/withdrawn_roll.csv` lists the withdrawn rolls. No build publishes a roll while it is
+  listed, and a build still refuses to lose any other published frame (#94).
+- `pyarrow` is 26.0.1 in `uv.lock`, past a critical memory flaw in its Brotli decoder
+  (GHSA-9v8h-qqgm-4m35); every Parquet file this pipeline reads is one it wrote (#93). `stacs` is
+  v0.7.0, whose new `stacs remove` takes withdrawn items out of the API.
 
 ## v1.5.0 (2026-12-29)
 

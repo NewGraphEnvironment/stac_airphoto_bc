@@ -1,6 +1,6 @@
 # Rotation and placement: what is assumed, and why
 
-**Verified:** as of the dates in the text; moved from `CLAUDE.md` on 2026-12-21, the overlap measurement added 2026-12-24 and extended to 17 more rolls 2026-12-28, with `bc5688`'s placement; the 229 rolls on a default checked 2026-12-30 · **Issues:** #23, #54, #60, #67, #75, #81, #82, #87, #88, #91 ·
+**Verified:** as of the dates in the text; moved from `CLAUDE.md` on 2026-12-21, the overlap measurement added 2026-12-24 and extended to 17 more rolls 2026-12-28, with `bc5688`'s placement; the 229 rolls on a default checked 2026-12-30 · **Issues:** #23, #54, #60, #67, #75, #81, #82, #87, #88, #91, #94 ·
 **Produced by:** `scripts/aoi.R` (`aoi_rotation_default()`), `data-raw/rotation_roll.csv`, `data-raw/placement_frame.csv`, `data-raw/rotation_calibrate-overlap.R` and the three `data-raw/rotation_roll_overlap*.csv` files it writes, `data-raw/placement_measure-digital.py` and its two `data-raw/placement_digital*.csv`
 
 Why a frame's rotation is a per-roll value rather than derived per frame, what the series default assumes, where placement is extrapolated, and why the window carries roll neighbours. `CLAUDE.md` keeps the rules (Known issues, Item properties and COG tags).
@@ -162,6 +162,8 @@ a lake's shape has no symmetry.
   decide it. `reviewed`, set by the owner. After the rebuild, the road in 203 lies on
   the same road in a 2018 digital frame (`2307124`).
 - **`bc82049`, `bc82050` and `bc89069`** fit at no turn: they show another place (#91), so their rotation is not known.
+  Their 177 frames are withdrawn (`data-raw/withdrawn_roll.csv`, #94) until they are placed, so 226 of the 229 rolls
+  checked stay published, 225 of them still on a default. Placing one means finding its ground first and its rotation after.
 - **Six of the rolls read by eye and counted as right have no blind reading that says so**, and none of them agrees on the score: `bc7824`,
   `bc79013`, `bc80079`, `bcb90064`, `bcc04008` and `bcc801`, 62 published frames. Read blind, their frames were unreadable
   or were read another way; the readings that settled them were made with the roll known.

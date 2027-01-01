@@ -4,7 +4,7 @@
 # stac_airphoto_bc <img src="man/figures/logo.png" align="right" height="139" alt="stac_airphoto_bc hex sticker" />
 
 ![status](https://img.shields.io/badge/status-functional-green)
-![photos](https://img.shields.io/badge/photos-20999-blue)
+![photos](https://img.shields.io/badge/photos-20903-blue)
 ![api](https://img.shields.io/badge/api-images.a11s.one-orange)
 
 The goal of
@@ -13,7 +13,7 @@ is to serve georeferenced historical aerial photograph thumbnails for
 British Columbia as a [STAC](https://stacspec.org/) collection.
 Currently covering the Neexdzii Kwa (Upper Bulkley River) watershed, the
 upper Wedzin Kwa (Morice River) floodplain and three small southeast BC
-areas, 21,080 photos spanning 1964–2019. Queryable by location and time
+areas, 20,903 photos spanning 1964–2019. Queryable by location and time
 via [`rstac`](https://brazil-data-cube.github.io/rstac/) and [QGIS
 (v3.42+)](https://qgis.org/) at <https://images.a11s.one>.
 
@@ -195,7 +195,7 @@ Browsing the airphoto collection in QGIS STAC Data Source Manager
 
 - **Area expansion** — the collection covers the Neexdzii Kwa watershed,
   the upper Wedzin Kwa (Morice River) floodplain and three small
-  southeast BC areas (21,080 photos, 1964–2019). The pipeline is
+  southeast BC areas (20,903 photos, 1964–2019). The pipeline is
   parameterized by AOI, so adding an area is mostly a fetch + georef +
   register cycle; a floodplain is read from its
   [stac-floodplains-bc](https://images.a11s.one/collections/stac-floodplains-bc)
@@ -208,8 +208,10 @@ Browsing the airphoto collection in QGIS STAC Data Source Manager
   labelled `assumed_by_series` (every roll published on one was checked
   on 2026-12-30 against digital frames, film of known rotation, or the
   terrain), and frames stay where the catalogue puts them. For some that
-  is not the ground they show: all 177 frames of rolls `bc82049`,
-  `bc82050` and `bc89069`, and some on other rolls
+  is not the ground they show. Three whole rolls, `bc82049`, `bc82050`
+  and `bc89069` (177 frames), are withdrawn from the collection until
+  they are placed; some frames on other rolls are still published off
+  their ground
   ([\#91](https://github.com/NewGraphEnvironment/stac_airphoto_bc/issues/91)).
   A film roll with no measured rotation and no series default is not
   published until it has one or the other. Extending the measurement is

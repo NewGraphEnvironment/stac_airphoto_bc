@@ -35,7 +35,7 @@
 # `*.json` in `data/stac`, and `collection.json` is one of them — so a stale
 # local copy would be pushed over the published collection, which
 # `stacs register` then reads to register pgstac. `05_stac_register.py`
-# FETCHES the published collection and merges into it, refusing to shrink it, so
+# FETCHES the published collection and merges into it, refusing to lose any item but a withdrawn roll's (#94), so
 # running it immediately before the sync makes the local file provably derived
 # from the live one. That is a stronger guarantee than excluding the file from
 # the sync, and it is why this runs here rather than earlier.
@@ -105,8 +105,8 @@ Rscript scripts/04_s3_upload.R
 cat <<'EOF'
 
 Synced. The new properties are on S3 but NOT yet queryable: pgstac still holds
-the old items. Register them to make them searchable (upsert; nothing is
-deleted). From the repo root; stacs reaches the STAC host over ssh
+the old items. Register them to make them searchable (upsert; register deletes
+nothing). From the repo root; stacs reaches the STAC host over ssh
 (its target is $STACS_HOST):
 
   uv run stacs register --config stacs.toml --mode all --host "${STACS_HOST:?set it to <user>@<host>}"

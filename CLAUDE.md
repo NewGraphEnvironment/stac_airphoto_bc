@@ -12,15 +12,18 @@ STAC pipeline for BC historical air photos — fetch, georef, COG, S3, STAC cata
 
 ## Current State
 
-- 21,080 georeferenced thumbnail COGs, 1964–2019, in three regions counted by unique
+- 20,903 georeferenced thumbnail COGs, 1964–2019, in three regions counted by unique
   frame: the Neexdzii Kwa watershed (10,601), three small southeast BC AOIs (276), and
-  the upper Wedzin Kwa (Morice) ff04 floodplain, `morr_ff04` (12,633, of which 2,430 are
+  the upper Wedzin Kwa (Morice) ff04 floodplain, `morr_ff04` (12,456, of which 2,430 are
   also Neexdzii Kwa frames). 01 selects for `neexdzii_kwa` every published frame in its
   window (basis `published`), so its selection holds MORR frames that miss the watershed.
   What each rebuild and publish did: `research/collection_history.md`
 - 69.7 GiB of thumbnails on S3 (`s3://stac-airphoto-bc`, 21,080 objects, measured
   2026-12-29). Backups of `collection.json`, and from #23 on of every item JSON, are under
   `backup/`; `research/collection_history.md` lists them and what each rebuild did
+- Three rolls, 177 frames, are withdrawn until they are placed (#94): `data-raw/withdrawn_roll.csv`. Their
+  COGs, items and receipts stay in the bucket with nothing linking to them, so the bucket holds more than the
+  collection links. How a roll is withdrawn and put back: `scripts/README.md`, "Withdrawn rolls"
 - Registered on pgstac via `images.a11s.one`
 - Versioned as a catalogue: a tag names a **published** state, cut when a sync publishes, never by a PR merge. `NEWS.md` carries `## Unreleased` until then; `pyproject.toml`'s `version` is not the release
 - GDAL metadata tags embedded in each COG (visible in QGIS)
@@ -57,7 +60,7 @@ overlapping frames).
 
 | Step | Script | What |
 |------|--------|------|
-| Fetch | `01_fetch.R` | Query BC Data Catalogue centroids, size DEM-corrected footprints, assign per-roll rotation and per-frame placement, select footprint overlap ∪ already published, write the window and the ledger, download thumbnails |
+| Fetch | `01_fetch.R` | Query BC Data Catalogue centroids, size DEM-corrected footprints, assign per-roll rotation and per-frame placement, select footprint overlap ∪ already published, less the withdrawn rolls, write the window and the ledger, download thumbnails |
 | Georef | `02_georef.R` | Warp thumbnails to ground footprints (BC Albers 3005), handing fly the intact rolls; one year per PSOCK worker (`--workers=N`) |
 | COG | `03_cog.py` | Translate by the placement shift, tag, write each COG once (DEFLATE) via rasterio, on a process pool (`--workers N`) |
 | STAC | `05_stac_register.py` | Generate items with `file:checksum`, provenance and a provenance receipt each (#52), **merge** into the published collection, validate |
@@ -187,11 +190,15 @@ them. From the repo root:
 uv run stacs register --config stacs.toml --mode all --host "${STACS_HOST:?set it to <user>@<host>}"
 uv run stacs verify   --config stacs.toml
 ```
+After a run that withdrew frames, `uv run stacs remove --config stacs.toml --ids-file
+data/stac/withdrawn_ids.txt`, with the same `--host`, goes between the two: 05 writes the file, and `remove` takes out
+exactly those ids, all or none, once the published collection no longer links them (#94).
+
 `register` fetches the **published** `collection.json` and every item it links, audits
 every item it will send (collection id, a `thumbnail` asset on each, no id twice; under
 `--mode all`, every item) before anything is written, upserts the collection and then the
 items, and checks the API serves what was sent.
-Nothing is deleted. `--mode all` re-sends every item. `--mode drift` sends only the items
+`register` deletes nothing. `--mode all` re-sends every item. `--mode drift` sends only the items
 the API lacks or serves with a different body (a digest over canonical JSON), with the
 collection, so it does refresh items a rebuild rewrote, and is the cheaper choice when a
 run touched few.
@@ -344,16 +351,16 @@ which stamps the source commit on line 1 of each CSV; correct a value there, nev
 - **A changed rotation label or placement shift does not reach a COG by itself** (#87): 02's reuse key holds neither, so it
   keeps the GeoTIFF, and 03 then refuses the reused frame. Move those frames' GeoTIFFs aside, not
   their COGs, after 01 and before 02. A changed rotation *value* is in the key and needs nothing
-- 22 frames (`bc89069` 16, `bcb01002` 5, `bcc07062` 1) keep their black film collar: fly's border mask declines on
+- 6 published frames (`bcb01002` 5, `bcc07062` 1) and 16 of the withdrawn `bc89069` keep their black film collar: fly's border mask declines on
   them, and `srcnodata = "0"` was tried and dropped, since it makes holes in dark ground
   (#78, `research/build_checks.md`)
 - `bc5688`'s 31 frames carry a placement shift of 1.3 to 2.0 km, since the catalogue's positions for them are wrong;
   most of their footprints are also a few percent too large, which nothing corrects (#82, `research/rotation_placement.md`)
-- 228 published rolls keep `assumed_by_series`, but every one was checked on 2026-12-30 (#88): the label says how the value
+- 225 published rolls keep `assumed_by_series`, but every one was checked on 2026-12-30 (#88): the label says how the value
   was set, and `data-raw/rotation_screen_roll.csv` says what the check found. A roll a new window brings in is unchecked:
   screen it before publishing. Film is a safe reference for another roll only when its own rotation is known
-- 177 published frames, all of `bc82049`, `bc82050` and `bc89069`, show other ground than where they are published, and some
-  frames of other rolls lie 0.5 to 3.6 km off theirs (#91). No rotation puts them right
+- `bc82049`, `bc82050` and `bc89069` show other ground than where the catalogue puts them and are withdrawn (#94). Some
+  published frames of other rolls lie 0.5 to 3.6 km off theirs (#91). No rotation puts either right
 - Frames whose footprint reaches the AOI but have no thumbnail URL in the catalogue are ledgered `no_thumbnail_url` and not published (counts per AOI: `research/collection_history.md`)
 - `2073143` and `2073144` (`bcd13305` 100 and 101) are `georef_failed` at every build until fly sizes them: the catalogue links no calibration, and fly's focal-length 92 fallback is another camera's shape (NewGraphEnvironment/fly#121; `research/collection_history.md`)
 - **PAT-B files are linked, not parsed** (#21): they come in several spellings and keys,

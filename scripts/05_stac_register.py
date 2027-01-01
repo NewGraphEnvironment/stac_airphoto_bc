@@ -18,6 +18,11 @@ So the published collection is fetched and treated as the base. New items are
 merged into it by href, and the extent is recomputed over the union. Running
 twice is idempotent.
 
+The one way out is `data-raw/withdrawn_roll.csv` (#94): the published frames of a roll
+listed there lose their link, and their ids are written to `withdrawn_ids.txt` for
+`stacs remove`. Any other published link missing from the result is still a refusal.
+Their objects stay in the bucket.
+
 `--no-merge` restores the old replace-everything behaviour. It is correct only
 for a full rebuild from a complete local tree, and it will discard published
 item links otherwise.
@@ -26,10 +31,12 @@ item links otherwise.
 import argparse
 import json
 import os
+import re
 import shutil
 import sys
 import urllib.error
 import urllib.request
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote, unquote
@@ -97,6 +104,7 @@ STAC_DIR = Path("data/stac")
 CACHE_DIR = Path("data/centroids")
 WINDOW_DIR = Path("data/window")
 LEDGER_DIR = Path("data/select")
+WITHDRAWN = Path("data-raw/withdrawn_roll.csv")
 
 S3_BASE = f"https://{BUCKET}.s3.{S3_REGION}.amazonaws.com"
 
@@ -401,6 +409,77 @@ def write_receipts(items: list, receipts: dict, staging: Path) -> None:
         apply_stac_fields(item, fields, s3_href(receipt_rel(item.id)))
 
 
+def link_id(href: str) -> str:
+    """Item id from a link href, so dedupe survives an href-format change.
+
+    Deduping on the raw string would add a second link for the same item the next time
+    the shape of `s3_href` moves, as it did when quote() was added, and a set-based
+    duplicate check cannot see it.
+    """
+    return unquote(href.rstrip("/").split("/")[-1]).rsplit(".", 1)[0]
+
+
+def load_withdrawn_rolls(path: Path = WITHDRAWN) -> list[str]:
+    """Film rolls taken out of the collection until they are placed (#94).
+
+    The file `aoi_withdrawn_rolls()` (scripts/aoi.R) reads, by which 01 withholds their
+    frames, by the same pattern over each whole line: a list one of them reads, the other
+    reads the same.
+    """
+    if not Path(path).exists():
+        raise SystemExit(f"Withdrawn-roll list not found: {path}")
+    # Bytes R reads as they are; a character that is not UTF-8 is no roll in either. The
+    # byte order mark Excel writes is dropped, as it is there.
+    text = Path(path).read_text(encoding="utf-8", errors="surrogateescape")
+    lines = [line for line in text.removeprefix("\ufeff").split("\n") if not re.match(r"#|[ \t]*\Z", line)]
+    if not lines or lines[0].replace('"', "") != "film_roll,reason,issue,date":
+        raise SystemExit(f"{path} does not start with the header film_roll,reason,issue,date")
+    field = r'("([^"]|"")*"|[^",#]*)'
+    rows = [re.fullmatch(rf'("?)([a-z]+[0-9]+)\1(,{field}){{3}}', line) for line in lines[1:]]
+    odd = [line for line, m in zip(lines[1:], rows) if m is None]
+    if odd:
+        raise SystemExit(f"{path}: {len(odd)} line(s) are not a roll, a reason, an issue "
+                         f"and a date, e.g. {odd[0]!r}")
+    rolls = [m[2] for m in rows]
+    twice = sorted(r for r, n in Counter(rolls).items() if n > 1)
+    if twice:
+        raise SystemExit(f"{path}: listed twice: {', '.join(twice)}")
+    return rolls
+
+
+def withdrawn_frames(rolls: list[str], build_by_id: dict, selected: set) -> dict[str, str]:
+    """airp_id -> roll, for every frame of the withdrawn rolls in a window.
+
+    From the windows, which hold a frame's roll whether or not it is selected. Refused:
+    a listed roll no window holds (a misspelling would withdraw nothing and say so
+    nowhere), and a frame a ledger selects (the list changed after 01 ran, so 03 may
+    have built it).
+    """
+    frames = {str(i): row.get("film_roll") for i, row in build_by_id.items()
+              if row.get("film_roll") in set(rolls)}
+    absent = sorted(set(rolls) - set(frames.values()))
+    if absent:
+        raise SystemExit(f"{WITHDRAWN} lists roll(s) no window holds: {', '.join(absent)}")
+    kept = sorted(set(frames) & set(selected))
+    if kept:
+        raise SystemExit(f"{len(kept)} frame(s) of withdrawn rolls are frames a ledger does "
+                         f"still select, e.g. {kept[:5]}. Re-run 01_fetch.R for every AOI.")
+    return frames
+
+
+def merge_links(old_links, new_links, withdrawn) -> tuple[list[str], list[str]]:
+    """(every item link of the merged collection, the published ids withdrawn from it).
+
+    New items win where an id appears in both, so a regenerated item replaces its
+    published link rather than sitting beside it.
+    """
+    old = {link_id(h): h for h in sorted(old_links)}
+    gone = sorted(set(old) & set(withdrawn))
+    by_id = {k: h for k, h in old.items() if k not in withdrawn}
+    by_id.update({link_id(h): h for h in sorted(new_links)})
+    return sorted(by_id.values()), gone
+
+
 def bbox_union(a, b):
     return [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])]
 
@@ -417,8 +496,9 @@ def main() -> int:
     ap.add_argument("--no-merge", action="store_true",
                     help="rebuild from local COGs only; discards published links")
     ap.add_argument("--require-all-published", action="store_true",
-                    help="a full rebuild (#23): fail unless every published item was "
-                         "rebuilt locally, so none keeps its old item by default")
+                    help="a full rebuild (#23): fail unless every published item, "
+                         "but a withdrawn roll's (#94), was rebuilt locally, so none keeps "
+                         "its old item by default")
     args = ap.parse_args()
 
     out_dir = Path(args.out)
@@ -427,6 +507,8 @@ def main() -> int:
     centroids = load_centroids(CACHE_DIR)
     build_by_id = load_build_meta(WINDOW_DIR)
     manifest = load_manifest()
+    withdrawn = withdrawn_frames(load_withdrawn_rolls(), build_by_id,
+                                 selected_ids(LEDGER_DIR))
     items, receipts = build_items(centroids, build_by_id, STAC_DIR, manifest)
     print(f"Generated {len(items)} STAC items from local COGs")
 
@@ -450,15 +532,6 @@ def main() -> int:
     published = None if args.no_merge else fetch_published_collection(
         f"{S3_BASE}/collection.json")
 
-    def link_id(href: str) -> str:
-        """Item id from a link href, so dedupe survives an href-format change.
-
-        quote() was added to s3_href in this change. Deduping on the raw string
-        would add a second link for the same item the next time that shape
-        moves, and a set-based duplicate check cannot see it.
-        """
-        return unquote(href.rstrip("/").split("/")[-1]).rsplit(".", 1)[0]
-
     new_links = {s3_href(f"{i.id}.json") for i in items}
     old_links, old_bbox, old_interval = set(), None, None
 
@@ -469,11 +542,11 @@ def main() -> int:
         old_interval = published["extent"]["temporal"]["interval"][0]
         print(f"Published collection carries {len(old_links)} item links")
 
-    # New items win where an id appears in both, so a regenerated item replaces
-    # its published link rather than sitting beside it.
-    by_id = {link_id(h): h for h in sorted(old_links)}
-    by_id.update({link_id(h): h for h in sorted(new_links)})
-    all_links = sorted(by_id.values())
+    all_links, gone = merge_links(old_links, new_links, withdrawn)
+    if gone:
+        by_roll = Counter(withdrawn[i] for i in gone)
+        print(f"Withdrawn: {len(gone)} published item(s) lose their link: "
+              + ", ".join(f"{r} {n}" for r, n in sorted(by_roll.items())))
 
     # Overall extent only — no per-region sub-extents.
     #
@@ -544,7 +617,7 @@ def main() -> int:
     collection_tmp = out_dir / "collection.json.tmp"
     collection_tmp.write_text(json.dumps(collection.to_dict(), indent=2))
 
-    # --- Assertions: the collection must only ever grow ---------------------
+    # --- Assertions: nothing published is lost but what was withdrawn -------
     # Read the file back rather than re-checking the expressions that produced
     # it. Asserting `bbox_contains(overall_bbox, old_bbox)` when overall_bbox is
     # *defined* as their union is a check that cannot fail — it tests the value
@@ -565,11 +638,15 @@ def main() -> int:
         # replaced by the merge and then reported missing by the assertion,
         # hard-failing every run — the one case link_id() exists for.
         written_ids = {link_id(h) for h in written_item_links}
-        missing = {link_id(h) for h in old_links} - written_ids
+        missing = {link_id(h) for h in old_links} - written_ids - set(withdrawn)
         if missing:
             failures.append(
                 f"{len(missing)} published items absent from the written "
                 f"collection")
+        left = written_ids & set(withdrawn)
+        if left:
+            failures.append(f"{len(left)} withdrawn item(s) still linked by the written "
+                            f"collection")
         if not bbox_contains(written_bbox, old_bbox):
             failures.append(
                 f"written bbox {written_bbox} does not contain published "
@@ -589,10 +666,11 @@ def main() -> int:
     # No duplicate-link check: the merge builds links from a dict keyed by
     # link_id(), so values are unique by construction and reading the file back
     # cannot change that. An assertion that no input can fail is decoration.
-    if len(written_item_links) < len(old_links):
+    if len(written_item_links) < len(old_links) - len(gone):
         failures.append(
             f"written collection has {len(written_item_links)} item links, "
-            f"fewer than the {len(old_links)} already published")
+            f"fewer than the {len(old_links)} already published less the "
+            f"{len(gone)} withdrawn")
 
     print(f"\nItem links: {len(old_links)} published + {len(new_links)} local "
           f"-> {len(written_item_links)} written")
@@ -615,7 +693,8 @@ def main() -> int:
     # Published items this run did not rebuild keep their old item JSON on S3.
     # Counted, so a rebuild that silently misses part of the collection is seen.
     if published:
-        stale = sorted({link_id(h) for h in old_links} - {i.id for i in items})
+        stale = sorted({link_id(h) for h in old_links} - {i.id for i in items}
+                       - set(withdrawn))
         print(f"Published items not rebuilt by this run: {len(stale)}")
         if args.require_all_published and stale:
             # The merge would keep their old links, so the old item and COG would
@@ -651,6 +730,12 @@ def main() -> int:
         (out_dir / f"{item.id}.json").write_text(
             json.dumps(item.to_dict(), indent=2))
     collection_tmp.replace(collection_path)
+    if gone:
+        # For `stacs remove`, after the sync. Kept by a later run that withdraws nothing:
+        # by then the published collection no longer links them, and the API may.
+        gone_path = out_dir / "withdrawn_ids.txt"
+        gone_path.write_text("\n".join(gone) + "\n")
+        print(f"Withdrawn ids written to {gone_path}")
     print(f"{len(items)} items + collection valid; merge assertions passed")
     print(f"Collection written to {collection_path}")
     return 0
