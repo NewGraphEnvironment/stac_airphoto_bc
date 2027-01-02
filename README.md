@@ -81,9 +81,9 @@ says where its values came from, so frames can be filtered and checked:
 - `airphoto:placement_source` — a per-frame shift in EPSG:3005 metres
   (`airphoto:shift_x_m_3005`, `airphoto:shift_y_m_3005`): `correlator`
   (the frame’s own fit), `roll_model` (the roll’s measured bias, only
-  where held-out frames confirm it, or the shift of the measured frames
-  around it on its flight line), `manual`, or `none` (where the
-  catalogue puts it).
+  where held-out frames confirm it, or the place its measured neighbours
+  on the flight line give it, which can still be a kilometre out),
+  `manual`, or `none` (where the catalogue puts it).
 - `airphoto:height_source` — whether `fly` used the catalogue’s flying
   height, repaired a known unit slip, or refused an implausible one.
 
@@ -203,19 +203,20 @@ Browsing the airphoto collection in QGIS STAC Data Source Manager
 - **Measured placement beyond the validated area** — per-frame shifts,
   and most measured rotations, come from a validation against
   orthophotos in and around Neexdzii Kwa; a few rolls are measured from
-  their own overlapping frames, and one roll’s position against later
-  digital frames; elsewhere rotation follows a per-series default,
+  their own overlapping frames, and the positions of 29 rolls against
+  later digital frames; elsewhere rotation follows a per-series default,
   labelled `assumed_by_series` (every roll published on one was checked
   on 2026-12-30 against digital frames, film of known rotation, or the
   terrain), and frames stay where the catalogue puts them. For some that
   is not the ground they show. Three whole rolls, `bc82049`, `bc82050`
   and `bc89069` (177 frames), are withdrawn from the collection until
-  they are placed; some frames on other rolls are still published off
-  their ground
-  ([\#91](https://github.com/NewGraphEnvironment/stac_airphoto_bc/issues/91)).
-  A film roll with no measured rotation and no series default is not
-  published until it has one or the other. Extending the measurement is
-  how those labels change.
+  they are placed
+  ([\#100](https://github.com/NewGraphEnvironment/stac_airphoto_bc/issues/100));
+  frames on at least seven other rolls, with no digital frame to measure
+  them by or no match, are still published off their ground. A film roll
+  with no measured rotation and no series default is not published until
+  it has one or the other. Extending the measurement is how those labels
+  change.
 - **Shared STAC-infrastructure direction** — improvements landing in the
   sister `stac_*_bc` repos (true-footprint geometry, uv-based Python
   dependency management, structured logging + benchmarking) apply here

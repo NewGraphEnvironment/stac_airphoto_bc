@@ -1,5 +1,18 @@
 # stac_airphoto_bc
 
+## Unreleased
+
+- 1,100 film frames on 28 rolls move onto the ground they show, by 29 m to 9.1 km, median 646 m. The
+  catalogue's positions for their flight lines are wrong. 600 move by a shift measured on the frame itself
+  against digital frames of the same ground (`correlator`), and 500 to the place their measured neighbours
+  give them (`roll_model`), which can still be a kilometre out. The pictures are the same: only
+  their position, `airphoto:placement_source` and the two shift fields change (#91).
+- `data-raw/placement_digital_shift.csv` holds the shifts measured here, and is read beside the imported placement table,
+  where it overrules a `none`. `data-raw/placement_measure-digital.py` measures any film roll (#91).
+- Still off their ground: 39 frames on six rolls with no digital frame near them, the 26 of `bcb90064`, and
+  65 on corrected lines too far from a measured frame (`research/rotation_placement.md`). The three
+  withdrawn rolls stay out (#100).
+
 ## v1.6.0 (2027-01-01)
 
 - Every film roll published on an assumed rotation was checked against ground that owes nothing to the

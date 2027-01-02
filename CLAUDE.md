@@ -328,6 +328,8 @@ old shape on S3; `--require-all-published` refuses that.
 asset, file extension v2.1.0. `rotation_roll.csv` and `placement_frame.csv` are imported
 from a private orthophoto catalogue repo by `data-raw/tables_import-georef_validate.R`,
 which stamps the source commit on line 1 of each CSV; correct a value there, never here.
+Placements measured here, against digital frames, are in `placement_digital_shift.csv` (#91):
+`placement_measure-digital.py --shifts` writes it, never a hand, and it overrules an imported `none`.
 
 ### Caching strategy
 
@@ -358,8 +360,13 @@ which stamps the source commit on line 1 of each CSV; correct a value there, nev
 - 225 published rolls keep `assumed_by_series`, but every one was checked on 2026-12-30 (#88): the label says how the value
   was set, and `data-raw/rotation_screen_roll.csv` says what the check found. A roll a new window brings in is unchecked:
   screen it before publishing. Film is a safe reference for another roll only when its own rotation is known
-- `bc82049`, `bc82050` and `bc89069` show other ground than where the catalogue puts them and are withdrawn (#94). Some
-  published frames of other rolls lie 0.5 to 3.6 km off theirs (#91). No rotation puts either right
+- `bc82049`, `bc82050` and `bc89069` show other ground than where the catalogue puts them and are withdrawn (#94);
+  finding their ground is #100
+- The catalogue's position error bends along a flight line wherever its frame spacing changes, so never fit one
+  straight line through a line's shifts. 1,100 frames on 28 rolls carry a shift measured against digital frames (#91); the 500 labelled
+  `roll_model` can still be a kilometre out. Left off their ground: six rolls with no digital frame near (`bc7434`, `bc77034`,
+  `bc80108`, `bc82035`, `bcc837`, `bcc93066`), `bcb90064`, and 65 frames too far from a match
+  (`research/rotation_placement.md`)
 - Frames whose footprint reaches the AOI but have no thumbnail URL in the catalogue are ledgered `no_thumbnail_url` and not published (counts per AOI: `research/collection_history.md`)
 - `2073143` and `2073144` (`bcd13305` 100 and 101) are `georef_failed` at every build until fly sizes them: the catalogue links no calibration, and fly's focal-length 92 fallback is another camera's shape (NewGraphEnvironment/fly#121; `research/collection_history.md`)
 - **PAT-B files are linked, not parsed** (#21): they come in several spellings and keys,
@@ -382,7 +389,7 @@ which stamps the source commit on line 1 of each CSV; correct a value there, nev
   turn with `success = TRUE`. So it is measured or series-assumed per roll, labelled, never
   derived per frame, and a frame with **no bearing** is withheld as `no_bearing`. `bc5xxx`
   rolls flown 1975-76 take 90 but have no reliable default (three of five known are 0), and every one is listed in the
-  AOI report for review by eye. Many `roll_model` placements are extrapolated past what was measured.
+  AOI report for review by eye. Many `roll_model` placements are not measured on the frame itself.
   The reasoning and the counts: `research/rotation_placement.md`.
 - **`scripts/run_pipeline.sh` and `scripts/test_pipeline.R` both end in the S3
   upload.** Run the stages individually when the result must not be published.

@@ -1,6 +1,6 @@
 # Rotation and placement: what is assumed, and why
 
-**Verified:** as of the dates in the text; moved from `CLAUDE.md` on 2026-12-21, the overlap measurement added 2026-12-24 and extended to 17 more rolls 2026-12-28, with `bc5688`'s placement; the 229 rolls on a default checked 2026-12-30 · **Issues:** #23, #54, #60, #67, #75, #81, #82, #87, #88, #91, #94 ·
+**Verified:** as of the dates in the text; moved from `CLAUDE.md` on 2026-12-21, the overlap measurement added 2026-12-24 and extended to 17 more rolls 2026-12-28, with `bc5688`'s placement; the 229 rolls on a default checked 2026-12-30; 29 rolls placed against digital frames 2027-01-02 · **Issues:** #23, #54, #60, #67, #75, #81, #82, #87, #88, #91, #94, #100 ·
 **Produced by:** `scripts/aoi.R` (`aoi_rotation_default()`), `data-raw/rotation_roll.csv`, `data-raw/placement_frame.csv`, `data-raw/rotation_calibrate-overlap.R` and the three `data-raw/rotation_roll_overlap*.csv` files it writes, `data-raw/placement_measure-digital.py` and its two `data-raw/placement_digital*.csv`
 
 Why a frame's rotation is a per-roll value rather than derived per frame, what the series default assumes, where placement is extrapolated, and why the window carries roll neighbours. `CLAUDE.md` keeps the rules (Known issues, Item properties and COG tags).
@@ -21,10 +21,10 @@ Why a frame's rotation is a per-roll value rather than derived per frame, what t
   for review by eye; the five rolls known there disagree (three at 0: `bc5674`,
   `bc5675`, `bc5688`; two at 90). A wrong default is 90° or 180° off and visible beside a frame of the same
   ground, not subtly wrong; drawn alone, a turned frame looks like any other.
-- **Roll-model placements are carried past what was measured.** Of the 212
-  `roll_model` frames, 211 are on three rolls, and 135 of those lie outside the measured
-  area, where the roll's shift is extrapolated along the roll untested. The other is
-  `bc5688` 147, between measured frames of its own line (below).
+- **Roll-model placements are not measured on the frame itself.** Of the 212 in the imported table,
+  211 are on three rolls, and 135 of those lie outside the measured area, where the roll's
+  shift is extrapolated along the roll untested. The other is `bc5688` 147, between measured frames of
+  its own line. Another 500 are placed by matched neighbours on their flight line (both below).
 
 ## Why the window is padded with roll neighbours
 
@@ -161,7 +161,7 @@ a lake's shape has no symmetry.
   after 270 degrees clockwise. Its own overlap has two decisive lines, both 270, on parallel bearings, so fly does not
   decide it. `reviewed`, set by the owner. After the rebuild, the road in 203 lies on
   the same road in a 2018 digital frame (`2307124`).
-- **`bc82049`, `bc82050` and `bc89069`** fit at no turn: they show another place (#91), so their rotation is not known.
+- **`bc82049`, `bc82050` and `bc89069`** fit at no turn: they show another place (#100), so their rotation is not known.
   Their 177 frames are withdrawn (`data-raw/withdrawn_roll.csv`, #94) until they are placed, so 226 of the 229 rolls
   checked stay published, 225 of them still on a default. Placing one means finding its ground first and its rotation after.
 - **Six of the rolls read by eye and counted as right have no blind reading that says so**, and none of them agrees on the score: `bc7824`,
@@ -205,6 +205,91 @@ clear match on any of the five frames it was tried on.
   neither survey clearly. Frame 148 reads 0 m against 2019 but is no longer a confident match: neither
   survey stands clear, and they put it 156 m apart, over the 150 m allowed. Beside 2019 frame
   `bcd19503_524` the highway and two ponds line up in both.
+
+## Where the frames of 29 other rolls lie
+
+Checking the rolls on an assumed rotation (#88) found frames the right way up and 0.5 to 3.6 km from their ground.
+Every published frame of 29 rolls, 1,355 in all, was then laid on digital frames of the same ground (#91,
+2027-01-02), by the same script as `bc5688`, on a grid that follows each frame's width.
+
+**What the error is.** Along a flight line it changes steadily, then bends where the catalogue's own spacing between
+frames changes: `bc5309` turns at frame 91, where the step goes from 2,594 m to 2,436 m. The catalogue looks
+interpolated between fixed points, while the plane kept its spacing. `bc7824` is the worst: from 147 on the catalogue
+steps about 1,430 m where the plane flew about 1,880 m, so its last frame, 167, lies 9.1 km from its catalogue position. So no one line can be fitted
+through a flight line's shifts.
+
+**How a frame is matched.** First over 2.5 km about its catalogue position (4.5 km for `bc7824`): 572 matched. Then, over 1 to
+1.5 km about the place its matched neighbours give it, working outwards: 93 more. 665 frames in all. Laid on wrong ground instead, 9 to
+14 km off, none of 400 tries matched. Where two surveys both match a frame (66 frames) they are a median of 105 m
+apart and at most 281 m, so a matched frame is right to about that.
+
+**Which frames move** (the owner, 2027-01-01 and 2027-01-02). A flight line with a matched frame over 500 m off is corrected: 64 of 84.
+On it a matched frame moves by its own shift (`correlator`, 600 frames). Another within seven frame numbers of a matched one is placed by its
+neighbours' corrected positions (`roll_model`, 500 frames): between two in proportion, past the last on a straight line through the
+nearest four, or by the nearest one's shift where fewer than three are matched. At a bar of 300 m 1,155 frames would
+move, and with no bar 1,199.
+
+**How far to trust a placed frame.** Matched frames were hidden and placed from the rest (errors in m, median / 90th percentile; a
+frame counts once for each side and distance tried):
+
+| from the nearest match | trials | left where it is | placed |
+|---|---:|---|---|
+| between two, next to one | 450 | 620 / 1788 | 77 / 215 |
+| between two, 2 to 3 away | 272 | 659 / 1959 | 169 / 458 |
+| between two, 4 to 7 away | 199 | 559 / 1913 | 230 / 706 |
+| past the last, next to it | 94 | 746 / 1777 | 146 / 381 |
+| past the last, 2 to 3 away | 180 | 758 / 1810 | 291 / 810 |
+| past the last, 4 to 7 away | 794 | 595 / 2006 | 418 / 1187 |
+| past the last, 8 or more away | 751 | 488 / 1523 | 945 / 2202 |
+
+So a `roll_model` frame past its line's last match can still be a kilometre out. Beyond seven numbers such a frame is better
+left. Between two matches 8 to 10 away, placing would still win (61% of trials); 7 frames are of that kind and were left with the rest.
+
+| roll | published | lines corrected | matched | placed between | placed past | left | farthest move (m) |
+|---|---:|---|---:|---:|---:|---:|---:|
+| bc5302 | 101 | 5 of 5 | 37 | 21 | 23 | 20 | 3182 |
+| bc5303 | 37 | 4 of 4 | 26 | 6 | 5 | 0 | 2661 |
+| bc5307 | 6 | 1 of 2 | 2 | 0 | 2 | 2 | 663 |
+| bc5309 | 67 | 4 of 4 | 51 | 10 | 6 | 0 | 1687 |
+| bc5481 | 3 | 1 of 2 | 1 | 0 | 0 | 2 | 1286 |
+| bc7327 | 95 | 2 of 2 | 31 | 54 | 7 | 3 | 1860 |
+| bc7328 | 236 | 6 of 6 | 90 | 119 | 27 | 0 | 1564 |
+| bc7483 | 17 | 2 of 2 | 17 | 0 | 0 | 0 | 1295 |
+| bc7746 | 50 | 2 of 2 | 40 | 10 | 0 | 0 | 1629 |
+| bc7747 | 29 | 1 of 2 | 14 | 1 | 0 | 14 | 580 |
+| bc7796 | 57 | 3 of 4 | 36 | 4 | 6 | 11 | 4599 |
+| bc78099 | 47 | 2 of 3 | 26 | 4 | 3 | 14 | 1061 |
+| bc7824 | 23 | 1 of 1 | 17 | 6 | 0 | 0 | 9134 |
+| bc79173 | 11 | 1 of 2 | 8 | 0 | 2 | 1 | 1499 |
+| bc84041 | 6 | 1 of 2 | 1 | 0 | 3 | 2 | 565 |
+| bc89041 | 47 | 1 of 6 | 8 | 1 | 0 | 38 | 1294 |
+| bc89062 | 11 | 1 of 1 | 5 | 2 | 4 | 0 | 774 |
+| bcb90062 | 77 | 3 of 3 | 25 | 16 | 21 | 15 | 2489 |
+| bcb90063 | 33 | 2 of 4 | 19 | 2 | 0 | 12 | 943 |
+| bcb90064 | 26 | 0 of 2 | 0 | 0 | 0 | 26 | 0 |
+| bcb90099 | 94 | 4 of 4 | 59 | 4 | 18 | 13 | 1353 |
+| bcc1036 | 100 | 5 of 7 | 21 | 8 | 32 | 39 | 2499 |
+| bcc1041 | 33 | 2 of 2 | 20 | 9 | 4 | 0 | 1325 |
+| bcc687 | 21 | 1 of 2 | 7 | 1 | 1 | 12 | 749 |
+| bcc90046 | 6 | 1 of 1 | 4 | 2 | 0 | 0 | 549 |
+| bcc90047 | 11 | 2 of 2 | 7 | 0 | 4 | 0 | 1480 |
+| bcc95057 | 91 | 2 of 3 | 13 | 42 | 5 | 31 | 2496 |
+| bcc992 | 2 | 1 of 1 | 2 | 0 | 0 | 0 | 778 |
+| bcc995 | 18 | 3 of 3 | 13 | 1 | 4 | 0 | 1164 |
+
+**255 frames stay where the catalogue puts them:** 65 on corrected lines, too far from a match; 120 on ten lines with no match over 500 m
+off; and 70 on ten lines where nothing matched, among them all 26 of `bcb90064`, which were seen by eye to be displaced.
+
+**Six more rolls** are off their ground and were not measured, since no digital frame lies within 1.5 km of them: `bc7434`, `bc77034`,
+`bc80108`, `bc82035`, `bcc837` and `bcc93066`, 39 published frames.
+
+**What this cannot see.** Only rolls where a frame was scored or read off its ground in #88 were measured, and that scored up to three
+frames a roll, so a displaced line on another roll would not show. 56 of the 64 corrected lines rest on one survey alone.
+
+The commands, in order: `--rolls` for 28 rolls and for `bc7824` with `--reach-m 4500`; `--along` for all 29,
+at its defaults and with `--reach-m 1500 --next 8`, until neither matched any more; then `--shifts`.
+
+## Tried and dropped: film against film
 
 Correlating a roll's frames with reviewed film rolls of other years was tried on `bc5688` and
 `bc5301` on 2026-12-24 and dropped: the rotations scored too alike to tell apart. It did not search
