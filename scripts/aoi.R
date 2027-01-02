@@ -185,8 +185,8 @@ aoi_check_footprint_cols <- function(fp) {
 #'   decided it (#60). Every row is `measured`.
 #'
 #' Both files are needed, and a roll in both is refused rather than resolved, even
-#' where they agree. The placement table comes from the import alone. Each file's
-#' line 1 says what wrote it. Read here, not in each stage, so the paths and the
+#' where they agree. Placement comes from two files as well, by another rule
+#' (`aoi_placement_table()`). Each file's line 1 says what wrote it. Read here, not in each stage, so the paths and the
 #' comment convention live in one place.
 aoi_rotation_table <- function(imported = "data-raw/rotation_roll.csv",
                                overlap = "data-raw/rotation_roll_overlap.csv") {
@@ -204,11 +204,47 @@ aoi_rotation_table <- function(imported = "data-raw/rotation_roll.csv",
   x
 }
 
-aoi_placement_table <- function(path = "data-raw/placement_frame.csv") {
-  x <- utils::read.csv(path, comment.char = "#", colClasses = "character")
-  x$shift_x_m_3005 <- as.numeric(x$shift_x_m_3005)
-  x$shift_y_m_3005 <- as.numeric(x$shift_y_m_3005)
-  x
+#' How far each measured frame lies off its ground, one row a frame (#23, #91)
+#'
+#' Two tables, both needed:
+#'
+#' - `data-raw/placement_frame.csv`, imported with the rotations above. It holds every frame
+#'   of its own area's rolls, `none` where that repo left one where it is;
+#' - `data-raw/placement_digital_shift.csv`, written by `data-raw/placement_measure-digital.py
+#'   --shifts`, where film frames were laid on digital frames of the same ground.
+#'
+#' A frame measured here overrules an imported `none` (the owner, 2027-01-01). One that both
+#' tables move must move the same way in each, compared as numbers, or it is refused. That is
+#' looser than `aoi_rotation_table()` on purpose: `bc5688`'s 31 frames are in both (#82).
+aoi_placement_table <- function(imported = "data-raw/placement_frame.csv",
+                                measured = "data-raw/placement_digital_shift.csv") {
+  stop_on <- function(bad, x, path, why) {
+    if (any(bad)) {
+      stop(path, ": ", why, ": ", paste(utils::head(unique(x$airp_id[bad]), 10L), collapse = ", "),
+           call. = FALSE)
+    }
+  }
+  read <- function(path) {
+    if (!file.exists(path)) stop("Placement table not found: ", path, call. = FALSE)
+    x <- utils::read.csv(path, comment.char = "#", colClasses = "character")
+    x <- x[c("airp_id", "placement_source", "shift_x_m_3005", "shift_y_m_3005")]
+    for (col in c("shift_x_m_3005", "shift_y_m_3005")) x[[col]] <- suppressWarnings(as.numeric(x[[col]]))
+    stop_on(!is.finite(x$shift_x_m_3005) | !is.finite(x$shift_y_m_3005), x, path, "a shift that is not a number")
+    stop_on(duplicated(x$airp_id), x, path, "frame(s) listed more than once")
+    x
+  }
+  was <- read(imported)
+  own <- read(measured)
+  odd <- setdiff(own$placement_source, c("correlator", "roll_model"))
+  if (length(odd)) {
+    stop(measured, ": not a source measured here: ", paste(odd, collapse = ", "), call. = FALSE)
+  }
+  at <- match(own$airp_id, was$airp_id)
+  both <- !is.na(at) & was$placement_source[at] != "none"
+  differ <- own$placement_source != was$placement_source[at] |
+    own$shift_x_m_3005 != was$shift_x_m_3005[at] | own$shift_y_m_3005 != was$shift_y_m_3005[at]
+  stop_on(both & differ, own, paste(imported, "and", measured), "frame(s) the two place differently")
+  rbind(was[!was$airp_id %in% own$airp_id, ], own)
 }
 
 #' Film rolls of the old `bc5xxx` series, flown 1975-76

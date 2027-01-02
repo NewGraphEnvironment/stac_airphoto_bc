@@ -13,8 +13,8 @@ the placement go onto an in-memory copy, and the COG driver writes the result
 once, so the layout holds and a checksum taken afterwards describes the object.
 
 Placement (#23): each frame is translated by its measured shift, in EPSG:3005
-metres east and north, from `data-raw/placement_frame.csv` via the window
-parquets. fly warps onto a north-up EPSG:3005 grid, so moving the geotransform
+metres east and north, from `data-raw/placement_frame.csv` and
+`data-raw/placement_digital_shift.csv` via the window parquets. fly warps onto a north-up EPSG:3005 grid, so moving the geotransform
 origin is exactly the translation of the finished footprint the shifts were
 measured as. The GeoTIFF fly wrote is never modified, so a re-run applies the
 shift exactly once — by construction, not by a skip.

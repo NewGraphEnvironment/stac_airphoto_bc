@@ -1,67 +1,93 @@
-"""placement_measure-digital.py — measure how far a film roll's frames lie off their ground (#82).
+"""placement_measure-digital.py — measure how far a film roll's frames lie off their ground (#82, #91).
 
 Usage (from the repo root):
-    uv run python data-raw/placement_measure-digital.py [--frames N ...] [--workers N] [--out FILE]
-    uv run python data-raw/placement_measure-digital.py --shifts     # from the committed table
+    uv run python data-raw/placement_measure-digital.py --rolls ROLL ... [--reach-m M] [--workers N]
+                                                        [--replace] [--out FILE]
+    uv run python data-raw/placement_measure-digital.py --shifts [--off-m M] [--out FILE]   # from the committed table
 
-Lays each published frame of `bc5688` on the ground that digital frames show, and writes one
-row per frame and digital survey to `data-raw/placement_digital.csv`: the shift, in EPSG:3005
-metres east and north, that puts the film frame where it was taken. A digital frame's
-placement owes nothing to the film roll's catalogue positions, so it is the reference. Two
-surveys (2013 and 2019) are used apart, so that they can agree or not.
+`--rolls` lays each published frame of the rolls named on the ground that digital frames show,
+and adds them to `data-raw/placement_digital.csv`, one row per frame and digital survey: the
+shift, in EPSG:3005 metres east and north, that puts the film frame where it was taken. A
+digital frame's placement owes nothing to a film roll's catalogue positions, so it is the
+reference, and film never is. Each survey year is laid apart, so that two can agree or not. A
+frame with no digital frame within `LIMIT` of its catalogue position has one row, survey `none`.
+A roll already in the table is refused unless `--replace` is given.
 
-The film frame is read from its GeoTIFF under `data/raw/georef/`, which 03 never shifts, so
-the script measures the same offset before and after a build that corrects it. The digital
-frames are read from their COGs, as a mosaic of whichever is nearest its own centre.
+The film frame is read from its GeoTIFF under `data/raw/georef/`, which 03 never shifts, and
+its references are chosen about its catalogue position, so the script measures the same offset
+before and after a build that corrects it. The digital frames are read from their COGs, as a
+mosaic of whichever is nearest its own centre.
 
 Both images are flattened to local contrast and correlated where both have image, over every
-shift up to `REACH_M`, at each quarter turn of the film frame and over a small range of
+shift up to the reach, at each quarter turn of the film frame and over a small range of
 scales and bearings: a frame 5% too large or 3 degrees off is smeared by several pixels at
 its edge and matches nowhere otherwise. `confident()` says when an answer may be used.
 
-`--shifts` turns the table into one correction per frame, `data-raw/placement_digital_shift.csv`
-(the owner, 2026-12-28): a confident frame takes its own shift against the 2019 survey, and is
-labelled `correlator`; the rest take the shift their flight line's confident frames give, a
-straight-line change along the line, and are labelled `roll_model`. The placement table these
-rows belong in is made in the repo `tables_import-georef_validate.R` imports from, so they are
-carried there and come back through that import.
+`--shifts` turns the whole table into the corrections, `data-raw/placement_digital_shift.csv`,
+which `aoi_placement_table()` (`scripts/aoi.R`) reads beside the imported placement table. It
+works a flight line at a time (the owner, 2027-01-01), on the survey with the most confident
+frames there. A line with a confident frame over `OFF_M` from its catalogue position moves whole: a
+confident frame by its own shift, labelled `correlator`, and the rest by the straight-line change
+the confident ones give along the line, labelled `roll_model`. Where fewer than three are
+confident, or one lies over `SURVEYS_M` off that change, only the confident frames move.
+
+`rotation_screen-reference.py` takes the published frames, their references and the grid from here.
 """
 
 import argparse
 import csv
+import math
 import sys
+from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+import pyarrow.parquet as pq
 import rasterio
 from rasterio.enums import Resampling
+from rasterio.warp import transform
 
-ROLL, FRAMES = "bc5688", range(123, 154)
-SURVEYS = {"2019": "bcd19503_", "2013": "bcd1330"}  # published digital rolls over the roll's ground
-LINES = ((123, 135), (136, 143), (144, 153))  # flight lines, by their first and last frame
-SHIFT_SURVEY = "2019"  # 1:9,600, the finer and nearer of the two
+WINDOWS = Path("data/window")
+PUBLISHED = Path("data/catalogue/published.parquet")
 MANIFEST = Path("data/raw/georef/manifest.csv")
 OUT = Path("data-raw/placement_digital.csv")
 SHIFTS = Path("data-raw/placement_digital_shift.csv")
-RES_M = 12.0         # working grid; the frames are about 1.1 m
-SIZE = 640           # the mosaic's side, px: a frame plus REACH_M each way
-REACH_M = 2500.0     # farthest shift tried
-NEAR_M = 4500.0      # digital frames whose centre is this close to the catalogue position
+COLUMNS = ["airp_id", "film_roll", "frame_number", "photo_year", "latitude", "longitude",
+           "flight_line_segment_id", "dem_elev_sd", "rotation", "rotation_source",
+           "shift_x_m_3005", "shift_y_m_3005", "in_window"]
+
+KNOWN = ("measured", "reviewed")   # a film reference comes from one of these, and from no other
+LIMIT = {"digital": 1500.0, "film": 1000.0}  # how near a reference frame's position must be, m
+MAX_REFS = 200       # nearest reference frames laid in one mosaic
+ACROSS = 160         # cells across a frame, about what a bc5688 frame has on its 12 m grid
+
+RES_M = 12.0         # the grid bc5688 was measured on; `grid_for()` scales it to a frame's width
+SIZE = 640           # that grid's side, px: a frame plus REACH_M each way
+REACH_M = 2500.0     # farthest shift tried, unless a run says otherwise
 MIN_OVERLAP = 0.5    # share of the film frame both images must cover at a shift
 TURNS = (0, 90, 180, 270)
 BEARINGS = (-6, -3, 0, 3, 6)
 SCALES = (0.88, 0.91, 0.94, 0.97, 1.0, 1.03)
 SAME_M = 150.0       # two answers this close are one answer
-SURVEYS_M = 300.0    # how far apart the two surveys can place one spot themselves
+SURVEYS_M = 300.0    # how far apart two surveys can place one spot themselves
 MARGIN = 0.05        # how far one survey's score must stand clear to be used alone
+OFF_M = 500.0        # a line with a confident frame farther off than this is corrected
+LINE_MIN = 3         # confident frames a line needs to place its others
+SURVEY = "2019"      # `confident()`'s survey when none is named: bc5688's, 1:9,600
+NONE = "none"        # the survey of a frame with no digital frame near it
+
+MEASURED = ["turn", "shift_x_m_3005", "shift_y_m_3005", "bearing_change", "scale",
+            *(f"score_{t}" for t in TURNS), "score_elsewhere"]
+TABLE = ["airp_id", "frame_number", "survey", "digital_frames", *MEASURED, "confident",
+         "film_roll", "flight_line_segment_id", "reach_m"]
 
 
 @dataclass(frozen=True)
 class Grid:
-    """What `measure()` searches: the constants above, unless a caller passes its own
-    (`rotation_screen-reference.py`, whose frames are 1.3 to 18.6 km across)."""
+    """What `measure()` searches: the constants above, unless a caller passes its own, as
+    `grid_for()` makes it for a frame's width."""
     res_m: float
     size: int
     reach_m: float
@@ -100,10 +126,84 @@ def load(path: str, res_m: float | None = None) -> tuple:
     return flatten(a[:-1].mean(0), mask), mask, west, north
 
 
-def centre(path: str) -> tuple[float, float]:
+def extent(path: str) -> tuple[float, float, float, float]:
+    """A raster's west, south, east and north edges."""
     with rasterio.open(path) as d:
-        b = d.bounds
-    return (b.left + b.right) / 2, (b.bottom + b.top) / 2
+        return tuple(d.bounds)
+
+
+def centre(path: str) -> tuple[float, float]:
+    west, south, east, north = extent(path)
+    return (west + east) / 2, (south + north) / 2
+
+
+class Places:
+    """Published frames by position, with what each may be a reference for."""
+
+    def __init__(self, rows: list[dict]):
+        self.digital = [r for r in rows if r["rotation_source"] is None]
+        self.film = [r for r in rows if r["rotation_source"] in KNOWN]
+        self.xy = {k: np.array([(r["x"], r["y"]) for r in v]).reshape(-1, 2)
+                   for k, v in (("digital", self.digital), ("film", self.film))}
+
+    def near(self, kind: str, frame: dict, within: float) -> list[dict]:
+        """References of `kind` within `within` metres, nearest first, never the frame's own roll."""
+        d = np.hypot(*(self.xy[kind] - (frame["x"], frame["y"])).T)
+        rows, i = getattr(self, kind), np.flatnonzero(d <= within)
+        return [rows[j] for j in i[np.argsort(d[i], kind="stable")]
+                if rows[j]["film_roll"] != frame["film_roll"]]
+
+
+def surveys(frame: dict, places: Places, kind: str, within: float) -> dict:
+    """The references of `kind` to lay a frame on, by survey: each digital year with a frame near
+    enough, or all film as one. Each holds its frames within `within`, at most `MAX_REFS`."""
+    of = lambda r: str(r["photo_year"]) if kind == "digital" else "film"
+    out = {of(r): [] for r in places.near(kind, frame, LIMIT[kind])}
+    for r in places.near(kind, frame, within):
+        if of(r) in out and len(out[of(r)]) < MAX_REFS:
+            out[of(r)].append(r)
+    return out
+
+
+def grid_for(width_m: float, reach_m: float | None = None) -> Grid:
+    """`measure()`'s grid for a frame this wide: the cells across it, and the cells between two
+    places, that a `bc5688` frame has, over every shift up to `reach_m` (`REACH_M`)."""
+    reach = reach_m or REACH_M
+    res = width_m / ACROSS
+    size = math.ceil((ACROSS + 1) * 1.2 + 2 * reach / res)
+    return Grid(res, math.ceil(size / 32) * 32, reach, SAME_M * res / RES_M, BEARINGS, SCALES)
+
+
+def published_frames() -> list[dict]:
+    """Every published frame once, from the windows, with its position in EPSG:3005 as published
+    (`x`, `y`) and as the catalogue has it (`cat_x`, `cat_y`), its COG and its GeoTIFF."""
+    ids = set(pq.read_table(PUBLISHED, columns=["airp_id"])["airp_id"].to_pylist())
+    rows = {}
+    for path in sorted(WINDOWS.glob("*.parquet")):
+        for r in pq.read_table(path, columns=COLUMNS).to_pylist():
+            if r["in_window"] and r["airp_id"] in ids:
+                rows.setdefault(r["airp_id"], r)
+    if missing := ids - set(rows):
+        raise SystemExit(f"{len(missing)} published frames are in no window, e.g. {min(missing)}")
+    with MANIFEST.open() as f:
+        tifs = {int(r["airp_id"]): r["dest"] for r in csv.DictReader(f)}
+    rows = [rows[i] for i in sorted(rows)]
+    xs, ys = transform("EPSG:4326", "EPSG:3005", [r["longitude"] for r in rows],
+                       [r["latitude"] for r in rows])
+    return [{**r, "x": x + (r["shift_x_m_3005"] or 0), "y": y + (r["shift_y_m_3005"] or 0),
+             "cat_x": x, "cat_y": y, "tif": tifs[r["airp_id"]],
+             "cog": tifs[r["airp_id"]].replace("data/raw/georef/", "data/stac/")}
+            for r, x, y in zip(rows, xs, ys)]
+
+
+def frame_jobs(r: dict, places: Places, kind: str, reach_m: float | None = None) -> list[tuple]:
+    """A job for each survey of `kind` a frame can be laid on."""
+    west, south, east, north = extent(r["cog"])
+    grid = grid_for(max(east - west, north - south), reach_m)
+    # A digital frame is 2.7 to 5.5 km across, so one centred just past this can still show a strip at
+    # the mosaic's rim, and is left out. The controls and the committed tables were made with it.
+    laid = surveys(r, places, kind, within=grid.size * grid.res_m / 2 + 2200)
+    return [(r, kind, survey, refs, grid, (0,)) for survey, refs in sorted(laid.items())]
 
 
 def mosaic(images, x: float, y: float, grid: Grid | None = None) -> tuple:
@@ -144,7 +244,8 @@ def turned(a: np.ndarray, m: np.ndarray, degrees: float, scale: float, side: int
 
 def measure(film: tuple, ref: tuple, grid: Grid | None = None) -> dict:
     """The shift, scale and bearing change that lay `film` on `ref`, the best score at each
-    quarter turn, and `score_elsewhere`: the best at the winning turn over `SAME_M` away.
+    quarter turn, `score_elsewhere`, the best at the winning turn over the grid's `same_m`
+    away, and the reach it was searched to.
 
     A score is the masked normalised correlation (Padfield), weighted down where the two
     share less than the whole film frame. It is computed by FFT on the mosaic's own grid:
@@ -195,7 +296,7 @@ def measure(film: tuple, ref: tuple, grid: Grid | None = None) -> dict:
     _, sx, sy, bearing, scale = max(fine)
     return {"turn": turn, "shift_x_m_3005": sx, "shift_y_m_3005": sy, "bearing_change": bearing,
             "scale": scale, **{f"score_{t}": best[t][0] for t in TURNS},
-            "score_elsewhere": elsewhere}
+            "score_elsewhere": elsewhere, "reach_m": REACH_M}
 
 
 def clear(r: dict) -> bool:
@@ -205,102 +306,185 @@ def clear(r: dict) -> bool:
     return min(others) > -1 and r[f"score_{r['turn']}"] - max(others) >= MARGIN
 
 
-def confident(rows: list[dict]) -> bool:
-    """Whether one frame's `SHIFT_SURVEY` row, the one `shifts()` uses, may be used: at the turn
-    the frame is published at, and either a survey stands clear by `MARGIN` of every other turn
-    and place, or two that do not stand clear give the same shift. The `SHIFT_SURVEY` row is
-    held to the answer whichever survey stands clear, so another survey cannot vouch for it.
+def confident(rows: list[dict], survey: str = SURVEY) -> bool:
+    """Whether one frame's row on `survey` may be used: at the turn the frame is published at,
+    short of the rim of the search, and either a survey stands clear by `MARGIN` of every other turn
+    and place, or two that do not stand clear give the same shift. The `survey` row is held to
+    the answer whichever survey stands clear, so another survey cannot vouch for it.
 
     Two surveys that both stand clear have found the same ground if they are within
-    `SURVEYS_M`: over frames 123 and 141 to 146 each is unmistakable, and they are 205 to
-    237 m apart, which is the digital frames' own placement and no doubt about the match."""
+    `SURVEYS_M`: over frames 123 and 141 to 146 of `bc5688` each is unmistakable, and they are 205
+    to 237 m apart, which is the digital frames' own placement and no doubt about the match.
+
+    A best match within `SAME_M` of the reach is not used, since the true one may lie past it. A
+    survey that could be tried at no shift (-1, too little overlap) says nothing either way."""
+    rows = [r for r in rows if r[f"score_{r['turn']}"] > -1]
     sure = [r for r in rows if clear(r)]
-    ours = [r for r in rows if r["survey"] == SHIFT_SURVEY]
-    use, within = (sure + ours, SURVEYS_M) if sure else (list(rows), SAME_M)
-    apart = max((np.hypot(p["shift_x_m_3005"] - q["shift_x_m_3005"],
-                          p["shift_y_m_3005"] - q["shift_y_m_3005"]) for p in use for q in use), default=0)
-    return bool(ours and (sure or len(use) > 1) and all(r["turn"] == 0 for r in use) and apart <= within)
+    ours = [r for r in rows if r["survey"] == survey]
+    if not ours or any(off(r) >= r["reach_m"] - SAME_M for r in ours):
+        return False
+    use, within = (sure + ours, SURVEYS_M) if sure else (rows, SAME_M)
+    apart = max(np.hypot(p["shift_x_m_3005"] - q["shift_x_m_3005"],
+                         p["shift_y_m_3005"] - q["shift_y_m_3005"]) for p in use for q in use)
+    return bool((sure or len(use) > 1) and all(r["turn"] == 0 for r in use) and apart <= within)
 
 
-def shifts(rows: list[dict]) -> list[dict]:
-    """One correction per frame, from the table's rows (as read, all text)."""
-    use = {int(r["frame_number"]): r for r in rows if r["survey"] == SHIFT_SURVEY}
-    xy = lambda n: (float(use[n]["shift_x_m_3005"]), float(use[n]["shift_y_m_3005"]))
-    out = []
-    for first, last in LINES:
-        line = [n for n in sorted(use) if first <= n <= last]
-        sure = [n for n in line if use[n]["confident"] == "True"]
-        off = [n for n in sure if use[n]["turn"] != "0"]
-        if len(sure) < 3 or off:
-            raise SystemExit(f"Line {first} to {last}: {len(sure)} confident frames, and {off} not at turn 0")
-        fit = np.polynomial.polynomial.polyfit(sure, [xy(n) for n in sure], 1)
-        for n in line:
-            x, y = xy(n) if n in sure else fit[0] + fit[1] * n
-            out.append({"airp_id": use[n]["airp_id"], "film_roll": ROLL, "frame_number": n,
-                        "placement_source": "correlator" if n in sure else "roll_model",
-                        "shift_x_m_3005": round(float(x), 1), "shift_y_m_3005": round(float(y), 1)})
-    return out
+def off(r: dict) -> float:
+    """How far a row's shift moves its frame, m."""
+    return float(np.hypot(float(r["shift_x_m_3005"]), float(r["shift_y_m_3005"])))
 
 
-def one_frame(job: tuple) -> list[dict]:
-    frame, airp_id, tif, refs = job
-    film, (x, y) = load(tif), centre(tif)
-    rows = [{"airp_id": airp_id, "frame_number": frame, "survey": survey, "digital_frames": len(cogs),
-             **measure(film, mosaic([load(c) for c in cogs], x, y))}
-            for survey, cogs in refs.items() if cogs]
-    ok = confident(rows)
-    return [{**r, "confident": ok} for r in rows]
+def line_shifts(rows: list[dict], off_m: float) -> dict:
+    """What one flight line's frames take, from its rows of the table (as read, all text)."""
+    roll, line = rows[0]["film_roll"], rows[0]["flight_line_segment_id"]
+    number = {r["airp_id"]: int(r["frame_number"]) for r in rows}
+    by = defaultdict(dict)
+    for r in rows:
+        if r["confident"] == "True":
+            by[r["survey"]][r["airp_id"]] = r
+    survey = max(by, key=lambda s: (len(by[s]), s), default=NONE)
+    sure = by[survey] if by else {}
+    if turned := [number[i] for i, r in sure.items() if r["turn"] != "0"]:
+        raise SystemExit(f"{roll} line {line}: confident frames {turned} are not at turn 0")
+    xy = {i: (float(r["shift_x_m_3005"]), float(r["shift_y_m_3005"])) for i, r in sure.items()}
+    out = {"film_roll": roll, "line": line, "frames": len(number), "confident": len(sure), "survey": survey,
+           "farthest_m": max(map(off, sure.values()), default=0.0), "off_line_m": None, "between": 0, "past": 0}
+    move, state = {}, "under the bar" if sure else "no confident frame"
+    if out["farthest_m"] > off_m:
+        move, state = {i: ("correlator", *v) for i, v in xy.items()}, "too few"
+    if len(sure) >= LINE_MIN:
+        n = [number[i] for i in sure]
+        fit = np.polynomial.polynomial.polyfit(n, list(xy.values()), 1)
+        out["off_line_m"] = float(max(np.hypot(*(fit[0] + fit[1] * number[i] - v)) for i, v in xy.items()))
+        if move and out["off_line_m"] > SURVEYS_M:
+            state = "scattered"
+        elif move:
+            state = "whole"
+            for i in set(number) - set(sure):
+                move[i] = ("roll_model", *(fit[0] + fit[1] * number[i]))
+                out["between" if min(n) < number[i] < max(n) else "past"] += 1
+    return {**out, "state": state, "left": len(number) - len(move),
+            "rows": [{"airp_id": i, "film_roll": roll, "frame_number": number[i], "placement_source": source,
+                      "shift_x_m_3005": round(float(x), 1), "shift_y_m_3005": round(float(y), 1)}
+                     for i, (source, x, y) in move.items()]}
 
 
-def jobs(frames) -> list[tuple]:
-    with MANIFEST.open() as f:
-        rows = list(csv.DictReader(f))
-    name = lambda r: Path(r["dest"]).name
-    cog = lambda r: r["dest"].replace("data/raw/georef/", "data/stac/")
-    digital = {s: [(cog(r), centre(cog(r))) for r in rows if name(r).startswith(p)]
-               for s, p in SURVEYS.items()}
-    out = []
-    for n in frames:
-        r, = (r for r in rows if name(r).startswith(f"{ROLL}_{n:03d}_"))
-        x, y = centre(r["dest"])
-        out.append((n, r["airp_id"], r["dest"],
-                    {s: [c for c, (u, v) in d if np.hypot(u - x, v - y) <= NEAR_M]
-                     for s, d in digital.items()}))
-    return out
+def by_line(rows: list[dict], off_m: float | None = None) -> list[dict]:
+    """`line_shifts()` of every flight line in the table, by roll and first frame."""
+    lines = defaultdict(list)
+    for r in rows:
+        lines[r["film_roll"], r["flight_line_segment_id"]].append(r)
+    first = lambda k: (k[0], min(int(r["frame_number"]) for r in lines[k]), k[1])
+    return [line_shifts(lines[k], OFF_M if off_m is None else off_m) for k in sorted(lines, key=first)]
+
+
+def shifts(rows: list[dict], off_m: float | None = None) -> list[dict]:
+    """One correction per frame that moves: `bc5688`'s first, where #82 put them."""
+    return sorted((r for line in by_line(rows, off_m) for r in line["rows"]),
+                  key=lambda r: (r["film_roll"] != "bc5688", r["film_roll"], r["frame_number"], int(r["airp_id"])))
+
+
+def jobs(frames: list[dict], rolls: list[str], reach_m: float | None = None) -> tuple[list, list]:
+    """A job for each published frame of `rolls` and survey, and the frames with no digital frame
+    near. The film is read from its GeoTIFF and placed by the catalogue, as if never shifted."""
+    places = Places(frames)
+    out, lone = [], []
+    for r in sorted((r for r in frames if r["film_roll"] in rolls),
+                    key=lambda r: (r["film_roll"], r["frame_number"], r["airp_id"])):
+        got = frame_jobs({**r, "x": r["cat_x"], "y": r["cat_y"], "cog": r["tif"]}, places, "digital", reach_m)
+        out += got
+        lone += [] if got else [r]
+    return out, lone
+
+
+def table_row(r: dict, **got) -> dict:
+    return {**dict.fromkeys(TABLE, ""), **{k: r[k] for k in TABLE if k in r}, **got}
+
+
+def lone_row(r: dict) -> dict:
+    return table_row(r, survey=NONE, digital_frames=0, confident=False)
+
+
+def lay(job: tuple) -> dict:
+    """One frame's row on one survey, `confident` aside: that takes all of its surveys."""
+    r, _, survey, refs, grid, _ = job
+    film = load(r["cog"], grid.res_m)
+    ref = mosaic([load(d["cog"], grid.res_m) for d in refs], *centre(r["cog"]), grid)
+    return table_row(r, survey=survey, digital_frames=len(refs), **measure(film, ref, grid))
+
+
+def read(path: Path) -> list[dict]:
+    with path.open() as f:
+        return list(csv.DictReader(line for line in f if not line.startswith("#")))
 
 
 def write(path: Path, header: str, rows: list[dict]) -> None:
     with path.open("w", newline="") as f:
-        f.write(f"# {header}, by data-raw/placement_measure-digital.py, #82\n")
+        f.write(f"# {header}, by data-raw/placement_measure-digital.py, #82, #91\n")
         w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
         w.writeheader()
         w.writerows({k: round(v, 3) if isinstance(v, float) else v for k, v in r.items()} for r in rows)
 
 
+def measure_rolls(args: argparse.Namespace) -> None:
+    out = args.out or OUT
+    kept = read(out) if out.exists() else []
+    if again := sorted({r["film_roll"] for r in kept} & set(args.rolls)) if not args.replace else []:
+        raise SystemExit(f"Already in {out}: {', '.join(again)}. Measure a roll again with --replace.")
+    frames = published_frames()
+    if odd := set(args.rolls) - {r["film_roll"] for r in frames if r["rotation_source"]}:
+        raise SystemExit(f"Not a published film roll: {', '.join(sorted(odd))}")
+    todo, lone = jobs(frames, args.rolls, args.reach_m)
+    print(f"{len(args.rolls)} rolls, {len({j[0]['airp_id'] for j in todo})} frames with a digital frame near, "
+          f"on {len(todo)} frame-and-survey pairs, {len(lone)} with none", flush=True)
+    new = []
+    with ProcessPoolExecutor(args.workers) as pool:
+        for i, r in enumerate(pool.map(lay, todo), 1):
+            new.append(r)
+            print(i, r["film_roll"], r["frame_number"], r["survey"], "turn", r["turn"],
+                  f"({r['shift_x_m_3005']:.0f}, {r['shift_y_m_3005']:.0f}) m", f"scale {r['scale']:.3f}",
+                  "clear" if clear(r) else "-", flush=True)
+    of = defaultdict(list)
+    for r in new:
+        of[r["airp_id"]].append(r)
+    new = [{**r, "confident": confident(of[r["airp_id"]], r["survey"])} for r in new]
+    sure = len({r["airp_id"] for r in new if r["confident"]})
+    new = sorted(new + [lone_row(r) for r in lone],
+                 key=lambda r: (r["film_roll"], r["frame_number"], r["airp_id"], r["survey"]))
+    rows = [r for r in kept if r["film_roll"] not in args.rolls] + new
+    write(out, "Shift, EPSG:3005 metres east/north, that lays each frame on digital frames of the same ground",
+          sorted(rows, key=lambda r: r["film_roll"]))  # stable: a roll's own rows keep their order
+    print(f"{sure} of {len(of) + len(lone)} frames confident -> {out}")
+
+
+def write_shifts(args: argparse.Namespace) -> None:
+    lines = by_line(read(OUT), args.off_m)
+    print("roll line frames confident survey correlator between past left largest_m off_line_m state")
+    for d in lines:
+        own = sum(r["placement_source"] == "correlator" for r in d["rows"])
+        far = max(map(off, d["rows"]), default=0.0)
+        bend = "-" if d["off_line_m"] is None else f"{d['off_line_m']:.0f}"
+        print(d["film_roll"], d["line"], d["frames"], d["confident"], d["survey"], own, d["between"], d["past"],
+              d["left"], f"{far:.0f}", bend, d["state"])
+    rows, out = shifts(read(OUT), args.off_m), args.out or SHIFTS
+    if not rows:
+        raise SystemExit("No line is that far off: nothing written")
+    write(out, "Correction for each frame that lies off its ground, EPSG:3005 metres east/north", rows)
+    print(f"{len(rows)} frames on {sum(bool(d['rows']) for d in lines)} of {len(lines)} lines -> {out}")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--frames", type=int, nargs="+", default=list(FRAMES))
+    what = ap.add_mutually_exclusive_group(required=True)
+    what.add_argument("--rolls", nargs="+", help="measure every published frame of these film rolls")
+    what.add_argument("--shifts", action="store_true", help=f"write {SHIFTS} from {OUT}; measure nothing")
+    ap.add_argument("--reach-m", type=float, default=REACH_M, help="farthest shift tried")
+    ap.add_argument("--off-m", type=float, default=OFF_M, help="how far off a line must be to be corrected")
+    ap.add_argument("--replace", action="store_true", help="measure a roll the table holds again")
     ap.add_argument("--workers", type=int, default=5)
-    ap.add_argument("--out", type=Path, default=OUT)
-    ap.add_argument("--shifts", action="store_true", help=f"write {SHIFTS} from {OUT}; measure nothing")
+    ap.add_argument("--out", type=Path, help="write here instead")
     args = ap.parse_args(argv)
-    if args.shifts:
-        with OUT.open() as f:
-            rows = shifts(list(csv.DictReader(line for line in f if not line.startswith("#"))))
-        write(SHIFTS, f"Correction for each {ROLL} frame, EPSG:3005 metres east/north", rows)
-        print(f"{len(rows)} frames -> {SHIFTS}")
-        return 0
-    rows = []
-    with ProcessPoolExecutor(args.workers) as pool:
-        for part in pool.map(one_frame, jobs(args.frames)):
-            rows += part
-            for r in part:
-                print(r["frame_number"], r["survey"], "turn", r["turn"],
-                      f"({r['shift_x_m_3005']:.0f}, {r['shift_y_m_3005']:.0f}) m",
-                      f"scale {r['scale']:.3f}", "confident" if r["confident"] else "-", flush=True)
-    write(args.out, "Shift, EPSG:3005 metres east/north, that lays each frame on digital frames of "
-          "the same ground", rows)
-    print(f"{sum(r['confident'] for r in rows)} of {len(rows)} rows on a confident frame -> {args.out}")
+    (write_shifts if args.shifts else measure_rolls)(args)
     return 0
 
 

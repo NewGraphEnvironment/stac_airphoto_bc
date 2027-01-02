@@ -153,7 +153,7 @@ Tests first, in `tests/test_placement_measure.py`; each new one fails before the
 The review changed this phase most: the rules above are new, and so is what happens to each
 existing test.
 
-- [ ] The nine existing tests: the four of `measure()` and `test_confident` stay as they are.
+- [x] The nine existing tests: the four of `measure()` and `test_confident` stay as they are.
       `test_shifts_keep_a_confident_frame_and_put_the_rest_on_their_line` and
       `test_shifts_refuse_a_line_with_too_few_or_turned_frames` are rewritten for lines read
       from the rows (they patch `LINES` today); a turned confident frame still refuses, and too
@@ -162,33 +162,33 @@ existing test.
       `test_the_committed_table_calls_a_frame_confident_by_the_rule` covers `bc5688`'s 62 rows
       only: for a new roll the column is the run's own answer, and worked out again from
       rounded scores a lead at the margin can come out the other way
-- [ ] New tests, one for each rule under "The rules, written out": references are digital
+- [x] New tests, one for each rule under "The rules, written out": references are digital
       only, each survey year apart; the grid follows the frame's width; the rim; a winning
       score of -1; one survey alone confident when it stands clear; a frame with no reference
       has its one row; the line's survey and its tie; the bar, and `off_m` as an argument; a
       corrected line's confident frames and its other frames, between and past the confident
       ones; a line with too few or too scattered matches moves only its confident frames; two rolls sharing frame numbers stay apart
-- [ ] Move `published_frames()`, `Places`, `surveys()`, `LIMIT`, `grid_for()` and
+- [x] Move `published_frames()`, `Places`, `surveys()`, `LIMIT`, `grid_for()` and
       `frame_jobs()` into `data-raw/placement_measure-digital.py`, film kind kept;
       `data-raw/rotation_screen-reference.py` keeps those names bound to them.
       `published_frames()` also returns each frame's GeoTIFF path and its catalogue position
       without the shift. `tests/test_rotation_screen.py` passes unchanged
-- [ ] `bc5688`'s 62 rows gain `film_roll`, `flight_line_segment_id` (78132 for frames 123 to
+- [x] `bc5688`'s 62 rows gain `film_roll`, `flight_line_segment_id` (78132 for frames 123 to
       135, 78133 for 136 to 143, 78134 for 144 to 153, from the window) and `reach_m` 2,500, and
       their 2013 rows' `confident`. Show by a diff against the committed file that no other
       value moved
-- [ ] `--rolls <roll ...>` measures every published frame of each roll: the film frame from
+- [x] `--rolls <roll ...>` measures every published frame of each roll: the film frame from
       its GeoTIFF (never shifted), references chosen about the unshifted catalogue position,
       `--reach-m` (default 2,500). A roll already in the table is refused unless named with
       `--replace`. `ROLL`, `FRAMES`, `LINES`, `SURVEYS` and `SHIFT_SURVEY` go, but for the
       default survey of `confident()`; the module's docstring and the comment at its lines 25 to
       27 say what the script does now
-- [ ] `--shifts` writes `data-raw/placement_digital_shift.csv` for every roll in the table and
+- [x] `--shifts` writes `data-raw/placement_digital_shift.csv` for every roll in the table and
       prints, per roll and line: frames, confident, its survey, moved as `correlator`, moved as
       `roll_model` between and past measured frames, left, the largest shift, and the most any
       confident frame lies off its line's change. `--shifts --off-m N --out FILE` writes
       elsewhere, for the counts at another bar
-- [ ] Run to a scratch file on `bc5688` (`--rolls bc5688 --replace --out <scratch>`): each of
+- [x] Run to a scratch file on `bc5688` (`--rolls bc5688 --replace --out <scratch>`): each of
       its 30 `correlator` frames reads within 150 m of its committed shift. `--shifts` from the
       committed table writes `bc5688`'s 31 rows byte for byte
 
@@ -198,7 +198,7 @@ Before the measurement, so that no commit leaves the tests failing (the review: 
 tests read the whole shift table as `bc5688`'s). Tests first, in `tests/test_aoi.R`, on
 temporary files and the 31 committed rows.
 
-- [ ] Tests for `aoi_placement_table()`: a row of the table measured here replaces an imported
+- [x] Tests for `aoi_placement_table()`: a row of the table measured here replaces an imported
       `none`; a frame in neither is still `none`, 0, 0; a frame in both with the same source and
       the same shift as numbers is one row (`1659` and `1659.0` are the same shift); a frame in
       both with a different shift or source is refused by name; a frame twice in the measured
@@ -207,12 +207,12 @@ temporary files and the 31 committed rows.
       `01_fetch.R` matches on. The two tests at `tests/test_aoi.R` lines 672 to 680 are
       rewritten to read `bc5688`'s rows by `film_roll`, and a new one holds every other row of
       the measured table to the window value it gives
-- [ ] `aoi_placement_table()` in `scripts/aoi.R` reads `data-raw/placement_frame.csv` and
+- [x] `aoi_placement_table()` in `scripts/aoi.R` reads `data-raw/placement_frame.csv` and
       `data-raw/placement_digital_shift.csv` by those rules; the comment above
       `aoi_rotation_table()` that says the placement table comes from the import alone, and the
       docstring line in `scripts/03_cog.py` naming the one file, say both. `01_fetch.R` is not
       changed: it already joins whatever the function returns
-- [ ] `Rscript tests/test_aoi.R` and `uv run pytest tests` pass
+- [x] `Rscript tests/test_aoi.R` and `uv run pytest tests` pass
 
 ## Phase 4: measure the 29 rolls
 

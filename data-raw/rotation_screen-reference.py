@@ -38,7 +38,6 @@ import argparse
 import csv
 import datetime as dt
 import importlib.util
-import math
 import random
 import sys
 from collections import Counter, defaultdict
@@ -46,8 +45,6 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
-import pyarrow.parquet as pq
-from rasterio.warp import transform
 
 _spec = importlib.util.spec_from_file_location(
     "placement_measure", Path(__file__).parent / "placement_measure-digital.py")
@@ -55,62 +52,30 @@ pm = importlib.util.module_from_spec(_spec)
 sys.modules[_spec.name] = pm  # a job carries a pm.Grid to a worker, which unpickles it by name
 _spec.loader.exec_module(pm)
 
-WINDOWS = Path("data/window")
-PUBLISHED = Path("data/catalogue/published.parquet")
+# The published frames, what each may be laid on, and the grid to lay it with.
+Places, surveys, grid_for = pm.Places, pm.surveys, pm.grid_for
+published_frames, frame_jobs = pm.published_frames, pm.frame_jobs
+LIMIT, KNOWN, ACROSS = pm.LIMIT, pm.KNOWN, pm.ACROSS
+
 FRAMES_OUT = Path("data-raw/rotation_screen.csv")
 ROLLS_OUT = Path("data-raw/rotation_screen_roll.csv")
 EYE = Path("data-raw/rotation_screen_eye.csv")
 LOGS = Path("data/logs/rotation_screen")
-COLUMNS = ["airp_id", "film_roll", "frame_number", "photo_year", "latitude", "longitude",
-           "flight_line_segment_id", "dem_elev_sd", "rotation", "rotation_source",
-           "shift_x_m_3005", "shift_y_m_3005", "in_window"]
 
 ASSUMED = "assumed_by_series"
-KNOWN = ("measured", "reviewed")   # a film reference comes from one of these, and from no other
-LIMIT = {"digital": 1500.0, "film": 1000.0}  # how near a reference frame's position must be, m
 # What a frame read beside its terrain can show, in the order that settles its roll: a roll has one
 # rotation, so one frame seen turned, or seen right, says more than any the ground could not judge.
 READINGS = ("turned", "right", "off_ground", "unreadable")
 PICK = 3             # frames scored per roll
 APART = 3            # frame numbers apart, when a roll has too few flight lines
-ACROSS = 160         # cells across a frame, about what a bc5688 frame has on its 12 m grid
-MAX_REFS = 200       # nearest reference frames laid in one mosaic
 # Rolls backlog move 5 found published turned; among the controls where two frames can be scored.
 TURNED_BEFORE = ("bc5674", "bc5675", "bcc73", "bcc74", "bcb00003")
 CONTROL_ROLLS, SEED = 30, 88
 
 
-class Places:
-    """Published frames by position, with what each may be a reference for."""
-
-    def __init__(self, rows: list[dict]):
-        self.digital = [r for r in rows if r["rotation_source"] is None]
-        self.film = [r for r in rows if r["rotation_source"] in KNOWN]
-        self.xy = {k: np.array([(r["x"], r["y"]) for r in v]).reshape(-1, 2)
-                   for k, v in (("digital", self.digital), ("film", self.film))}
-
-    def near(self, kind: str, frame: dict, within: float) -> list[dict]:
-        """References of `kind` within `within` metres, nearest first, never the frame's own roll."""
-        d = np.hypot(*(self.xy[kind] - (frame["x"], frame["y"])).T)
-        rows, i = getattr(self, kind), np.flatnonzero(d <= within)
-        return [rows[j] for j in i[np.argsort(d[i], kind="stable")]
-                if rows[j]["film_roll"] != frame["film_roll"]]
-
-
 def reference(frame: dict, places: Places, kinds=("digital", "film")) -> str | None:
     """The first of `kinds` a frame can be scored against."""
     return next((k for k in kinds if places.near(k, frame, LIMIT[k])), None)
-
-
-def surveys(frame: dict, places: Places, kind: str, within: float) -> dict:
-    """The references of `kind` to lay a frame on, by survey: each digital year with a frame near
-    enough, or all film as one. Each holds its frames within `within`, at most `MAX_REFS`."""
-    of = lambda r: str(r["photo_year"]) if kind == "digital" else "film"
-    out = {of(r): [] for r in places.near(kind, frame, LIMIT[kind])}
-    for r in places.near(kind, frame, within):
-        if of(r) in out and len(out[of(r)]) < MAX_REFS:
-            out[of(r)].append(r)
-    return out
 
 
 def pick(rows: list[dict], kinds: dict, relief: str = "most") -> list[dict]:
@@ -151,35 +116,6 @@ def readings(rows: list[dict]) -> tuple[set, set]:
     return {r["airp_id"] for r in rows if r["clear"]} - turned, turned
 
 
-def grid_for(width_m: float) -> "pm.Grid":
-    """`measure()`'s grid for a frame this wide: the cells across it, and the cells between two
-    places, that a `bc5688` frame has, over every shift up to `pm.REACH_M`."""
-    res = width_m / ACROSS
-    size = math.ceil((ACROSS + 1) * 1.2 + 2 * pm.REACH_M / res)
-    return pm.Grid(res, math.ceil(size / 32) * 32, pm.REACH_M, pm.SAME_M * res / pm.RES_M,
-                   pm.BEARINGS, pm.SCALES)
-
-
-def published_frames() -> list[dict]:
-    """Every published frame once, from the windows, with its position in EPSG:3005 as published."""
-    ids = set(pq.read_table(PUBLISHED, columns=["airp_id"])["airp_id"].to_pylist())
-    rows = {}
-    for path in sorted(WINDOWS.glob("*.parquet")):
-        for r in pq.read_table(path, columns=COLUMNS).to_pylist():
-            if r["in_window"] and r["airp_id"] in ids:
-                rows.setdefault(r["airp_id"], r)
-    if missing := ids - set(rows):
-        raise SystemExit(f"{len(missing)} published frames are in no window, e.g. {min(missing)}")
-    with pm.MANIFEST.open() as f:
-        cogs = {int(r["airp_id"]): r["dest"].replace("data/raw/georef/", "data/stac/")
-                for r in csv.DictReader(f)}
-    rows = [rows[i] for i in sorted(rows)]
-    xs, ys = transform("EPSG:4326", "EPSG:3005", [r["longitude"] for r in rows],
-                       [r["latitude"] for r in rows])
-    return [{**r, "x": x + (r["shift_x_m_3005"] or 0), "y": y + (r["shift_y_m_3005"] or 0),
-             "cog": cogs[r["airp_id"]]} for r, x, y in zip(rows, xs, ys)]
-
-
 def score(job: tuple) -> list[dict]:
     """One frame at each of `quarters` (quarter turns anticlockwise it is redrawn first)."""
     frame, kind, survey, refs, grid, quarters = job
@@ -195,6 +131,7 @@ def score(job: tuple) -> list[dict]:
         w = west + (a.shape[1] - b.shape[1]) * grid.res_m / 2
         t = north - (a.shape[0] - b.shape[0]) * grid.res_m / 2
         got = pm.measure((b, n, w, t), ref, grid)
+        del got["reach_m"]  # one reach for every frame here, so no column
         out.append({**keep, "reference": kind, "survey": survey, "width_m": round(ACROSS * grid.res_m),
                     "reference_frames": len(refs), "reference_rolls": rolls,
                     "drawn_turned": 90 * q, **got, "clear": pm.clear(got)})
@@ -209,15 +146,6 @@ def jobs(rolls: dict, places: Places, kinds=("digital", "film"), relief: str = "
         for r in pick(rolls[roll], of, relief):
             out += frame_jobs(r, places, of[r["airp_id"]])
     return out
-
-
-def frame_jobs(r: dict, places: Places, kind: str) -> list[tuple]:
-    with pm.rasterio.open(r["cog"]) as d:
-        grid = grid_for(max(d.bounds.right - d.bounds.left, d.bounds.top - d.bounds.bottom))
-    # A digital frame is 2.7 to 5.5 km across, so one centred just past this can still show a strip at
-    # the mosaic's rim, and is left out. The controls and the committed tables were made with it.
-    laid = surveys(r, places, kind, within=grid.size * grid.res_m / 2 + 2200)
-    return [(r, kind, survey, refs, grid, (0,)) for survey, refs in sorted(laid.items())]
 
 
 def table(path: Path) -> list[dict]:

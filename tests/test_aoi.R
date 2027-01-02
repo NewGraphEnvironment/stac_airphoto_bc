@@ -668,16 +668,59 @@ ok("the committed table holds every overlap row", all(over$film_roll %in% real_t
 ok("rolls found turned are at the value found, not their series default (#75, #81, #88)",
    identical(real_tab$rotation[match(c("bcc72", "bcc73", "bcc74", "bcb00003", "bc5255", "bc5674", "bc5675", "bc5688"),
                                      real_tab$film_roll)], c(270L, 270L, 270L, 270L, 270L, 0L, 0L, 0L)))
+pl_csv <- function(airp_id, source, x, y) {
+  f <- tempfile(fileext = ".csv")
+  writeLines(c("# a provenance comment", "airp_id,film_roll,placement_source,shift_x_m_3005,shift_y_m_3005",
+               sprintf("%s,bc1,%s,%s,%s", airp_id, source, x, y)), f)
+  f
+}
+pl_imp <- pl_csv(c(1, 2, 3, 4), c("none", "manual", "correlator", "none"), c("0", "5", "1659", "0"),
+                 c("0", "6", "-7", "0"))
+pl <- aoi_placement_table(pl_imp, pl_csv(c(1, 3, 9), c("roll_model", "correlator", "correlator"),
+                                         c("-10.5", "1659.0", "3"), c("20", "-7.0", "4")))
+ok("a placement measured here replaces an imported `none`, and one imported alone stands (#91)",
+   identical(pl$placement_source[match(c("1", "2", "4"), pl$airp_id)], c("roll_model", "manual", "none")) &&
+     identical(pl$shift_x_m_3005[match(c("1", "2", "4"), pl$airp_id)], c(-10.5, 5, 0)) &&
+     identical(pl$shift_y_m_3005[match(c("1", "2", "4"), pl$airp_id)], c(20, 6, 0)))
+ok("  ... one row a frame, the same shift in both tables included, and the four columns 01 reads",
+   identical(sort(pl$airp_id), c("1", "2", "3", "4", "9")) &&
+     identical(names(pl), c("airp_id", "placement_source", "shift_x_m_3005", "shift_y_m_3005")))
+pl_bad <- function(...) refusal(aoi_placement_table(pl_imp, pl_csv(...)))
+ok("a frame the two tables shift differently is refused, by name",
+   grepl("\\b3\\b", pl_bad(c(1, 3), "correlator", c("1", "1660"), "-7")) &&
+     grepl("\\b2\\b", pl_bad(2, "correlator", "5", "6")))
+ok("a frame twice in either table is refused, by name",
+   grepl("more than once.*\\b8\\b", pl_bad(c(8, 8), "correlator", "1", "1")) &&
+     grepl("more than once.*\\b8\\b", refusal(aoi_placement_table(pl_csv(c(8, 8), "none", "0", "0"), pl_imp))))
+ok("a source that is not one measured here is refused",
+   grepl("none", pl_bad(8, "none", "0", "0")) && grepl("manual", pl_bad(8, "manual", "0", "0")))
+ok("a shift that is not a number is refused, in either table",
+   all(grepl("\\b8\\b", c(pl_bad(8, "correlator", "", "1"), pl_bad(8, "correlator", "1", "Inf"),
+                         pl_bad(8, "correlator", "1", "x"),
+                         refusal(aoi_placement_table(pl_csv(8, "manual", "", "1"), pl_csv(9, "correlator", "1", "1")))))))
+ok("a missing placement table is refused, by name, either one",
+   grepl(gone, refusal(aoi_placement_table(pl_imp, gone)), fixed = TRUE) &&
+     grepl(gone, refusal(aoi_placement_table(gone, pl_imp)), fixed = TRUE))
+
 real_pl <- aoi_placement_table()
-bc5688 <- real_pl[real_pl$airp_id %in% as.character(1284853:1284883), ]
-ok("bc5688's 31 published frames move north by 1.2 to 2.1 km (#82)",
-   nrow(bc5688) == 31L && all(bc5688$shift_y_m_3005 > 1200 & bc5688$shift_y_m_3005 < 2100) &&
-     identical(sum(bc5688$placement_source == "correlator"), 30L))
 own <- utils::read.csv("data-raw/placement_digital_shift.csv", comment.char = "#", colClasses = "character")
-ok("  ... by exactly the corrections measured here, back through the import",
-   identical(bc5688$placement_source[match(own$airp_id, bc5688$airp_id)], own$placement_source) &&
-     all(bc5688$shift_x_m_3005[match(own$airp_id, bc5688$airp_id)] == as.numeric(own$shift_x_m_3005)) &&
-     all(bc5688$shift_y_m_3005[match(own$airp_id, bc5688$airp_id)] == as.numeric(own$shift_y_m_3005)))
+bc5688 <- own[own$film_roll == "bc5688", ]
+ok("bc5688's 31 published frames move north by 1.2 to 2.1 km (#82)",
+   identical(sort(bc5688$airp_id), as.character(1284853:1284883)) &&
+     all(as.numeric(bc5688$shift_y_m_3005) > 1200 & as.numeric(bc5688$shift_y_m_3005) < 2100) &&
+     identical(sum(bc5688$placement_source == "correlator"), 30L))
+at <- match(own$airp_id, real_pl$airp_id)
+ok("every correction measured here is the one the window gets (#82, #91)",
+   !anyNA(at) && !anyDuplicated(real_pl$airp_id) &&
+     identical(real_pl$placement_source[at], own$placement_source) &&
+     identical(real_pl$shift_x_m_3005[at], as.numeric(own$shift_x_m_3005)) &&
+     identical(real_pl$shift_y_m_3005[at], as.numeric(own$shift_y_m_3005)))
+imported <- utils::read.csv("data-raw/placement_frame.csv", comment.char = "#", colClasses = "character")
+rest <- imported[!imported$airp_id %in% own$airp_id, ]
+ok("  ... and every other imported row stands as it was",
+   nrow(rest) > 0L && identical(real_pl$placement_source[match(rest$airp_id, real_pl$airp_id)],
+                                rest$placement_source) &&
+     nrow(real_pl) == nrow(rest) + nrow(own))
 ok("the committed rotation table carries only known sources",
    all(real_tab$rotation_source %in% c("measured", "reviewed", "disputed")))
 ok("  ... and only quarter turns",
