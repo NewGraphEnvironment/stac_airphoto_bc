@@ -97,3 +97,9 @@ Start Phase 1 and run every phase to the PR (/code-check branch, /planning-archi
 /gh-pr-push). This message is the resume instruction that starts the run-to-PR
 mandate; the merge stays with me.
 ```
+
+## Session 2027-01-02 (UTC), the build
+
+- Resumed: nothing moved on main since the park, no open decision, both tables as planned
+- Phase 1: #100 filed for the three withdrawn rolls; #91 retitled and its body rewritten to the
+  displaced frames and the decisions; backlog batch 13 and the withdrawn list point at #100

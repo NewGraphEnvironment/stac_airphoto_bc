@@ -216,9 +216,9 @@ still in the bucket with nothing linking to them.
 
 ### 13. Frames that lie off the ground they show
 
-- [ ] Carried by move 8, #91
+- [ ] Carried by move 8, #91 (the three withdrawn rolls split off as #100, 2027-01-01)
 
-**Touches:** `data-raw/placement_frame.csv`, `data-raw/placement_measure-digital.py`, `data-raw/placement_digital.csv`, `data-raw/placement_digital_shift.csv`, `data-raw/withdrawn_roll.csv`, `tests/test_placement_measure.py`, `README.Rmd`, `README.md`, `CLAUDE.md`, `research/rotation_placement.md`, `research/collection_history.md`, `NEWS.md`
+**Touches:** `data-raw/placement_measure-digital.py`, `data-raw/rotation_screen-reference.py`, `data-raw/placement_digital.csv`, `data-raw/placement_digital_shift.csv`, `data-raw/withdrawn_roll.csv`, `scripts/aoi.R`, `scripts/03_cog.py`, `tests/test_placement_measure.py`, `tests/test_aoi.R`, `scripts/README.md`, `data/reports/`, `README.Rmd`, `README.md`, `CLAUDE.md`, `research/rotation_placement.md`, `research/collection_history.md`, `research/item_properties.md`, `NEWS.md`
 
 Measures every frame on each affected flight line against digital frames of the same ground, shifts
 the ones that stand clear, and looks for the true ground of the three withdrawn rolls. A roll that is

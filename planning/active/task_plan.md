@@ -130,20 +130,22 @@ only in part.
 
 ## Phase 1: the scope on the record
 
-- [ ] File an issue for the three withdrawn rolls: what each shows (from #91's table), that no
+- [x] File an issue for the three withdrawn rolls: what each shows (from #91's table), that no
       turn fits, that four 1982 frames matched nothing within 4 km, the leads not yet tried (the
       catalogue's flight logs, a wider search against digital frames, the rest of each roll
       outside the window), that a roll comes back by the "Withdrawn rolls" steps in
       `scripts/README.md`, and that it was split from backlog move 8
-- [ ] Edit #91's body to what this move now covers: the 29 rolls measured, the six left as a
+- [x] Edit #91's body to what this move now covers: the 29 rolls measured, the six left as a
       known issue, the gate decisions under `## Decisions` (one of them: this repo's table
       overrules the imported `none` on six rolls), and a pointer to the new issue. Retitle it
       to the displaced frames alone
-- [ ] `planning/backlog.md`: batch 13's carry line names the split issue and the date; its
+- [x] `planning/backlog.md`: batch 13's carry line names the split issue and the date; its
       `**Touches:**` line drops `data-raw/withdrawn_roll.csv` and `data-raw/placement_frame.csv`
       and gains `scripts/aoi.R`, `tests/test_aoi.R`, `data-raw/rotation_screen-reference.py`,
       `scripts/README.md`, `research/item_properties.md` and `data/reports/`. Check that the
       backlog's own listing of unplaced issues then names the new issue
+- [x] Added at the build: the `issue` column of `data-raw/withdrawn_roll.csv` names #100, where
+      the three rolls are now placed, so that file stays on the **Touches:** line
 
 ## Phase 2: the measuring script takes any roll
 
