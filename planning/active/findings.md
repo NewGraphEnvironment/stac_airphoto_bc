@@ -148,3 +148,16 @@ in `refuse_stray()`, because the committed tables hold rolls that are withdrawn 
 assumed. This plan does not fix that and does not depend on it: the only path of that script
 it runs is `--frames` (Phase 6), which does not call `refuse_stray()`. Moving the helpers in
 Phase 2 must leave that refusal as it is, so #97 still describes the script afterwards.
+
+## `bc7824` drifts to the end of the roll, and can be measured there (2027-01-02)
+
+- The catalogue steps its frames 1,921 m apart up to 146, 1,110 m to 147, then about 1,429 m to 167; the
+  matches say the plane kept its spacing, so the error grows by about 435 m a frame (not the 310 m the
+  plan took from the readings by eye).
+- At the planned 4,500 m reach only 145 to 149 are confident. The line leaves that reach at about
+  frame 157, and carried on it puts 167 about 8,800 m off.
+- A 9,500 m reach over the first nine pairs lost 145 and 146: a wider search finds more rival places, so no frame past 149 would be
+  gained that way. Stopped there.
+- Searched over 1,500 m about the place the line predicts instead, frames 153, 154, 157 to 161 and
+  163 to 167 stand clear on at least one survey, all at turn 0, 46 to 531 m from the prediction. So a second pass about the
+  line's own prediction measures frames that would otherwise move on trust.
