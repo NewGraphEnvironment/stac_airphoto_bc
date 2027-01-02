@@ -38,8 +38,8 @@ line with a confident frame over `OFF_M` from its catalogue position is correcte
 2027-01-01): each confident frame by its own shift, labelled `correlator`, and every other within
 `PLACE` numbers of a confident one by what its neighbours give it (`placed_by()`), labelled
 `roll_model`. Frames farther from any stay, and are counted as left (the owner, 2027-01-02: hidden
-frames placed so came out nearer their ground than the catalogue has them out to there, and
-farther from it beyond; `research/rotation_placement.md`). `bc5688` keeps the values #82 published.
+frames placed so came out nearer their ground than the catalogue has them out to there, and past a
+line's last match farther from it beyond; `research/rotation_placement.md`). `bc5688` keeps the values #82 published.
 
 `rotation_screen-reference.py` takes the published frames, their references and the grid from here.
 """

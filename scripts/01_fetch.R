@@ -191,7 +191,8 @@ for (id in ids) {
   # georeferenced raster in 03_cog.py — never to the centroids here, because fly
   # takes each film frame's bearing from its neighbours' centroids and uneven
   # shifts would turn frames, including uncorrected ones. A frame absent from the
-  # table is outside the measured rolls and stays where the catalogue puts it.
+  # table was never measured, or was measured and left (#91): it stays where the
+  # catalogue puts it.
 
   rot <- aoi_rotation_for(window$media, window$footprint_terrain,
                           window$film_roll, window$year)

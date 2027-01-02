@@ -12,7 +12,7 @@ valid picture a quarter or half turn out. This lays up to `PICK` frames of each 
 frames of the same ground whose own rotation is known, at all four turns, with `measure()`
 from `placement_measure-digital.py`: digital frames where one is near, else film on a known
 roll. Film that is itself only assumed, or disputed, is never a reference, nor is a roll its own.
-Each digital year is laid apart, since two surveys place one spot up to 240 m differently.
+Each digital year is laid apart, since two surveys place one spot up to 280 m differently.
 
 Writes `data-raw/rotation_screen.csv`, one row per frame and reference survey, and
 `data-raw/rotation_screen_roll.csv`, one row per assumed roll with its verdict:

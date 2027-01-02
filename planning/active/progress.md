@@ -103,8 +103,8 @@ mandate; the merge stays with me.
 - Resumed: nothing moved on main since the park, no open decision, both tables as planned
 - Phase 1: #100 filed for the three withdrawn rolls; #91 retitled and its body rewritten to the
   displaced frames and the decisions; backlog batch 13 and the withdrawn list point at #100
-- Phase 2: `placement_measure-digital.py` takes any roll; the screen's helpers moved into it. 15 new
-  or rewritten tests failed, and 3 could not start, on the old code. `bc5688`'s 62 rows gained their columns and only frames 134
+- Phase 2: `placement_measure-digital.py` takes any roll; the screen's helpers moved into it. The new
+  tests failed on the old code. `bc5688`'s 62 rows gained their columns and only frames 134
   and 137 of 2013 changed value (`confident`, to `False`); its 31 corrections come out byte for byte.
   Control: `bc5688` measured again on the general grid in 12.6 minutes, its 30 `correlator` frames
   within 18 m of their committed shifts; 29 of 31 confident against 30, frame 135 the one lost
@@ -112,8 +112,8 @@ mandate; the merge stays with me.
 - `measure()` returns the reach it searched, so `confident()` can refuse a row without one; the
   screen drops it, and its table keeps its columns
 - Phase 3: `aoi_placement_table()` reads both tables; `tests/test_aoi.R` passes, and the Python suite (362)
-- Phase 4: 29 rolls measured, 1,317 pairs in 4 h 35 min; 572 of 1,355 frames confident on the first look,
-  665 after the outward passes (about 1 h 45 min of runs, one pair of them cut short by a bug). No false
+- Phase 4: 29 rolls measured, 1,347 pairs in 4 h 35 min; 572 of 1,355 frames confident on the first look,
+  665 after the outward passes (about 1 h 30 min of runs, one pair of them cut short by a bug). No false
   match on 100 frames of wrong ground. All 35 rows #91 lists with a digital reference repeat
   within 150 m, and every one of those frames is corrected
 - The owner settled the unmatched frames, 2027-01-02: placed by neighbours within seven numbers, else left

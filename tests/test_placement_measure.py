@@ -122,6 +122,25 @@ def test_a_match_at_the_rim_of_the_search_is_not_confident():
     assert pm.confident([row(0, 2351, score=0.3, reach=4500.0)])
 
 
+def test_the_rim_is_measured_from_where_the_search_was_centred():
+    """A later look is centred where a frame's neighbours put it, kilometres from the catalogue."""
+    at = {"reach": 1000.0, "score": 0.3}
+    moved = lambda x: {**row(x, 0, **at), "centre_x_m": -5000.0, "centre_y_m": 0.0}
+    assert pm.confident([moved(-5849)]) and not pm.confident([moved(-5851)])
+    assert not pm.confident([row(-5849, 0, **at)])
+
+
+def test_a_later_look_gives_the_whole_shift_from_the_catalogue(monkeypatch):
+    """The film is moved to the centre, searched about it, and the centre is added back."""
+    film, ref = pair(east=-5240.0, north=480.0)
+    monkeypatch.setattr(pm, "load", lambda path, res_m=None: {"film": film, "ref": ref}[path])
+    monkeypatch.setattr(pm, "centre", lambda path: (film[2] + 40 * pm.RES_M, film[3] - 40 * pm.RES_M))
+    job = lambda **c: ({**frame(1), "cog": "film", **c}, "digital", "2013", [{"cog": "ref"}], pm.default_grid(), (0,))
+    got = pm.lay(job(centre_x_m=-5000.0, centre_y_m=400.0))
+    assert np.hypot(got["shift_x_m_3005"] + 5240, got["shift_y_m_3005"] - 480) <= 2 * pm.RES_M
+    assert (got["centre_x_m"], got["centre_y_m"]) == (-5000.0, 400.0) and pm.confident([got], "2013")
+
+
 def test_a_survey_that_could_not_be_tried_never_agrees():
     untried = lambda x, y, survey: row(x, y, score=-1.0, other=-1.0, survey=survey)
     assert not pm.confident([untried(0, 1600, "2019")])
@@ -291,7 +310,7 @@ def test_a_frame_is_placed_by_its_neighbours_corrected_positions():
 
 
 def test_a_frame_found_is_a_neighbour_for_the_next_round(monkeypatch, tmp_path, wide):
-    """Each round reaches one frame further, and a frame whose place has not moved is not tried twice."""
+    """Each round reaches `--next` frames further, and a frame whose place has not moved is not tried twice."""
     frames = [frame(n, n * 1000.0, roll="bc1", flight_line_segment_id=7) for n in range(1, 8)]
     monkeypatch.setattr(pm, "published_frames", lambda: frames + [digital(100 + n, n * 1000.0) for n in range(1, 8)])
     asked = []
@@ -333,7 +352,7 @@ def test_the_committed_table_calls_a_bc5688_frame_confident_by_the_rule():
         assert r["confident"] == str(pm.confident(mine, r["survey"])), (r["frame_number"], r["survey"])
 
 
-def test_every_published_frame_of_a_measured_line_is_in_the_table_once_for_each_survey():
+def test_the_committed_table_has_a_frame_once_for_each_survey_and_its_line():
     rows = read(pm.OUT)
     assert len({(r["airp_id"], r["survey"]) for r in rows}) == len(rows)
     assert all(r["flight_line_segment_id"] for r in rows)

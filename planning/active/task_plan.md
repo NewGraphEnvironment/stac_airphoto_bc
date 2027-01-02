@@ -50,9 +50,9 @@ By the owner, 2027-01-01:
   that is awkward between the public and the private repo. The shifts are measured from
   published COGs by a script that is already public here, its two tables are already tracked
   here, and nothing private comes in. `bc5688`'s 31 rows stay byte for byte, so the copy the
-  private repo holds still equals them. One thing does change (the review, below): for the six
-  rolls the imported table holds as `none`, this repo's table overrules it, and the private
-  table goes on saying `none` for those 239 frames.
+  private repo holds still equals them. One thing does change (the review, below): where the
+  imported table says `none` and this repo's moves the frame, this repo's overrules it: 185 frames on five
+  of its six rolls, as built (none of `bcb90064` matched). The private table goes on saying `none`.
 - **A flight line is corrected when one of its clearly matched frames is more than 500 m off.**
   Every frame on such a line then moves; lines under the bar are left alone.
 - **On a corrected line, a frame with no clear match of its own follows its line's steady
@@ -76,7 +76,7 @@ By the plan (mechanism), each with its reason:
 - **Only digital frames are a reference for a position.** A digital frame's placement owes
   nothing to a film roll's catalogue position; a film reference's does.
 - **One survey gives a line's shifts**: the survey with the most confident frames on that
-  line, the newer on a tie. Two surveys place one spot up to 240 m apart, so mixing them along
+  line, the newer on a tie. Two surveys place one spot up to 280 m apart, so mixing them along
   a line would tear neighbours. "Over 500 m" is read on that survey. Checked on `bc5688`'s
   committed rows: 2019 has 13, 8 and 9 confident frames on its three lines and 2013 has 12, 7
   and 9, so 2019 gives all three, as the owner set on 2026-12-28.

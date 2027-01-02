@@ -156,7 +156,7 @@ Phase 2 must leave that refusal as it is, so #97 still describes the script afte
   plan took from the readings by eye).
 - At the planned 4,500 m reach only 145 to 149 are confident. The line leaves that reach at about
   frame 157, and carried on it puts 167 about 8,800 m off.
-- A 9,500 m reach over the first nine pairs lost 145 and 146: a wider search finds more rival places, so no frame past 149 would be
+- A 9,500 m reach over the first ten pairs lost 145 and 146: a wider search finds more rival places, so no frame past 149 would be
   gained that way. Stopped there.
 - Searched over 1,500 m about the place the line predicts instead, frames 153, 154, 157 to 161 and
   163 to 167 stand clear on at least one survey, all at turn 0, 46 to 531 m from the prediction. So a second pass about the
@@ -164,14 +164,14 @@ Phase 2 must leave that refusal as it is, so #97 still describes the script afte
 
 ## A line's error is not steady: it bends where the catalogue changes its frame spacing (2027-01-02)
 
-The first look (1,317 pairs, 02:34 to 07:09 UTC, `data/logs/placement/20270102T023410Z/`) gave 572 of
+The first look (1,347 pairs, 02:34 to 07:09 UTC, `data/logs/placement/20270102T023410Z/`) gave 572 of
 1,355 frames a confident match on the first look. Read along their lines, the shifts change direction where the catalogue's
 own step from frame to frame changes: `bc5309` line 55987 turns at frame 91 (2,594 m to 2,436 m), `bc7824`
 at 146. The catalogue looks interpolated between fixed points. So one straight line along a flight line is the wrong shape, and
 carried past a bend it is far out: it put `bcb90062` 220 to 237 2 to 9 km off, and frames 233 to 235,
 matched since, lie about 200 m off.
 
-Each confident frame on lines over 500 m off was hidden and placed from the rest (errors in m, median / 90th percentile,
+Each confident frame on lines over 500 m off with at least four was hidden and placed from the rest (errors in m, median / 90th percentile,
 after the two outward passes of 2027-01-02):
 
 | hidden frame | n | left where it is | straight shift along the line | from its neighbours' corrected positions |
@@ -186,8 +186,15 @@ after the two outward passes of 2027-01-02):
 
 A frame hidden from both sides is counted once for each side and distance tried, so n is trials, not frames.
 
-Laid on wrong ground (100 frames moved 9 to 14 km, `wrong_ground.py` in the same folder), none of 215
-rows stood clear at either reach, so a clear match is not chance.
+Laid on wrong ground, 9 to 14 km away, no frame stood clear: 100 frames at each of the four reaches used
+(1,000, 1,500, 2,500 and 4,500 m; 430 rows; `wrong_ground.py` and `wrong_ground2.py` in the same
+folder). So a clear match is not chance.
+
+The third review round worked the test out again by its own code, with more trials: placing is nearer
+in 79% of trials 4 to 7 from a match between two, 58% past the last, 49% at exactly seven past the last;
+61% at 8 to 10 between two, and 40% at 8 to 10 past the last. With only one or two matches kept, where the nearest one's shift is used, it is 81% at 1 to 3 and
+62% at 4 to 7. So seven is the break-even past the last match, and between two matches a
+few more could be placed: 7 of the 65 frames left are of that kind (`bc7327` 180, 181, 278, `bcc95057` 164 to 167).
 
 Errors that cost a retry: the first two outward passes stopped after one round each, because a new row's
 line id was a number and the table's was text, so new matches never became neighbours. Fixed, with a test
