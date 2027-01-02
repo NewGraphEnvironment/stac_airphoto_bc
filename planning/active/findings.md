@@ -161,3 +161,34 @@ Phase 2 must leave that refusal as it is, so #97 still describes the script afte
 - Searched over 1,500 m about the place the line predicts instead, frames 153, 154, 157 to 161 and
   163 to 167 stand clear on at least one survey, all at turn 0, 46 to 531 m from the prediction. So a second pass about the
   line's own prediction measures frames that would otherwise move on trust.
+
+## A line's error is not steady: it bends where the catalogue changes its frame spacing (2027-01-02)
+
+The first look (1,317 pairs, 02:34 to 07:09 UTC, `data/logs/placement/20270102T023410Z/`) gave 572 of
+1,355 frames a confident match. Read along their lines, the shifts change direction where the catalogue's
+own step from frame to frame changes: `bc5309` line 55987 turns at frame 91 (2,594 m to 2,436 m), `bc7824`
+at 146. The catalogue looks interpolated between fixed points. So one straight line along a flight line is the wrong shape, and
+carried past a bend it is far out: it put `bcb90062` 220 to 237 2 to 9 km off, and frames 233 to 235,
+matched since, lie about 200 m off.
+
+Each confident frame on lines over 500 m off was hidden and placed from the rest (errors in m, median / 90th percentile,
+after the two outward passes of 2027-01-02):
+
+| hidden frame | n | left where it is | straight shift along the line | from its neighbours' corrected positions |
+|---|---:|---|---|---|
+| between matches, next to one | 450 | 620 / 1788 | 189 / 518 | 77 / 215 |
+| between, 2 to 3 frames away | 272 | 659 / 1959 | 294 / 709 | 169 / 458 |
+| between, 4 to 7 away | 199 | 559 / 1913 | 297 / 813 | 230 / 706 |
+| past the last, next to it | 94 | 746 / 1777 | 285 / 757 | 146 / 381 |
+| past, 2 to 3 away | 180 | 758 / 1810 | 416 / 1003 | 291 / 810 |
+| past, 4 to 7 away | 794 | 595 / 2006 | 514 / 1412 | 418 / 1187 |
+| past, 8 or more away | 751 | 488 / 1523 | 876 / 2155 | 945 / 2202 |
+
+A frame hidden from both sides is counted once for each side and distance tried, so n is trials, not frames.
+
+Laid on wrong ground (100 frames moved 9 to 14 km, `wrong_ground.py` in the same folder), none of 215
+rows stood clear at either reach, so a clear match is not chance.
+
+Errors that cost a retry: the first two outward passes stopped after one round each, because a new row's
+line id was a number and the table's was text, so new matches never became neighbours. Fixed, with a test
+that fails without the fix, and both passes run again.

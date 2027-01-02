@@ -91,6 +91,18 @@ By the plan (mechanism), each with its reason:
   for its line's.
 - **The publish is the owner's**, after the merge, as in moves 5 and 7.
 
+## Open decisions
+
+1. **What does a frame with no clear match of its own do, on a line over 500 m off?** The answers of
+   2027-01-01 had it follow its line's steady change. Measured since, the change is not steady
+   (`findings.md`, 2027-01-02): followed far past the last match it leaves a frame farther from its ground
+   than staying does.
+   - (a) Recommended: within three frame numbers of a clearly matched frame it is placed by its
+     neighbours' corrected positions; farther away it stays and is listed. One rule for every line,
+     in place of the whole, too-few and scattered kinds.
+   - (b) as (a), and between two matched frames at any distance.
+   - (c) only clearly matched frames move; every other stays and is listed.
+
 ## The rules, written out
 
 What Phase 2 builds and tests. The review asked for these in full: the plan first gave them
