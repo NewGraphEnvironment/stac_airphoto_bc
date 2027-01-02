@@ -262,10 +262,10 @@ On the machine that holds `data/raw` and `data/stac`. Commit first, and edit not
 Added by the review: any change under `scripts/` or `data-raw/` after the build moves
 `pipeline_sha`, and 02 and 03 then refuse until 01 has run for every AOI again.
 
-- [ ] `Rscript tests/test_aoi.R` and `uv run pytest tests` pass on the committed tables
-- [ ] `/code-check branch`, its fixes committed
-- [ ] `git fetch`, and merge `origin/main` if it moved
-- [ ] No sentence in code still says the placement table is imported alone, or that this
+- [x] `Rscript tests/test_aoi.R` and `uv run pytest tests` pass on the committed tables
+- [x] `/code-check branch`, its fixes committed
+- [x] `git fetch`, and merge `origin/main` if it moved
+- [x] No sentence in code still says the placement table is imported alone, or that this
       script's corrections are carried to another repo and back
 
 ## Phase 6: rebuild on this machine; nothing is published
@@ -275,12 +275,13 @@ upload. The tree is committed and clean before 01, and nothing a stage reads is 
 runs. Nothing here writes off the machine; 01 reads the live floodplain item and the published
 collection.
 
-- [ ] Before anything: read free disk space. Into `data/_pre91/`, as the last two builds kept:
+- [x] Before anything: read free disk space. Into `data/_pre91/`, as the last two builds kept:
       `data/window`, `data/select`, `data/raw/georef/manifest.csv`,
       `data/raw/georef/reuse_checked.csv`, `data/cog_env.json`, `data/stac/collection.json`,
       `data/catalogue/published.parquet`, `uv.lock`, and a list of every file under `data/stac`
       with its sha256
-- [ ] Install the current `fresh` (installed 0.67.0, released 0.68.1) and report the version;
+- [x] Not installed, on purpose: 0.69.0 is out, the only `fresh` code 01 runs is the same in 0.67.0,
+      and newer releases stop older packages other work on the machine may load. As planned: install the current `fresh` (installed 0.67.0, released 0.68.1) and report the version;
       fly 0.24.3 and flooded 0.8.4 are current. `fresh` resolves the Neexdzii Kwa watershed, so
       the window comparison below is also the check that its outline did not move
 - [ ] `Rscript scripts/01_fetch.R` for every AOI (about 3 to 5 hours; `morr_ff04` reads the

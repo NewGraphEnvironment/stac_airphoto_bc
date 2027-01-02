@@ -199,3 +199,25 @@ few more could be placed: 7 of the 65 frames left are of that kind (`bc7327` 180
 Errors that cost a retry: the first two outward passes stopped after one round each, because a new row's
 line id was a number and the table's was text, so new matches never became neighbours. Fixed, with a test
 that fails without the fix, and both passes run again.
+
+## Looked at before the build (2027-01-02)
+
+Film frames moved by their shift, drawn beside the digital frames of the same ground from the GeoTIFFs (`data/logs/render/pre91/`, 12 frames):
+
+- Matched: `bc7824` 167 (9.1 km) and 160 (5.7 km), `bcb90062` 233 and `bc5302` 259, the match farthest from where its neighbours put it, all
+  lie on their ground: road bends, a power line, gullies.
+- Placed between matches: `bcc95057` 160 and 200 are close to exact.
+- Placed past the last match: `bcb90099` 175 and `bc5302` 173 are visibly off, by several hundred metres and about 1 km;
+  `bc5302` 126 shows no ground it can be matched to. So frames thrown far from the nearest match's own shift were tested apart (hidden
+  frames, one to seven past the last match; median / 90th percentile, m):
+
+| thrown | trials | placed | left | nearer when placed | frames moved so |
+|---|---:|---|---|---:|---:|
+| under 500 m | 3,067 | 276 / 778 | 559 / 1550 | 76% | 136 |
+| 500 to 1,000 m | 699 | 514 / 1121 | 715 / 1995 | 61% | 24 |
+| 1,000 to 1,500 m | 268 | 614 / 1530 | 990 / 3207 | 59% | 8 |
+| 1,500 to 2,000 m | 101 | 658 / 1939 | 1143 / 4795 | 60% | 5 |
+| 2,000 m and more | 75 | 693 / 3067 | 2719 / 7741 | 68% | 4 |
+
+Placing still wins in every row, so the rule stands. The nine thrown 1,500 m or more are the ones to look
+at before a sync: `bc5302` 125, 126, 127, 172, 173 and 174, `bc7328` 49 and 50, `bcc1036` 81.
