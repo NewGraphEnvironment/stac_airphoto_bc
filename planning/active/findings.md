@@ -165,7 +165,7 @@ Phase 2 must leave that refusal as it is, so #97 still describes the script afte
 ## A line's error is not steady: it bends where the catalogue changes its frame spacing (2027-01-02)
 
 The first look (1,317 pairs, 02:34 to 07:09 UTC, `data/logs/placement/20270102T023410Z/`) gave 572 of
-1,355 frames a confident match. Read along their lines, the shifts change direction where the catalogue's
+1,355 frames a confident match on the first look. Read along their lines, the shifts change direction where the catalogue's
 own step from frame to frame changes: `bc5309` line 55987 turns at frame 91 (2,594 m to 2,436 m), `bc7824`
 at 146. The catalogue looks interpolated between fixed points. So one straight line along a flight line is the wrong shape, and
 carried past a bend it is far out: it put `bcb90062` 220 to 237 2 to 9 km off, and frames 233 to 235,

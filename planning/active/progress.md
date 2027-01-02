@@ -112,3 +112,10 @@ mandate; the merge stays with me.
 - `measure()` returns the reach it searched, so `confident()` can refuse a row without one; the
   screen drops it, and its table keeps its columns
 - Phase 3: `aoi_placement_table()` reads both tables; `tests/test_aoi.R` passes, and the Python suite (362)
+- Phase 4: 29 rolls measured, 1,317 pairs in 4 h 35 min; 572 of 1,355 frames confident on the first look,
+  665 after the outward passes (about 1 h 45 min of runs, one pair of them cut short by a bug). No false
+  match on 100 frames of wrong ground. All 35 rows #91 lists with a digital reference repeat
+  within 150 m, and every one of those frames is corrected
+- The owner settled the unmatched frames, 2027-01-02: placed by neighbours within seven numbers, else left
+- `--shifts`: 1,100 frames on 64 lines (600 matched, 500 placed), 29 m to 9.1 km, median 646 m; at a 300 m bar 1,155 on 70,
+  at every confident frame 1,199 on 74. Left: 65 on corrected lines, 120 on 10 lines under the bar, 70 on 10 lines with no match

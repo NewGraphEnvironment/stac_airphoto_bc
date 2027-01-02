@@ -65,6 +65,12 @@ By the owner, 2027-01-01:
   then sit 0.5 km or more from an unmoved neighbour on its line. The plan as first approved
   left a scattered line whole; this answer replaces that.
 
+- **On a line over the bar, a frame with no clear match is placed by its matched neighbours when
+  it is within seven frame numbers of one, and stays and is listed when it is farther** (the
+  owner, 2027-01-02, asked with the measurements in `findings.md`). This replaces the two answers
+  above it, which rested on a line's change being steady: it bends where the catalogue changes its
+  frame spacing. There is one rule for every line, so no line is "too few" or "scattered".
+
 By the plan (mechanism), each with its reason:
 
 - **Only digital frames are a reference for a position.** A digital frame's placement owes
@@ -91,22 +97,17 @@ By the plan (mechanism), each with its reason:
   for its line's.
 - **The publish is the owner's**, after the merge, as in moves 5 and 7.
 
-## Open decisions
-
-1. **What does a frame with no clear match of its own do, on a line over 500 m off?** The answers of
-   2027-01-01 had it follow its line's steady change. Measured since, the change is not steady
-   (`findings.md`, 2027-01-02): followed far past the last match it leaves a frame farther from its ground
-   than staying does.
-   - (a) Recommended: within three frame numbers of a clearly matched frame it is placed by its
-     neighbours' corrected positions; farther away it stays and is listed. One rule for every line,
-     in place of the whole, too-few and scattered kinds.
-   - (b) as (a), and between two matched frames at any distance.
-   - (c) only clearly matched frames move; every other stays and is listed.
-
 ## The rules, written out
 
 What Phase 2 builds and tests. The review asked for these in full: the plan first gave them
 only in part.
+
+**As built, 2027-01-02:** `shifts()` below is replaced by the rule above it. A confident frame takes
+its shift from the line's survey, or from another it is confident on where that one has none (21 of 600). The
+others are placed by their neighbours' corrected positions (`placed_by()`), between two matched frames or
+past the last. `--along` is new: it searches unsettled frames again near where their neighbours put
+them. The table gained `centre_x_m`, `centre_y_m` and each frame's catalogue position. `bc5688` keeps
+#82's survey and straight line, since its 31 rows are in the imported table too.
 
 - **A row** is one frame on one survey. A published frame with no digital frame within 1.5 km
   of its catalogue position (the window's position without any shift) has one row, with
@@ -231,27 +232,30 @@ temporary files and the 31 committed rows.
 On the machine that holds `data/raw` and `data/stac`. Commit first, and edit nothing under
 `data-raw/` or `tests/` while a run is going.
 
-- [ ] Measure 28 rolls at the default reach, five workers, log under
+- [x] Measure 28 rolls at the default reach, five workers, log under
       `data/logs/placement/<stamp>/`: `bc5302 bc5303 bc5307 bc5309 bc5481 bc7327 bc7328 bc7483
       bc7746 bc7747 bc7796 bc78099 bc79173 bc84041 bc89041 bc89062 bcb90062 bcb90063 bcb90064
       bcb90099 bcc1036 bcc1041 bcc687 bcc90046 bcc90047 bcc95057 bcc992 bcc995`. Then `bc7824`
       in a run of its own at `--reach-m 4500`. Time each with `date -u` at the start and the end
-- [ ] Count, from the table: frames, frames with no reference, confident frames, and the lines
+- [x] Count, from the table: frames, frames with no reference, confident frames, and the lines
       and published frames that move at each bar (300 m, 500 m, every confident frame). The 500 m count is the one applied; the others go in the
       record beside it
-- [ ] The refactor gives the screen's answers: each of the 34 listed frames that has a digital
+- [x] The refactor gives the screen's answers: each of the 34 listed frames that has a digital
       reference (35 rows; the other six of the 40 were scored on film, on rolls this move
       leaves) reads within 150 m of the screen's shift on the same survey. This shows the
       script still measures as it did, not that a shift is right. Name any of the 34 whose line
       is not corrected, with the reason
-- [ ] Report, per corrected line: its survey, how far a second confident survey puts its
+- [x] Report, per corrected line: its survey, how far a second confident survey puts its
       frames where there is one, the most a confident frame lies off the line's change
       (`bc5688`: 109 m), how many frames take the line's change, how many of those lie past
       the last measured frame, and how many frames are left on lines with too few or too
       scattered matches. Say which lines have one survey only: for those the
       pictures in Phase 6 are the only check that owes nothing to that survey, and dropping a
       line after them means another run of 01
-- [ ] `--shifts`, then commit both tables with the measured counts in the message
+- [x] `--shifts`, then commit both tables with the measured counts in the message
+- [x] Added: hide each confident frame and place it from the rest, by four ways, by distance; lay 100
+      frames on wrong ground; the outward passes (`--along` at 1,000 m and 3 frames, then 1,500 m
+      and 8, each run until nothing was gained)
 
 ## Phase 5: review and freeze the code
 

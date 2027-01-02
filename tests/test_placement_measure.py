@@ -176,11 +176,12 @@ def test_the_grid_follows_the_frame_and_the_reach():
         assert g.size >= int(np.ceil(w / g.res_m) * 1.2) + 2 * g.reach_m / g.res_m
 
 
-def table(n, x="", y="", confident=True, turn=0, survey="2019", roll="bc1", line="7", i=None):
-    """A row of the table as read, all text."""
+def table(n, x="", y="", confident=True, turn=0, survey="2019", roll="bc1", line="7", i=None, at=None):
+    """A row of the table as read, all text. The catalogue steps 1,000 m east a frame, unless `at` says otherwise."""
     return {"airp_id": str(1000 + n if i is None else i), "frame_number": str(n), "survey": survey,
             "turn": str(turn), "shift_x_m_3005": str(x), "shift_y_m_3005": str(y),
-            "confident": str(confident), "film_roll": roll, "flight_line_segment_id": line}
+            "confident": str(confident), "film_roll": roll, "flight_line_segment_id": line,
+            "catalogue_x_m_3005": str(n * 1000.0 if at is None else at), "catalogue_y_m_3005": "0.0"}
 
 
 def lone(n, **kw):
@@ -192,18 +193,32 @@ def got(rows, **kw):
             for r in pm.shifts(rows, **kw)}
 
 
-def test_shifts_keep_a_confident_frame_and_put_the_rest_on_their_line():
-    """The rest: a turned match, none on the line's survey, no reference; past the confident and between."""
+def test_shifts_keep_a_confident_frame_and_place_the_rest_by_their_neighbours():
+    """The rest: a turned match, one not confident, no reference; past the confident and between."""
     rows = [table(1, 9999, 9999, confident=False, turn=270), table(2, -20, 1100), table(3, -30, 1200),
-            lone(4), table(5, -50, 1400), table(6, 0, 0, confident=False), table(2, 7, 7, survey="2013"),
-            table(7, 7, 7, survey="2013")]
+            lone(4), table(5, -50, 1400), table(6, 0, 0, confident=False)]
     out = got(rows)
     assert {i: v[0] for i, v in out.items()} == {
         1001: "roll_model", 1002: "correlator", 1003: "correlator", 1004: "roll_model",
-        1005: "correlator", 1006: "roll_model", 1007: "roll_model"}
+        1005: "correlator", 1006: "roll_model"}
     assert out[1002][1:] == (-20, 1100)
-    for i, want in {1001: (-10, 1000), 1004: (-40, 1300), 1006: (-60, 1500), 1007: (-70, 1600)}.items():
+    for i, want in {1001: (-10, 1000), 1004: (-40, 1300), 1006: (-60, 1500)}.items():
         assert out[i][1:] == pytest.approx(want)
+
+
+def test_a_frame_farther_than_seven_from_a_match_stays():
+    """As the owner settled it on 2027-01-02, past the last match and between two."""
+    line = [table(1, 0, 900), table(2, 0, 900), table(3, 0, 900), lone(10), lone(11), lone(18), lone(19), table(26, 0, 900)]
+    assert pm.PLACE == 7
+    assert set(got(line)) == {1001, 1002, 1003, 1010, 1019, 1026}
+
+
+def test_the_table_places_a_frame_by_corrected_positions_not_by_the_shifts():
+    """The catalogue's step drops from 1,000 to 800 m at frame 3, and the plane's does not."""
+    at = {1: 0, 2: 1000, 3: 2000, 4: 2800, 5: 3600, 6: 4400}
+    sure = lambda n: table(n, (n - 1) * 1000 - at[n], 900, at=at[n])
+    out = got([sure(2), lone(4, at=at[4]), sure(6), lone(3, at=at[3])])
+    assert out[1004][1:] == pytest.approx((200, 900)) and out[1003][1:] == pytest.approx((0, 900))
 
 
 def test_a_confident_frame_at_another_turn_refuses_its_line_by_name():
@@ -219,32 +234,30 @@ def test_a_line_moves_only_past_the_bar():
     assert got([table(1, 0, 100), table(2, 0, 900, confident=False), table(3, 0, 100)]) == {}
 
 
-def test_a_line_takes_the_survey_with_most_confident_frames_and_the_newer_on_a_tie():
+def test_a_frame_takes_the_survey_its_line_is_matched_on_most_and_another_where_that_has_none():
     old = [table(n, 0, 700, survey="2012") for n in (1, 2, 3)]
-    assert {v[2] for v in got(old + [table(n, 0, 900, survey="2013") for n in (1, 2)]).values()} == {700}
-    assert {v[2] for v in got(old + [table(n, 0, 900, survey="2013") for n in (1, 2, 3)]).values()} == {900}
-    # The bar is read on that survey alone.
-    assert got([table(n, 0, 400, survey="2012") for n in (1, 2, 3)] + [table(1, 0, 900, survey="2013")]) == {}
+    new = lambda *ns: [table(n, 0, 900, survey="2013") for n in ns]
+    ys = lambda rows: {i - 1000: v[2] for i, v in got(rows).items()}
+    assert ys(old + new(1, 2)) == {1: 700, 2: 700, 3: 700}
+    assert ys(old + new(1, 2, 3)) == {1: 900, 2: 900, 3: 900}   # the newer on a tie
+    assert ys(old + new(3, 4)) == {1: 700, 2: 700, 3: 700, 4: 900}
+    assert {v[0] for v in got(old + new(3, 4)).values()} == {"correlator"}
 
 
-def test_a_line_with_too_few_matches_moves_only_those():
-    assert got([table(1, 0, 900), table(2, 10, 100), table(3, 0, 0, confident=False), lone(4)]) == {
-        1001: ("correlator", 0, 900), 1002: ("correlator", 10, 100)}
-
-
-def test_a_line_whose_matches_scatter_moves_only_those():
-    line = lambda y: [table(1, 0, 900), table(2, 0, 900 + y), table(3, 0, 900), lone(4)]
-    # The middle of three lies two thirds of its lead off their straight line.
-    assert set(got(line(440))) == {1001, 1002, 1003, 1004}
-    assert set(got(line(460))) == {1001, 1002, 1003}
+def test_bc5688_keeps_one_survey_and_a_straight_line():
+    """As #82 published it: the imported table holds the same 31 rows, and a change here would clash."""
+    rows = [table(n, 0, 1000 * n * n, roll="bc5688") for n in (1, 2, 3)] + [
+        table(4, 0, 7, roll="bc5688", survey="2013")]
+    out = got(rows)
+    assert out[1004][0] == "roll_model" and out[1004][2] == pytest.approx(12666.7)
 
 
 def test_two_rolls_and_two_lines_with_the_same_frame_numbers_stay_apart():
     rows = [table(n, 0, 900 * k, roll=roll, line=line, i=100 * k + n)
-            for k, (roll, line) in enumerate((("bc1", "7"), ("bc1", "8"), ("bc2", "7"))) for n in (1, 2, 3)]
-    out = got(rows + [lone(4, roll="bc2", line="7", i=204)])
+            for k, (roll, line) in enumerate((("bc1", "7"), ("bc1", "8"), ("bc2", "7")), 1) for n in (1, 2, 3)]
+    out = got(rows + [lone(4, roll="bc2", line="7", i=304)])
     assert {i: v[2] for i, v in out.items()} == pytest.approx(
-        {101: 900, 102: 900, 103: 900, 201: 1800, 202: 1800, 203: 1800, 204: 1800})
+        {101: 900, 102: 900, 103: 900, 201: 1800, 202: 1800, 203: 1800, 301: 2700, 302: 2700, 303: 2700, 304: 2700})
 
 
 def read(p):
@@ -265,6 +278,36 @@ def test_a_roll_in_the_table_is_measured_again_only_by_name(tmp_path, monkeypatc
     assert pm.main(["--rolls", "bc2", "bc3", "--replace", "--out", str(out)]) == 0
     assert [(r["film_roll"], r["airp_id"], r["survey"]) for r in read(out)] == [
         ("bc1", "9", ""), ("bc2", "1", "none"), ("bc3", "5", "none"), ("bc4", "7", "")]
+
+
+def test_a_frame_is_placed_by_its_neighbours_corrected_positions():
+    """The catalogue steps 1,000 m a frame to 3 and 800 m after, and the plane flew 1,000 throughout."""
+    cat = {1: 0.0, 2: 1000.0, 3: 2000.0, 4: 2800.0, 5: 3600.0, 6: 4400.0, 7: 5200.0}
+    sure = lambda *ns: {n: (cat[n], 0.0, (n - 1) * 1000.0 - cat[n], 50.0) for n in ns}
+    place = lambda n, *ns: pm.placed_by(n, (cat[n], 0.0), sure(*ns))
+    assert place(4, 2, 6) == pytest.approx((200, 50))      # between: the bend at 3 is allowed for
+    assert place(7, 1, 2, 3) == pytest.approx((800, 50))   # past: and before any frame after it is matched
+    assert place(7, 4, 5) == pytest.approx((400, 50))      # two are too few for a line: the nearest one's shift
+
+
+def test_a_frame_found_is_a_neighbour_for_the_next_round(monkeypatch, tmp_path, wide):
+    """Each round reaches one frame further, and a frame whose place has not moved is not tried twice."""
+    frames = [frame(n, n * 1000.0, roll="bc1", flight_line_segment_id=7) for n in range(1, 8)]
+    monkeypatch.setattr(pm, "published_frames", lambda: frames + [digital(100 + n, n * 1000.0) for n in range(1, 8)])
+    asked = []
+
+    def run(todo, workers):
+        asked.append([j[0]["airp_id"] for j in todo])
+        return [pm.table_row(j[0], **row(0, 600, survey="2013"), digital_frames=1, confident=j[0]["airp_id"] != 7)
+                for j in todo]
+    monkeypatch.setattr(pm, "run", run)
+    out = tmp_path / "t.csv"
+    sure = pm.table_row(frames[0], **row(0, 600), digital_frames=1, confident=True)
+    pm.write(out, "x", [sure] + [pm.lone_row(f) for f in frames[1:]])
+    assert pm.main(["--along", "bc1", "--next", "2", "--out", str(out)]) == 0
+    assert asked == [[2, 3], [4, 5], [6, 7]]
+    assert [(r["frame_number"], r["confident"]) for r in read(out)] == [
+        (str(n), str(n != 7)) for n in range(1, 8)]
 
 
 def test_the_committed_corrections_come_from_the_committed_table():
